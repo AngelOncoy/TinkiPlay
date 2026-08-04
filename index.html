@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#1c1030" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Ronda · Juegos de previa</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ==================================================================
+       PANTALLA 1 · Registro de jugadores
+       ================================================================== -->
+  <section id="screen-players" class="screen active">
+    <header class="app-header">
+      <h1><span class="brand-mark">🍻 Ronda</span></h1>
+    </header>
+
+    <div class="content">
+      <p class="instructions">
+        Agrega a los jugadores <strong>en el orden que están sentados, en sentido horario
+        (de derecha a izquierda)</strong>. Así el juego sabrá a quién le toca sacar carta y
+        a quién le toca tomar.
+      </p>
+
+      <form id="form-add-player" class="add-player-form">
+        <input type="text" id="input-player-name" placeholder="Nombre o apodo" maxlength="18" autocomplete="off" />
+        <button type="submit" class="btn btn-icon" aria-label="Agregar jugador">➕</button>
+      </form>
+
+      <ul id="players-list" class="players-list"></ul>
+
+      <p id="players-hint" class="hint"></p>
+      <button id="btn-clear-players" class="link-btn hidden" type="button">Vaciar lista</button>
+    </div>
+
+    <footer class="app-footer">
+      <button id="btn-go-menu" class="btn btn-primary btn-large" disabled>Continuar ➡️</button>
+    </footer>
+  </section>
+
+  <!-- ==================================================================
+       PANTALLA 2 · Selección de juego
+       ================================================================== -->
+  <section id="screen-menu" class="screen">
+    <header class="app-header">
+      <button class="btn-back" data-target="screen-players" aria-label="Volver">⬅️</button>
+      <h1>Elige un juego</h1>
+    </header>
+
+    <div class="content">
+      <div class="game-grid" id="game-grid">
+        <button class="game-card" data-game="todito" style="--card-accent:var(--gold)">
+          <span class="game-card__icon">🃏</span>
+          <span>
+            <span class="game-card__title">Todito</span>
+            <span class="game-card__subtitle">J · Q · K · A — el clásico de 4 cartas</span>
+          </span>
+        </button>
+
+        <button class="game-card" data-game="todito-party" style="--card-accent:var(--ember)">
+          <span class="game-card__icon">🎉</span>
+          <span>
+            <span class="game-card__title">Todito Party</span>
+            <span class="game-card__subtitle">8 cartas: suma números y reglas</span>
+          </span>
+        </button>
+
+        <button class="game-card" data-game="yo-nunca" style="--card-accent:var(--mint)">
+          <span class="game-card__icon">🙊</span>
+          <span>
+            <span class="game-card__title">Yo nunca nunca</span>
+            <span class="game-card__subtitle">Confiesa... o toma</span>
+          </span>
+        </button>
+
+        <button class="game-card" data-game="mas-probable" style="--card-accent:var(--gold-soft)">
+          <span class="game-card__icon">👉</span>
+          <span>
+            <span class="game-card__title">Quién es más probable</span>
+            <span class="game-card__subtitle">Apunten y que tome el elegido</span>
+          </span>
+        </button>
+
+        <button class="game-card" data-game="carta-mayor" style="--card-accent:var(--ember)">
+          <span class="game-card__icon">🔺</span>
+          <span>
+            <span class="game-card__title">Carta mayor</span>
+            <span class="game-card__subtitle">¿Sube o baja? Adivina y sigue</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================================================================
+       PANTALLA 3 · Todito / Todito Party (pantalla compartida)
+       ================================================================== -->
+  <section id="screen-todito" class="screen">
+    <header class="app-header">
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver">⬅️</button>
+      <h1 id="todito-title">Todito</h1>
+    </header>
+
+    <div class="content todito-content">
+      <div id="rule-banner" class="rule-banner hidden"></div>
+
+      <div id="todito-ring" class="turn-ring"></div>
+
+      <p class="turn-label">Turno de</p>
+      <h2 id="todito-current-player" class="current-player-name">—</h2>
+
+      <div id="todito-card" class="playing-card hidden">
+        <span id="todito-card-value"></span>
+      </div>
+
+      <p id="todito-status" class="status-text" aria-live="polite">Debe sacar una carta 🎴</p>
+
+      <div id="todito-result" class="result-box hidden" aria-live="polite"></div>
+
+      <div id="todito-choose-drinker" class="choose-drinker hidden"></div>
+
+      <div id="todito-rule-input" class="rule-input hidden">
+        <input type="text" id="input-rule-text" placeholder="Escribe la regla (opcional)" maxlength="60" />
+        <button id="btn-save-rule" class="btn btn-secondary" type="button">Guardar regla 📜</button>
+      </div>
+    </div>
+
+    <footer class="app-footer footer-dual">
+      <button id="btn-draw-card" class="btn btn-primary btn-large" type="button">🎴 Sacar carta</button>
+      <button id="btn-next-turn" class="btn btn-secondary btn-large hidden" type="button" disabled>Siguiente ➡️</button>
+    </footer>
+  </section>
+
+  <!-- ==================================================================
+       PANTALLA 4 · Yo nunca nunca / Quién es más probable (compartida)
+       ================================================================== -->
+  <section id="screen-statement" class="screen">
+    <header class="app-header">
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver">⬅️</button>
+      <h1 id="statement-title">Yo nunca nunca</h1>
+    </header>
+
+    <div class="content statement-content">
+      <div class="statement-card">
+        <p id="statement-text" aria-live="polite">—</p>
+      </div>
+      <p id="statement-progress" class="hint"></p>
+    </div>
+
+    <footer class="app-footer footer-dual">
+      <button id="btn-statement-exit" class="btn btn-secondary btn-large" type="button">🚪 Salir</button>
+      <button id="btn-statement-next" class="btn btn-primary btn-large" type="button">Siguiente ➡️</button>
+    </footer>
+  </section>
+
+  <!-- ==================================================================
+       PANTALLA 5 · Carta mayor
+       ================================================================== -->
+  <section id="screen-carta-mayor" class="screen">
+    <header class="app-header">
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver">⬅️</button>
+      <h1>Carta mayor</h1>
+    </header>
+
+    <div class="content carta-mayor-content">
+      <div id="cm-ring" class="turn-ring"></div>
+
+      <p class="turn-label">Turno de</p>
+      <h2 id="cm-current-player" class="current-player-name">—</h2>
+
+      <div class="cards-row">
+        <div class="playing-card">
+          <span id="cm-card-current"></span>
+          <span class="card-label">Actual</span>
+        </div>
+        <div class="playing-card is-waiting" id="cm-card-next-wrapper">
+          <span id="cm-card-next">❓</span>
+          <span class="card-label">Siguiente</span>
+        </div>
+      </div>
+
+      <p id="cm-status" class="status-text" aria-live="polite">¿La siguiente carta será mayor o menor?</p>
+      <div id="cm-result" class="result-box hidden" aria-live="polite"></div>
+    </div>
+
+    <footer class="app-footer">
+      <div class="footer-dual" id="cm-guess-buttons" style="display:flex; gap:12px; flex:1;">
+        <button id="btn-cm-lower" class="btn btn-secondary btn-large" type="button">⬇️ Menor</button>
+        <button id="btn-cm-higher" class="btn btn-primary btn-large" type="button">⬆️ Mayor</button>
+      </div>
+      <button id="btn-cm-next" class="btn btn-primary btn-large hidden" type="button">Siguiente ➡️</button>
+    </footer>
+  </section>
+
+</div>
+
+
+<!-- Datos de los juegos de enunciados: deben cargarse ANTES de script.js -->
+<script src="yo-nunca-nunca.js"></script>
+<script src="mas-probable.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

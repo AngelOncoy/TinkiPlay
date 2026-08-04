@@ -1,0 +1,506 @@
+/* ==========================================================================
+   TOKENS
+   Mesa de cartas nocturna: fieltro morado profundo + acentos de casino
+   (oro, rojo carta, verde mesa). Sin fuentes externas: 100% offline.
+   ========================================================================== */
+:root{
+  --felt-deep:   #140a24;
+  --felt:        #1c1030;
+  --panel:       #271a42;
+  --panel-line:  #3a2a5c;
+
+  --gold:        #f4b93f;
+  --gold-soft:   #ffd27a;
+  --ember:       #ff4d6d;
+  --mint:        #38d996;
+
+  --paper:       #f6f0e4;
+  --ink:         #241a3d;
+
+  --text-primary:#f7f3ff;
+  --text-muted:  #ab9fce;
+
+  --radius-lg: 22px;
+  --radius-md: 16px;
+  --radius-sm: 10px;
+
+  --tap: 54px; /* altura mínima de zona táctil */
+
+  --font-display: -apple-system, "SF Pro Rounded", "Segoe UI", Roboto, system-ui, sans-serif;
+  --font-body: -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
+}
+
+*{ box-sizing:border-box; }
+html,body{ height:100%; }
+body{
+  margin:0;
+  font-family:var(--font-body);
+  color:var(--text-primary);
+  background:
+    radial-gradient(circle at 50% -10%, rgba(244,185,63,0.10), transparent 55%),
+    linear-gradient(180deg, var(--felt-deep), var(--felt) 35%, var(--felt-deep));
+  background-attachment:fixed;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+h1,h2,h3,p{ margin:0; }
+button{ font-family:inherit; }
+.hidden{ display:none !important; }
+:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+}
+
+/* ==========================================================================
+   APP SHELL / SCREENS
+   ========================================================================== */
+#app{
+  max-width:520px;
+  margin:0 auto;
+  min-height:100vh;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+}
+.screen{
+  display:none;
+  flex-direction:column;
+  min-height:100vh;
+  min-height:100dvh;
+}
+.screen.active{ display:flex; }
+
+.app-header{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:calc(env(safe-area-inset-top) + 16px) 18px 14px;
+  border-bottom:1px solid var(--panel-line);
+  position:sticky;
+  top:0;
+  background:rgba(20,10,36,0.92);
+  backdrop-filter: blur(6px);
+  z-index:5;
+}
+.app-header h1{
+  font-family:var(--font-display);
+  font-size:1.05rem;
+  font-weight:800;
+  letter-spacing:0.06em;
+  text-transform:uppercase;
+  flex:1;
+}
+.brand-mark{
+  font-family:var(--font-display);
+  font-size:1.3rem;
+  font-weight:800;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  background:linear-gradient(135deg,var(--gold),var(--gold-soft));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+
+.content{
+  flex:1;
+  padding:20px 18px 24px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+
+.app-footer{
+  padding:14px 18px calc(env(safe-area-inset-bottom) + 14px);
+  border-top:1px solid var(--panel-line);
+  background:rgba(20,10,36,0.92);
+  position:sticky;
+  bottom:0;
+  display:flex;
+  gap:12px;
+}
+.app-footer.footer-dual > *{ flex:1; }
+
+/* ==========================================================================
+   BUTTONS
+   ========================================================================== */
+.btn{
+  min-height:var(--tap);
+  border-radius:var(--radius-md);
+  border:none;
+  font-weight:700;
+  font-size:1rem;
+  padding:0 18px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  cursor:pointer;
+  transition:transform 0.12s ease, opacity 0.12s ease, filter 0.12s ease;
+}
+.btn:active{ transform:scale(0.96); }
+.btn:disabled{ opacity:0.4; cursor:not-allowed; transform:none; }
+
+.btn-primary{
+  background:linear-gradient(135deg,var(--gold),var(--gold-soft));
+  color:var(--ink);
+  box-shadow:0 8px 20px -8px rgba(244,185,63,0.55);
+}
+.btn-secondary{
+  background:var(--panel);
+  color:var(--text-primary);
+  border:1px solid var(--panel-line);
+}
+.btn-danger{
+  background:linear-gradient(135deg,var(--ember),#ff7a90);
+  color:#2b0410;
+}
+.btn-large{ width:100%; font-size:1.05rem; }
+.btn-icon{
+  width:var(--tap);
+  min-width:var(--tap);
+  padding:0;
+  background:var(--panel);
+  color:var(--text-primary);
+  border:1px solid var(--panel-line);
+  font-size:1.15rem;
+}
+.btn-back{
+  width:40px; min-width:40px; height:40px;
+  border-radius:12px;
+  background:var(--panel);
+  color:var(--text-primary);
+  border:1px solid var(--panel-line);
+  font-size:1.1rem;
+  display:flex; align-items:center; justify-content:center;
+}
+
+/* ==========================================================================
+   PANTALLA 1 · JUGADORES
+   ========================================================================== */
+.instructions{
+  color:var(--text-muted);
+  font-size:0.92rem;
+  line-height:1.5;
+}
+.instructions strong{ color:var(--gold); }
+
+.add-player-form{
+  display:flex;
+  gap:10px;
+}
+.add-player-form input{
+  flex:1;
+  min-height:var(--tap);
+  border-radius:var(--radius-md);
+  border:1px solid var(--panel-line);
+  background:var(--panel);
+  color:var(--text-primary);
+  padding:0 16px;
+  font-size:1rem;
+}
+.add-player-form input::placeholder{ color:var(--text-muted); }
+
+.players-list{
+  list-style:none;
+  margin:0; padding:0;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.player-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:var(--panel);
+  border:1px solid var(--panel-line);
+  border-radius:var(--radius-md);
+  padding:10px 10px 10px 4px;
+  position:relative;
+}
+.player-row::before{
+  content:"";
+  position:absolute;
+  left:-1px; top:8px; bottom:8px;
+  width:4px;
+  border-radius:4px;
+  background:linear-gradient(180deg,var(--gold),var(--ember));
+}
+.player-row__index{
+  font-family:var(--font-mono);
+  font-weight:700;
+  color:var(--gold);
+  width:28px;
+  text-align:center;
+  flex-shrink:0;
+}
+.player-row__name{
+  flex:1;
+  font-weight:600;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.player-row__actions{ display:flex; gap:4px; }
+.player-row__actions button{
+  width:36px; height:36px;
+  border-radius:9px;
+  border:1px solid var(--panel-line);
+  background:var(--felt);
+  color:var(--text-primary);
+  font-size:0.95rem;
+  display:flex; align-items:center; justify-content:center;
+}
+.player-row__actions button:disabled{ opacity:0.25; }
+.player-row__actions .btn-remove{ color:var(--ember); }
+
+.hint{
+  color:var(--text-muted);
+  font-size:0.88rem;
+  text-align:center;
+}
+.hint.hint--ready{ color:var(--mint); font-weight:600; }
+
+.link-btn{
+  background:none;
+  border:none;
+  color:var(--text-muted);
+  text-decoration:underline;
+  font-size:0.85rem;
+  align-self:center;
+  padding:8px;
+}
+
+/* ==========================================================================
+   PANTALLA 2 · MENÚ DE JUEGOS
+   ========================================================================== */
+.game-grid{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.game-card{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  text-align:left;
+  background:var(--panel);
+  border:1px solid var(--panel-line);
+  border-radius:var(--radius-lg);
+  padding:14px 16px;
+  min-height:72px;
+  color:var(--text-primary);
+  cursor:pointer;
+  position:relative;
+  overflow:hidden;
+}
+.game-card:active{ transform:scale(0.98); }
+.game-card::after{
+  content:"";
+  position:absolute;
+  top:0; right:0; bottom:0;
+  width:6px;
+  background:var(--card-accent, var(--gold));
+}
+.game-card__icon{
+  font-size:1.6rem;
+  width:46px; height:46px;
+  border-radius:12px;
+  background:var(--felt);
+  display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+.game-card__title{ font-weight:800; font-size:1rem; }
+.game-card__subtitle{ color:var(--text-muted); font-size:0.82rem; margin-top:2px; }
+
+/* ==========================================================================
+   ANILLO DE TURNO (elemento distintivo)
+   Representa el círculo de jugadores y quién tiene el turno.
+   ========================================================================== */
+.turn-ring{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:6px 0 2px;
+}
+.turn-ring-svg{ width:104px; height:104px; }
+.ring-track{ fill:none; stroke:var(--panel-line); stroke-width:2; }
+.ring-dot{ fill:var(--text-muted); }
+.ring-dot--active{ fill:var(--gold); }
+.ring-halo{
+  fill:var(--gold);
+  opacity:0.35;
+  transform-box: fill-box;
+  transform-origin:center;
+  animation:pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse{
+  0%,100%{ transform:scale(1); opacity:0.35; }
+  50%{ transform:scale(1.6); opacity:0; }
+}
+
+/* ==========================================================================
+   PANTALLA 3 · TODITO / TODITO PARTY
+   ========================================================================== */
+.todito-content{ align-items:center; text-align:center; }
+.turn-label{
+  color:var(--text-muted);
+  font-size:0.85rem;
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  font-weight:700;
+}
+.current-player-name{
+  font-family:var(--font-display);
+  font-size:1.7rem;
+  font-weight:800;
+  color:var(--gold);
+}
+
+.rule-banner{
+  width:100%;
+  background:rgba(244,185,63,0.12);
+  border:1px solid rgba(244,185,63,0.5);
+  border-radius:var(--radius-md);
+  padding:10px 14px;
+  font-size:0.88rem;
+  text-align:left;
+  color:var(--gold-soft);
+}
+.rule-banner strong{ color:var(--gold); }
+
+.playing-card{
+  width:120px;
+  height:168px;
+  background:var(--paper);
+  color:var(--ink);
+  border-radius:var(--radius-md);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 14px 30px -12px rgba(0,0,0,0.55);
+  position:relative;
+}
+.playing-card span{
+  font-family:var(--font-mono);
+  font-size:3rem;
+  font-weight:700;
+}
+.playing-card.is-revealed{ animation:cardFlip 0.35s ease; }
+@keyframes cardFlip{
+  from{ transform:scale(0.8) rotateY(90deg); opacity:0; }
+  to{ transform:scale(1) rotateY(0deg); opacity:1; }
+}
+
+.status-text{ font-size:1rem; color:var(--text-primary); line-height:1.5; }
+.status-text[aria-live]{ min-height:1.5em; }
+
+.result-box{
+  width:100%;
+  background:var(--panel);
+  border:1px solid var(--panel-line);
+  border-radius:var(--radius-md);
+  padding:14px;
+  font-size:1.05rem;
+  font-weight:700;
+  color:var(--mint);
+}
+.result-box.result-box--drink{ color:var(--ember); }
+
+.choose-drinker{
+  width:100%;
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  justify-content:center;
+}
+.chip{
+  min-height:44px;
+  padding:0 16px;
+  border-radius:999px;
+  background:var(--panel);
+  border:1px solid var(--panel-line);
+  color:var(--text-primary);
+  font-weight:600;
+  font-size:0.92rem;
+}
+.chip.chip--selected{
+  background:linear-gradient(135deg,var(--ember),#ff7a90);
+  border-color:transparent;
+  color:#2b0410;
+}
+
+.rule-input{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.rule-input input{
+  min-height:var(--tap);
+  border-radius:var(--radius-md);
+  border:1px solid var(--panel-line);
+  background:var(--panel);
+  color:var(--text-primary);
+  padding:0 16px;
+  font-size:1rem;
+}
+
+/* ==========================================================================
+   PANTALLA 4 · YO NUNCA NUNCA / QUIÉN ES MÁS PROBABLE
+   ========================================================================== */
+.statement-content{ justify-content:center; flex:1; }
+.statement-card{
+  background:var(--panel);
+  border:1px solid var(--panel-line);
+  border-radius:var(--radius-lg);
+  padding:36px 22px;
+  min-height:200px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+}
+.statement-card p{
+  font-family:var(--font-display);
+  font-size:1.35rem;
+  font-weight:700;
+  line-height:1.4;
+}
+
+/* ==========================================================================
+   PANTALLA 5 · CARTA MAYOR
+   ========================================================================== */
+.carta-mayor-content{ align-items:center; text-align:center; }
+.cards-row{
+  display:flex;
+  align-items:center;
+  gap:18px;
+}
+.cards-row .playing-card{ width:96px; height:136px; }
+.cards-row .playing-card span{ font-size:2.3rem; }
+.card-label{
+  display:block;
+  font-size:0.7rem;
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  color:var(--ink);
+  opacity:0.55;
+  position:absolute;
+  bottom:8px;
+  left:0; right:0;
+  font-family:var(--font-body);
+  font-weight:700;
+}
+#cm-card-next-wrapper.is-waiting{ background:var(--panel); }
+#cm-card-next-wrapper.is-waiting span{ color:var(--text-muted); }
+#cm-card-next-wrapper.is-waiting .card-label{ color:var(--text-muted); opacity:0.8; }
+
+@media (max-width:340px){
+  .playing-card{ width:100px; height:140px; }
+  .playing-card span{ font-size:2.4rem; }
+  .current-player-name{ font-size:1.4rem; }
+}

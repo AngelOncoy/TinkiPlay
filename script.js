@@ -1,0 +1,547 @@
+(function(){
+  'use strict';
+
+  /* ========================================================================
+     CONSTANTES
+     ======================================================================== */
+  var STORAGE_KEYS = {
+    players: 'ronda_players_v1',
+    yoNuncaShown: 'ronda_yonunca_shown_v1',
+    masProbableShown: 'ronda_masprobable_shown_v1'
+  };
+
+  var TODITO_CARDS = ['J', 'Q', 'K', 'A'];
+  var TODITO_PARTY_CARDS = ['J', 'Q', 'K', 'A', '2', '3', '4', '5'];
+
+  // Significado de cada carta. "effect" define qué rama de lógica se ejecuta.
+  var CARD_MEANINGS = {
+    'J': { effect: 'left',  label: 'toma el jugador de tu IZQUIERDA' },
+    'Q': { effect: 'right', label: 'toma el jugador de tu DERECHA' },
+    'K': { effect: 'self',  label: '¡tú tomas!' },
+    'A': { effect: 'choose',label: 'elige quién toma' },
+    '2': { effect: 'women', label: '¡las mujeres toman!' },
+    '3': { effect: 'men',   label: '¡los hombres toman!' },
+    '4': { effect: 'all',   label: '¡todos toman!' },
+    '5': { effect: 'rule',  label: 'pon una regla 📜' }
+  };
+
+  // Se quito el '5' del mazo de Carta Mayor a pedido: ahora son 12 valores.
+  // Los enunciados de "Yo nunca nunca" y "Quien es mas probable" viven en
+  // yo-nunca-nunca.js y mas-probable.js (se cargan antes que este archivo,
+  // por eso YO_NUNCA_STATEMENTS y MAS_PROBABLE_STATEMENTS ya existen aqui).
+
+  var CARTA_MAYOR_VALUES = ['A','2','3','4','6','7','8','9','10','J','Q','K'];
+
+
+
+  /* ========================================================================
+     ESTADO EN MEMORIA
+     ======================================================================== */
+  var state = {
+    players: [],
+    todito: {
+      type: 'todito',        // 'todito' | 'todito-party'
+      deck: TODITO_CARDS,
+      currentIndex: 0,
+      hasDrawn: false,
+      currentCard: null,
+      selectedDrinker: null,
+      activeRule: null       // { ownerIndex, text }
+    },
+    statement: {
+      category: null,        // 'yoNunca' | 'masProbable'
+      pool: [],
+      shownIndices: [],
+      currentIndex: null
+    },
+    cartaMayor: {
+      currentIndex: 0,
+      currentCardIdx: 0,
+      awaitingGuess: true
+    }
+  };
+
+  /* ========================================================================
+     PERSISTENCIA (localStorage)
+     ======================================================================== */
+  function safeGet(key){
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e){ return null; }
+  }
+  function safeSet(key, value){
+    try { localStorage.setItem(key, JSON.stringify(value)); }
+    catch (e){ /* almacenamiento no disponible: seguimos sin persistir */ }
+  }
+
+  function loadPlayers(){
+    var saved = safeGet(STORAGE_KEYS.players);
+    state.players = Array.isArray(saved) ? saved : [];
+  }
+  function savePlayers(){ safeSet(STORAGE_KEYS.players, state.players); }
+
+  function shownKeyFor(category){
+    return category === 'yoNunca' ? STORAGE_KEYS.yoNuncaShown : STORAGE_KEYS.masProbableShown;
+  }
+  function loadShown(category){
+    var saved = safeGet(shownKeyFor(category));
+    return Array.isArray(saved) ? saved : [];
+  }
+  function saveShown(category, arr){ safeSet(shownKeyFor(category), arr); }
+
+  /* ========================================================================
+     NAVEGACIÓN
+     ======================================================================== */
+  function showScreen(id){
+    var screens = document.querySelectorAll('.screen');
+    for (var i = 0; i < screens.length; i++){ screens[i].classList.remove('active'); }
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  /* ========================================================================
+     UTILIDADES DE JUGADORES (posiciones en círculo horario)
+     ======================================================================== */
+  function leftOf(index){ return (index + 1) % state.players.length; }
+  function rightOf(index){ return (index - 1 + state.players.length) % state.players.length; }
+
+  /* ========================================================================
+     ANILLO DE TURNO — SVG generado dinámicamente
+     ======================================================================== */
+  function renderTurnRing(container, count, activeIndex){
+    if (!count){ container.innerHTML = ''; return; }
+    var size = 104, cx = size / 2, cy = size / 2, r = 38;
+    var parts = ['<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" class="ring-track"></circle>'];
+
+    for (var i = 0; i < count; i++){
+      var angle = (-90 + i * (360 / count)) * Math.PI / 180;
+      var x = (cx + r * Math.cos(angle)).toFixed(1);
+      var y = (cy + r * Math.sin(angle)).toFixed(1);
+      var isActive = i === activeIndex;
+      if (isActive){
+        parts.push('<circle cx="' + x + '" cy="' + y + '" r="12" class="ring-halo"></circle>');
+      }
+      parts.push('<circle cx="' + x + '" cy="' + y + '" r="' + (isActive ? 8 : 4.5) +
+        '" class="ring-dot' + (isActive ? ' ring-dot--active' : '') + '"></circle>');
+    }
+    container.innerHTML = '<svg viewBox="0 0 ' + size + ' ' + size + '" class="turn-ring-svg" aria-hidden="true">' +
+      parts.join('') + '</svg>';
+  }
+
+  /* ========================================================================
+     PANTALLA 1 · JUGADORES
+     ======================================================================== */
+  var playersListEl = document.getElementById('players-list');
+  var playersHintEl = document.getElementById('players-hint');
+  var btnGoMenu = document.getElementById('btn-go-menu');
+  var btnClearPlayers = document.getElementById('btn-clear-players');
+  var formAddPlayer = document.getElementById('form-add-player');
+  var inputPlayerName = document.getElementById('input-player-name');
+
+  function renderPlayers(){
+    playersListEl.innerHTML = '';
+    state.players.forEach(function(name, index){
+      var li = document.createElement('li');
+      li.className = 'player-row';
+      li.innerHTML =
+        '<span class="player-row__index">' + (index + 1) + '</span>' +
+        '<span class="player-row__name"></span>' +
+        '<span class="player-row__actions">' +
+          '<button type="button" class="btn-up" aria-label="Mover arriba"' + (index === 0 ? ' disabled' : '') + '>▲</button>' +
+          '<button type="button" class="btn-down" aria-label="Mover abajo"' + (index === state.players.length - 1 ? ' disabled' : '') + '>▼</button>' +
+          '<button type="button" class="btn-remove" aria-label="Eliminar">✕</button>' +
+        '</span>';
+      li.querySelector('.player-row__name').textContent = name;
+      li.querySelector('.btn-up').addEventListener('click', function(){ movePlayer(index, -1); });
+      li.querySelector('.btn-down').addEventListener('click', function(){ movePlayer(index, 1); });
+      li.querySelector('.btn-remove').addEventListener('click', function(){ removePlayer(index); });
+      playersListEl.appendChild(li);
+    });
+
+    var count = state.players.length;
+    if (count < 3){
+      playersHintEl.textContent = 'Agrega al menos ' + (3 - count) + ' jugador' + (3 - count === 1 ? '' : 'es') + ' más (mínimo 3)';
+      playersHintEl.classList.remove('hint--ready');
+    } else {
+      playersHintEl.textContent = '¡Listo para jugar! 🎉 (' + count + ' jugadores)';
+      playersHintEl.classList.add('hint--ready');
+    }
+    btnGoMenu.disabled = count < 3;
+    btnClearPlayers.classList.toggle('hidden', count === 0);
+  }
+
+  function addPlayer(rawName){
+    var name = rawName.trim();
+    if (!name) return;
+    state.players.push(name);
+    savePlayers();
+    renderPlayers();
+  }
+  function removePlayer(index){
+    state.players.splice(index, 1);
+    savePlayers();
+    renderPlayers();
+  }
+  function movePlayer(index, delta){
+    var newIndex = index + delta;
+    if (newIndex < 0 || newIndex >= state.players.length) return;
+    var tmp = state.players[index];
+    state.players[index] = state.players[newIndex];
+    state.players[newIndex] = tmp;
+    savePlayers();
+    renderPlayers();
+  }
+
+  formAddPlayer.addEventListener('submit', function(e){
+    e.preventDefault();
+    addPlayer(inputPlayerName.value);
+    inputPlayerName.value = '';
+    inputPlayerName.focus();
+  });
+  btnClearPlayers.addEventListener('click', function(){
+    if (state.players.length === 0) return;
+    state.players = [];
+    savePlayers();
+    renderPlayers();
+  });
+  btnGoMenu.addEventListener('click', function(){ showScreen('screen-menu'); });
+
+  /* ========================================================================
+     PANTALLA 2 · MENÚ
+     ======================================================================== */
+  document.getElementById('game-grid').addEventListener('click', function(e){
+    var card = e.target.closest('.game-card');
+    if (!card) return;
+    var game = card.getAttribute('data-game');
+    if (game === 'todito' || game === 'todito-party'){
+      initTodito(game);
+      showScreen('screen-todito');
+    } else if (game === 'yo-nunca'){
+      initStatement('yoNunca');
+      showScreen('screen-statement');
+    } else if (game === 'mas-probable'){
+      initStatement('masProbable');
+      showScreen('screen-statement');
+    } else if (game === 'carta-mayor'){
+      initCartaMayor();
+      showScreen('screen-carta-mayor');
+    }
+  });
+
+  // Botones "volver" (compartidos por todas las pantallas de juego)
+  document.querySelectorAll('.btn-back').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      showScreen(btn.getAttribute('data-target'));
+    });
+  });
+
+  /* ========================================================================
+     PANTALLA 3 · TODITO / TODITO PARTY
+     ======================================================================== */
+  var toditoTitleEl = document.getElementById('todito-title');
+  var toditoRingEl = document.getElementById('todito-ring');
+  var toditoCurrentPlayerEl = document.getElementById('todito-current-player');
+  var toditoCardEl = document.getElementById('todito-card');
+  var toditoCardValueEl = document.getElementById('todito-card-value');
+  var toditoStatusEl = document.getElementById('todito-status');
+  var toditoResultEl = document.getElementById('todito-result');
+  var toditoChooseEl = document.getElementById('todito-choose-drinker');
+  var toditoRuleInputEl = document.getElementById('todito-rule-input');
+  var inputRuleText = document.getElementById('input-rule-text');
+  var ruleBannerEl = document.getElementById('rule-banner');
+  var btnDrawCard = document.getElementById('btn-draw-card');
+  var btnNextTurn = document.getElementById('btn-next-turn');
+  var btnSaveRule = document.getElementById('btn-save-rule');
+
+  function initTodito(type){
+    state.todito = {
+      type: type,
+      deck: type === 'todito-party' ? TODITO_PARTY_CARDS : TODITO_CARDS,
+      currentIndex: 0,
+      hasDrawn: false,
+      currentCard: null,
+      selectedDrinker: null,
+      activeRule: null
+    };
+    toditoTitleEl.textContent = type === 'todito-party' ? 'Todito Party' : 'Todito';
+    renderToditoTurn();
+  }
+
+  function renderToditoTurn(){
+    var t = state.todito;
+    toditoCurrentPlayerEl.textContent = state.players[t.currentIndex];
+    renderTurnRing(toditoRingEl, state.players.length, t.currentIndex);
+
+    // Tarjeta oculta hasta que se saque
+    toditoCardEl.classList.add('hidden');
+    toditoCardEl.classList.remove('is-revealed');
+    toditoStatusEl.textContent = 'Es turno de ' + state.players[t.currentIndex] + ', debe sacar la carta 🎴';
+    toditoResultEl.classList.add('hidden');
+    toditoChooseEl.classList.add('hidden');
+    toditoChooseEl.innerHTML = '';
+    toditoRuleInputEl.classList.add('hidden');
+    inputRuleText.value = '';
+
+    btnDrawCard.classList.remove('hidden');
+    btnDrawCard.disabled = false;
+    btnNextTurn.classList.add('hidden');
+    btnNextTurn.disabled = true;
+
+    updateRuleBanner();
+  }
+
+  function updateRuleBanner(){
+    var rule = state.todito.activeRule;
+    if (rule){
+      var ownerName = state.players[rule.ownerIndex];
+      ruleBannerEl.innerHTML = '<strong>📜 Regla de ' + escapeHtml(ownerName) + ':</strong> ' +
+        (rule.text ? escapeHtml(rule.text) : '¡Se aplica hasta que le vuelva a tocar!');
+      ruleBannerEl.classList.remove('hidden');
+    } else {
+      ruleBannerEl.classList.add('hidden');
+    }
+  }
+
+  function escapeHtml(str){
+    var div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  btnDrawCard.addEventListener('click', function(){
+    var t = state.todito;
+    if (t.hasDrawn) return;
+    var card = t.deck[Math.floor(Math.random() * t.deck.length)];
+    t.currentCard = card;
+    t.hasDrawn = true;
+
+    toditoCardValueEl.textContent = card;
+    toditoCardEl.classList.remove('hidden');
+    toditoCardEl.classList.add('is-revealed');
+    btnDrawCard.classList.add('hidden');
+
+    resolveCard(card);
+  });
+
+  function resolveCard(card){
+    var t = state.todito;
+    var meta = CARD_MEANINGS[card];
+    var name = state.players[t.currentIndex];
+    toditoStatusEl.textContent = name + ' sacó la carta ' + card;
+
+    if (meta.effect === 'left'){
+      var leftName = state.players[leftOf(t.currentIndex)];
+      showResult(name + ', ' + leftName + ' toma 🍻 (jugador de tu izquierda)', true);
+      enableNext();
+    } else if (meta.effect === 'right'){
+      var rightName = state.players[rightOf(t.currentIndex)];
+      showResult(name + ', ' + rightName + ' toma 🍻 (jugador de tu derecha)', true);
+      enableNext();
+    } else if (meta.effect === 'self'){
+      showResult(name + ', ¡tú tomas! 🍻', true);
+      enableNext();
+    } else if (meta.effect === 'women'){
+      showResult('¡Las mujeres toman! 🍻👩', true);
+      enableNext();
+    } else if (meta.effect === 'men'){
+      showResult('¡Los hombres toman! 🍻👨', true);
+      enableNext();
+    } else if (meta.effect === 'all'){
+      showResult('¡Todos toman! 🍻🍻🍻', true);
+      enableNext();
+    } else if (meta.effect === 'choose'){
+      showResult(name + ', elige quién toma 👇', false);
+      renderChooseDrinker();
+    } else if (meta.effect === 'rule'){
+      showResult(name + ' pone una regla nueva 📜', false);
+      toditoRuleInputEl.classList.remove('hidden');
+    }
+  }
+
+  function showResult(text, isDrink){
+    toditoResultEl.textContent = text;
+    toditoResultEl.classList.remove('hidden');
+    toditoResultEl.classList.toggle('result-box--drink', !!isDrink);
+  }
+
+  function enableNext(){
+    btnNextTurn.classList.remove('hidden');
+    btnNextTurn.disabled = false;
+  }
+
+  function renderChooseDrinker(){
+    toditoChooseEl.innerHTML = '';
+    toditoChooseEl.classList.remove('hidden');
+    state.players.forEach(function(name, idx){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip';
+      btn.textContent = name;
+      btn.addEventListener('click', function(){
+        state.todito.selectedDrinker = idx;
+        var chips = toditoChooseEl.querySelectorAll('.chip');
+        chips.forEach(function(c){ c.classList.remove('chip--selected'); });
+        btn.classList.add('chip--selected');
+        showResult(state.players[state.todito.currentIndex] + ' elige a ' + name + ' para tomar 🍻', true);
+        enableNext();
+      });
+      toditoChooseEl.appendChild(btn);
+    });
+  }
+
+  btnSaveRule.addEventListener('click', function(){
+    var t = state.todito;
+    var text = inputRuleText.value.trim();
+    t.activeRule = { ownerIndex: t.currentIndex, text: text };
+    updateRuleBanner();
+    showResult('Regla activada: se mantiene hasta que vuelva tu turno 📜', false);
+    toditoRuleInputEl.classList.add('hidden');
+    enableNext();
+  });
+
+  btnNextTurn.addEventListener('click', function(){
+    var t = state.todito;
+    t.currentIndex = leftOf(t.currentIndex); // el turno pasa a la izquierda (sentido horario)
+    t.hasDrawn = false;
+    t.currentCard = null;
+    t.selectedDrinker = null;
+
+    // La regla activa se apaga solo cuando el turno vuelve a su dueño (dio toda la vuelta)
+    if (t.activeRule && t.currentIndex === t.activeRule.ownerIndex){
+      t.activeRule = null;
+    }
+    renderToditoTurn();
+  });
+
+  /* ========================================================================
+     PANTALLA 4 · YO NUNCA NUNCA / QUIÉN ES MÁS PROBABLE
+     ======================================================================== */
+  var statementTitleEl = document.getElementById('statement-title');
+  var statementTextEl = document.getElementById('statement-text');
+  var statementProgressEl = document.getElementById('statement-progress');
+  var btnStatementNext = document.getElementById('btn-statement-next');
+  var btnStatementExit = document.getElementById('btn-statement-exit');
+
+  function initStatement(category){
+    var pool = category === 'yoNunca' ? YO_NUNCA_STATEMENTS : MAS_PROBABLE_STATEMENTS;
+    state.statement.category = category;
+    state.statement.pool = pool;
+    state.statement.shownIndices = loadShown(category);
+    statementTitleEl.textContent = category === 'yoNunca' ? 'Yo nunca nunca' : 'Quién es más probable';
+    pickNextStatement();
+  }
+
+  function pickNextStatement(){
+    var s = state.statement;
+    var remaining = [];
+    for (var i = 0; i < s.pool.length; i++){
+      if (s.shownIndices.indexOf(i) === -1) remaining.push(i);
+    }
+    var reset = false;
+    if (remaining.length === 0){
+      s.shownIndices = [];
+      reset = true;
+      for (var j = 0; j < s.pool.length; j++){ remaining.push(j); }
+    }
+    var pick = remaining[Math.floor(Math.random() * remaining.length)];
+    s.currentIndex = pick;
+    s.shownIndices.push(pick);
+    saveShown(s.category, s.shownIndices);
+
+    statementTextEl.textContent = s.pool[pick];
+    statementProgressEl.textContent = (reset ? '🔄 Nueva ronda de frases · ' : '') +
+      s.shownIndices.length + ' de ' + s.pool.length + ' mostradas';
+  }
+
+  btnStatementNext.addEventListener('click', pickNextStatement);
+  btnStatementExit.addEventListener('click', function(){ showScreen('screen-menu'); });
+
+  /* ========================================================================
+     PANTALLA 5 · CARTA MAYOR
+     ======================================================================== */
+  var cmRingEl = document.getElementById('cm-ring');
+  var cmCurrentPlayerEl = document.getElementById('cm-current-player');
+  var cmCardCurrentEl = document.getElementById('cm-card-current');
+  var cmCardNextEl = document.getElementById('cm-card-next');
+  var cmCardNextWrapperEl = document.getElementById('cm-card-next-wrapper');
+  var cmStatusEl = document.getElementById('cm-status');
+  var cmResultEl = document.getElementById('cm-result');
+  var cmGuessButtonsEl = document.getElementById('cm-guess-buttons');
+  var btnCmLower = document.getElementById('btn-cm-lower');
+  var btnCmHigher = document.getElementById('btn-cm-higher');
+  var btnCmNext = document.getElementById('btn-cm-next');
+
+  function initCartaMayor(){
+    state.cartaMayor = {
+      currentIndex: 0,
+      currentCardIdx: Math.floor(Math.random() * CARTA_MAYOR_VALUES.length),
+      awaitingGuess: true
+    };
+    renderCartaMayorTurn();
+  }
+
+  function renderCartaMayorTurn(){
+    var cm = state.cartaMayor;
+    cmCurrentPlayerEl.textContent = state.players[cm.currentIndex];
+    renderTurnRing(cmRingEl, state.players.length, cm.currentIndex);
+    cmCardCurrentEl.textContent = CARTA_MAYOR_VALUES[cm.currentCardIdx];
+
+    cmCardNextEl.textContent = '❓';
+    cmCardNextWrapperEl.classList.add('is-waiting');
+    cmStatusEl.textContent = state.players[cm.currentIndex] + ', ¿la siguiente carta será mayor o menor?';
+    cmResultEl.classList.add('hidden');
+
+    cmGuessButtonsEl.classList.remove('hidden');
+    btnCmNext.classList.add('hidden');
+    cm.awaitingGuess = true;
+  }
+
+  function guessCartaMayor(direction){
+    var cm = state.cartaMayor;
+    if (!cm.awaitingGuess) return;
+    cm.awaitingGuess = false;
+
+    var nextIdx = Math.floor(Math.random() * CARTA_MAYOR_VALUES.length);
+    cmCardNextEl.textContent = CARTA_MAYOR_VALUES[nextIdx];
+    cmCardNextWrapperEl.classList.remove('is-waiting');
+
+    var name = state.players[cm.currentIndex];
+    var correct;
+    if (nextIdx === cm.currentCardIdx){
+      // Empate: no hubo ni mayor ni menor, la casa dicta que toma quien adivinó
+      correct = false;
+      cmResultEl.textContent = '¡Empate! ' + name + ' toma 🍻';
+    } else {
+      correct = direction === 'higher' ? nextIdx > cm.currentCardIdx : nextIdx < cm.currentCardIdx;
+      cmResultEl.textContent = correct
+        ? '¡Acertaste! ' + name + ' no toma 🎉'
+        : '¡Fallaste! ' + name + ' toma 🍻';
+    }
+    cmResultEl.classList.remove('hidden');
+    cmResultEl.classList.toggle('result-box--drink', !correct);
+
+    cm.currentCardIdx = nextIdx; // la carta revelada pasa a ser la nueva carta "actual"
+    cmGuessButtonsEl.classList.add('hidden');
+    btnCmNext.classList.remove('hidden');
+  }
+
+  btnCmLower.addEventListener('click', function(){ guessCartaMayor('lower'); });
+  btnCmHigher.addEventListener('click', function(){ guessCartaMayor('higher'); });
+  btnCmNext.addEventListener('click', function(){
+    var cm = state.cartaMayor;
+    cm.currentIndex = leftOf(cm.currentIndex);
+    renderCartaMayorTurn();
+  });
+
+  /* ========================================================================
+     INICIO
+     ======================================================================== */
+  function init(){
+    loadPlayers();
+    renderPlayers();
+    showScreen('screen-players');
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
