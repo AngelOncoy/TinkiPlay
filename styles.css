@@ -796,3 +796,78 @@ button{ font-family:inherit; }
   margin:-6px 0 16px;
 }
 .guest-content .statement-card{ text-align:left; }
+
+/* ==========================================================================
+   OCHO LOCOS
+   ========================================================================== */
+.ol-content{ gap:14px; }
+.ol-root{ width:100%; display:flex; flex-direction:column; gap:14px; }
+.ol-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.ol-turn{ font-family:var(--font-display); font-weight:700; font-size:1.25rem; }
+.ol-turn--me{ color:var(--gold-soft); }
+.ol-head__chips{ display:flex; gap:6px; }
+.ol-chip{
+  padding:4px 10px; border-radius:999px;
+  background:var(--panel); border:1px solid var(--panel-line);
+  font-size:0.8rem; font-weight:700; color:var(--text-muted);
+}
+.ol-chip--hot{ color:#2b0410; background:var(--ember); border-color:var(--ember); }
+
+.ol-table{
+  display:flex; align-items:center; justify-content:center; gap:16px;
+  padding:16px 10px; border-radius:var(--radius-lg);
+  background:radial-gradient(circle at 50% 40%, rgba(56,217,150,0.10), transparent 70%), var(--panel);
+  border:1px solid var(--panel-line);
+}
+.ol-card{ display:block; width:96px; height:auto; border-radius:13px; filter:drop-shadow(0 8px 14px rgba(0,0,0,0.45)); user-select:none; -webkit-user-select:none; }
+.ol-card--top{ width:112px; transform:rotate(-3deg); }
+.ol-card--deck{ width:64px; }
+.ol-pile{ display:flex; flex-direction:column; align-items:center; gap:6px; }
+.ol-pile__label{ position:static; color:var(--text-muted); opacity:1; }
+.ol-active-suit{
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  font-size:0.8rem; font-weight:700; color:var(--text-muted);
+}
+.ol-suit-icon{ width:30px; height:30px; }
+
+.ol-players{ display:flex; flex-wrap:wrap; gap:6px; }
+.ol-player{
+  padding:6px 10px; border-radius:999px; font-size:0.85rem; font-weight:600;
+  background:var(--panel); border:1px solid var(--panel-line);
+}
+.ol-player--turn{ border-color:var(--gold); color:var(--gold-soft); }
+.ol-player--done{ opacity:0.6; }
+.ol-catch{ width:100%; }
+
+.ol-hand-box{
+  display:flex; flex-direction:column; gap:10px;
+  padding:12px; border-radius:var(--radius-lg);
+  background:var(--felt-deep); border:1px solid var(--panel-line);
+}
+.ol-hand-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.ol-small{ min-height:36px; padding:0 12px; font-size:0.85rem; }
+.ol-hand{
+  display:flex; gap:0; overflow-x:auto; padding:14px 6px 6px;
+  scroll-snap-type:x proximity;
+}
+.ol-hand .ol-card{
+  width:84px; flex:none; margin-right:-26px;
+  transition:transform 0.15s ease, filter 0.15s ease;
+  scroll-snap-align:start;
+}
+.ol-hand .ol-card:last-child{ margin-right:0; }
+.ol-hand .ol-card.is-playable{ transform:translateY(-10px); cursor:pointer; outline:3px solid var(--gold); outline-offset:-1px; }
+.ol-hand .ol-card.is-picked{ transform:translateY(-18px); outline-color:var(--mint); }
+.ol-hand .ol-card.is-dim{ filter:brightness(0.55) drop-shadow(0 8px 14px rgba(0,0,0,0.45)); }
+.ol-pick8{ display:flex; flex-direction:column; gap:8px; }
+.ol-suit-chip{ display:inline-flex; align-items:center; gap:6px; }
+.ol-suit-chip .ol-suit-icon{ width:20px; height:20px; }
+.ol-actions{ display:flex; flex-wrap:wrap; gap:8px; }
+.ol-actions .btn{ flex:1; min-width:120px; }
+.ol-ocho{ font-family:var(--font-display); font-size:1.1rem; }
+
+.ol-rules{ color:var(--text-muted); font-size:0.88rem; }
+.ol-rules summary{ cursor:pointer; font-weight:700; color:var(--text-primary); }
+.ol-rules ul{ padding-left:18px; display:flex; flex-direction:column; gap:4px; }
+.guest-content .ol-root{ text-align:left; }
+@media (prefers-reduced-motion: reduce){ .ol-hand .ol-card{ transition:none; } }

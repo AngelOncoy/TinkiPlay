@@ -67,6 +67,7 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 | **Yo nunca nunca** | 55 frases sin repetir hasta agotarlas; confiesa o toma. |
 | **Quién es más probable** | 51 frases; el grupo apunta y toma el elegido. |
 | **Carta mayor** | ¿La siguiente carta es mayor o menor? Si fallas o hay empate, tomas. |
+| **Ocho Locos** | Con sala: cada uno ve su mano en su celular. Mismo palo o número; el 8 es comodín, el 2 suma, J salta, Q cambia el sentido. El último con cartas toma. |
 
 - **Jugadores en orden de asiento**: se guardan en el navegador, se reordenan y el turno pasa a la izquierda.
 - **Multijugador con QR**: el celular del anfitrión es la sala; los amigos escanean el QR o escriben un código de 5 letras. Cada uno juega su turno, **vota en vivo** en "Quién es más probable" y marca "Yo sí lo hice" en "Yo nunca nunca". Se reconecta solo si alguien recarga.
@@ -123,6 +124,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── styles.css             # Tokens de marca y estilos
 ├── script.js              # Lógica de los juegos en un solo celular
 ├── multiplayer.js         # Salas, QR, sincronización y votos en vivo
+├── ocho-locos.js          # Ocho Locos: reglas, mano privada y mesa
 ├── yo-nunca-nunca.js      # Frases de "Yo nunca nunca"
 ├── mas-probable.js        # Frases de "Quién es más probable"
 ├── pwa.js                 # Registro del service worker, instalar y actualizar
@@ -130,6 +132,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── manifest.webmanifest   # Nombre, colores e íconos de la PWA
 ├── vercel.json            # Cabeceras de sw.js y del manifest
 ├── icons/                 # Íconos de la app, favicon e isotipo
+├── cards/                 # Cartas y palos de Ocho Locos (SVG)
 ├── fonts/                 # Bricolage Grotesque (OFL) para los títulos
 ├── vendor/                # PeerJS y qrcode-generator (MIT)
 └── assets/readme/         # Banner y diagramas animados de este README (SVG)
@@ -198,7 +201,7 @@ Vercel publica `master` como sitio estático en [tinki-play.vercel.app](https://
 
 ## Estado del proyecto
 
-En uso. Listos: PWA ([#2](https://github.com/AngelOncoy/TinkiPlay/issues/2)) y multijugador con QR ([#1](https://github.com/AngelOncoy/TinkiPlay/issues/1)). En curso: juego Ocho Locos ([#5](https://github.com/AngelOncoy/TinkiPlay/issues/5)) y este README ([#6](https://github.com/AngelOncoy/TinkiPlay/issues/6)).
+En uso. Listos: PWA ([#2](https://github.com/AngelOncoy/TinkiPlay/issues/2)), multijugador con QR ([#1](https://github.com/AngelOncoy/TinkiPlay/issues/1)), sistema de marca ([#10](https://github.com/AngelOncoy/TinkiPlay/issues/10)) y Ocho Locos ([#5](https://github.com/AngelOncoy/TinkiPlay/issues/5)).
 
 ---
 

@@ -26,8 +26,12 @@
 </div>
 <script>
   try {
-    if (sessionStorage.getItem('tinkiplay_splash')) document.getElementById('splash').remove();
-    else sessionStorage.setItem('tinkiplay_splash', '1');
+    var splash = document.getElementById('splash');
+    if (sessionStorage.getItem('tinkiplay_splash')) splash.remove();
+    else {
+      sessionStorage.setItem('tinkiplay_splash', '1');
+      setTimeout(function () { if (splash.parentNode) splash.remove(); }, 1700);
+    }
   } catch (e) {}
 </script>
 
@@ -158,6 +162,14 @@
           </span>
           <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
+        <button class="game-card" data-game="ocho-locos" style="--card-accent:var(--mint)">
+          <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="ol-m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><rect x="9.5" y="3.5" width="12" height="17.5" rx="2.5" transform="rotate(8 15.5 12.25)" fill="#000" stroke="#000" stroke-width="5"/></mask></defs><rect x="3.2" y="3.5" width="11" height="16" rx="2" transform="rotate(-13 8.7 11.5)" mask="url(#ol-m)"/><g transform="rotate(8 15.5 12.25)"><rect x="9.5" y="3.5" width="12" height="17.5" rx="2.5"/><circle cx="15.5" cy="9.1" r="2.1"/><circle cx="15.5" cy="15.3" r="2.7"/></g></svg></span>
+          <span class="game-card__text">
+            <span class="game-card__title">Ocho Locos</span>
+            <span class="game-card__subtitle">Cada uno con su mano en el celular · necesita sala</span>
+          </span>
+          <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
       </div>
     </div>
   </section>
@@ -265,6 +277,31 @@
   </section>
 
   <!-- ==================================================================
+       PANTALLA · Ocho Locos (mesa del anfitrión)
+       ================================================================== -->
+  <section id="screen-ocho" class="screen">
+    <header class="app-header">
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver">⬅️</button>
+      <h1>Ocho Locos</h1>
+    </header>
+    <div class="content ol-content">
+      <div id="ocho-root" class="ol-root"></div>
+      <details class="ol-rules">
+        <summary>Reglas</summary>
+        <ul>
+          <li>Juega una carta del <b>mismo palo o mismo número</b> que la de la mesa.</li>
+          <li><b>8 comodín:</b> cambias el palo y eliges a alguien que toma 1 sorbo.</li>
+          <li><b>2:</b> el siguiente roba 2 o toma 2 sorbos; si tiene otro 2, lo devuelve acumulado.</li>
+          <li><b>J</b> salta al siguiente. <b>Q</b> cambia el sentido.</li>
+          <li>Si no puedes jugar, robas 1 y tomas 1 sorbo.</li>
+          <li>Con 1 carta toca <b>¡Ocho!</b>; si te pillan antes, robas 2 y tomas 1 sorbo.</li>
+          <li>El último en quedarse con cartas toma.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- ==================================================================
        MULTIJUGADOR · Unirse a una sala
        ================================================================== -->
   <section id="screen-join" class="screen">
@@ -304,6 +341,7 @@
       <p id="g-status" class="status-text"></p>
       <div id="g-result" class="result-box hidden"></div>
       <div id="g-extra" class="g-extra"></div>
+      <div id="g-ocho" class="ol-root hidden"></div>
       <button id="btn-g-leave" class="link-btn" type="button">Salir de la sala</button>
     </div>
 
@@ -324,6 +362,7 @@
 <script src="mas-probable.js"></script>
 <script src="script.js"></script>
 <script src="multiplayer.js"></script>
+<script src="ocho-locos.js"></script>
 <script src="pwa.js"></script>
 </body>
 </html>
