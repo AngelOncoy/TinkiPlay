@@ -43,6 +43,40 @@
 
       <p id="players-hint" class="hint"></p>
       <button id="btn-clear-players" class="link-btn hidden" type="button">Vaciar lista</button>
+
+      <!-- Multijugador: cada uno desde su celular -->
+      <div id="mp-box" class="mp-box">
+        <p class="mp-box__title">📡 Cada uno desde su celular</p>
+        <p class="mp-box__text">Crea una sala, que tus amigos escaneen el QR y jueguen en vivo desde su teléfono.</p>
+        <div class="mp-box__actions">
+          <button id="btn-mp-create" class="btn btn-secondary" type="button">Crear sala</button>
+          <button id="btn-mp-join-open" class="btn btn-secondary" type="button">Unirme</button>
+        </div>
+      </div>
+
+      <form id="mp-host-form" class="mp-box hidden">
+        <p class="mp-box__title">¿Cómo te llamas?</p>
+        <p class="mp-box__text">Tú serás el anfitrión: tu celular es la sala, mantenlo abierto.</p>
+        <div class="add-player-form">
+          <input type="text" id="input-mp-host-name" placeholder="Tu nombre o apodo" maxlength="18" autocomplete="off" />
+          <button type="submit" class="btn btn-primary">Crear</button>
+        </div>
+        <button id="btn-mp-host-cancel" class="link-btn" type="button">Cancelar</button>
+      </form>
+
+      <div id="mp-room" class="mp-room hidden">
+        <p class="mp-room__status"><span id="mp-host-dot" class="mp-dot"></span> <span id="mp-room-status">Creando sala…</span></p>
+        <div class="mp-qr-wrap">
+          <div id="mp-qr" class="mp-qr"></div>
+          <img src="/icons/isotipo.svg" alt="" class="mp-qr__logo" />
+        </div>
+        <p class="mp-code">Código <strong id="mp-room-code">·····</strong></p>
+        <p class="mp-box__text">Escaneen el QR con la cámara. Mejor si todos están en el mismo WiFi.</p>
+        <div class="mp-box__actions">
+          <button id="btn-mp-share" class="btn btn-secondary" type="button">Compartir link</button>
+          <button id="btn-mp-close" class="btn btn-danger" type="button">Cerrar sala</button>
+        </div>
+      </div>
     </div>
 
     <footer class="app-footer">
@@ -157,6 +191,7 @@
         <p id="statement-text" aria-live="polite">—</p>
       </div>
       <p id="statement-progress" class="hint"></p>
+      <div id="mp-live" class="mp-live hidden" aria-live="polite"></div>
     </div>
 
     <footer class="app-footer footer-dual">
@@ -204,6 +239,52 @@
     </footer>
   </section>
 
+  <!-- ==================================================================
+       MULTIJUGADOR · Unirse a una sala
+       ================================================================== -->
+  <section id="screen-join" class="screen">
+    <header class="app-header">
+      <button class="btn-back" data-target="screen-players" aria-label="Volver">⬅️</button>
+      <h1>Unirme a una sala</h1>
+    </header>
+
+    <form id="form-join" class="content join-content">
+      <label class="join-label" for="input-join-code">Código de la sala</label>
+      <input type="text" id="input-join-code" class="join-input join-input--code" placeholder="ABC12" maxlength="5" autocomplete="off" autocapitalize="characters" />
+      <label class="join-label" for="input-join-name">Tu nombre</label>
+      <input type="text" id="input-join-name" class="join-input" placeholder="Nombre o apodo" maxlength="18" autocomplete="off" />
+      <p id="join-error" class="join-error hidden" role="alert"></p>
+      <button type="submit" class="btn btn-primary btn-large">Entrar 🍻</button>
+    </form>
+  </section>
+
+  <!-- ==================================================================
+       MULTIJUGADOR · Vista del invitado (se dibuja desde el anfitrión)
+       ================================================================== -->
+  <section id="screen-guest" class="screen">
+    <header class="app-header">
+      <h1 id="g-title">Sala</h1>
+      <span class="mp-chip"><span id="g-dot" class="mp-dot"></span><span id="g-code">—</span></span>
+    </header>
+
+    <div class="content guest-content">
+      <p id="g-me" class="turn-label"></p>
+      <div id="g-rule" class="rule-banner hidden"></div>
+      <div id="g-turn-wrap" class="hidden">
+        <p class="turn-label">Turno de</p>
+        <h2 id="g-turn" class="current-player-name">—</h2>
+      </div>
+      <div id="g-cards" class="cards-row hidden"></div>
+      <div id="g-statement" class="statement-card hidden"><p id="g-statement-text"></p></div>
+      <p id="g-status" class="status-text"></p>
+      <div id="g-result" class="result-box hidden"></div>
+      <div id="g-extra" class="g-extra"></div>
+      <button id="btn-g-leave" class="link-btn" type="button">Salir de la sala</button>
+    </div>
+
+    <footer id="g-actions" class="app-footer footer-dual"></footer>
+  </section>
+
 </div>
 
 <!-- Aviso de nueva versión (PWA) -->
@@ -217,6 +298,7 @@
 <script src="yo-nunca-nunca.js"></script>
 <script src="mas-probable.js"></script>
 <script src="script.js"></script>
+<script src="multiplayer.js"></script>
 <script src="pwa.js"></script>
 </body>
 </html>
