@@ -822,6 +822,7 @@
       $('g-title').textContent = s.title || '';
       show(stmtEl, true);
       $('g-statement-text').textContent = s.text || '—';
+      stmtEl.setAttribute('data-category', s.category || 'yoNunca');
       statusEl.textContent = '';
 
       if (s.category === 'masProbable') {
