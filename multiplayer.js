@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  var R = window.Ronda;
+  var R = window.TinkiPlay;
   if (!R) return;
 
   var PEER_PREFIX = 'tinkiplay-sala-';
