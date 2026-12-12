@@ -10,6 +10,7 @@
 <title>TinkiPlay · Juegos de previa</title>
 <meta name="description" content="Juegos para tomar con tus amigos: Todito, Yo nunca nunca, Quién es más probable y más." />
 <link rel="manifest" href="/manifest.webmanifest" />
+<link rel="preconnect" href="https://0.peerjs.com" crossorigin />
 <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -70,7 +71,8 @@
     </header>
 
     <div class="content">
-      <p class="instructions">Agrégalos en el orden en que están sentados, de derecha a izquierda. Así sabemos a quién le toca sacar carta y a quién le toca tomar.</p>
+      <p class="instructions instructions--offline">Agrégalos en el orden en que están sentados, de derecha a izquierda. Así sabemos a quién le toca sacar carta y a quién le toca tomar.</p>
+      <p class="instructions instructions--online">Sala online: cada jugador entra escaneando el QR con su celular. Ordénalos como están sentados, de derecha a izquierda.</p>
 
       <p class="care-note">Tranqui, aquí también vale tomar agua.</p>
 
@@ -347,7 +349,23 @@
     </header>
 
     <div class="content guest-content">
+      <!-- Pantalla de carga al entrar o reconectar -->
+      <div id="g-loading" class="g-loading">
+        <img src="/icons/isotipo.svg" alt="" class="g-loading__logo" />
+        <p id="g-loading-title" class="g-loading__title">Entrando a la sala</p>
+        <ol id="g-steps" class="g-steps">
+          <li>Preparando el modo multijugador</li>
+          <li>Buscando la sala</li>
+          <li>Conectando con el anfitrión</li>
+          <li>Revisando la conexión</li>
+        </ol>
+        <p id="g-loading-msg" class="g-loading__msg hidden" role="status"></p>
+        <p id="g-loading-link" class="g-link hidden"></p>
+      </div>
+
+      <div id="g-body" class="g-body hidden">
       <p id="g-me" class="turn-label"></p>
+      <p id="g-link" class="g-link hidden"></p>
       <div id="g-rule" class="rule-banner hidden"></div>
       <div id="g-turn-wrap" class="hidden">
         <p class="turn-label">Turno de</p>
@@ -359,6 +377,7 @@
       <div id="g-result" class="result-box hidden"></div>
       <div id="g-extra" class="g-extra"></div>
       <div id="g-ocho" class="ol-root hidden"></div>
+      </div>
       <button id="btn-g-leave" class="link-btn" type="button">Salir de la sala</button>
     </div>
 

@@ -934,3 +934,72 @@ button{ font-family:inherit; }
 .ol-player__off{ color:var(--ember); display:inline-flex; }
 .ol-small .i{ width:16px; height:16px; }
 .ol-actions .btn .i{ width:18px; height:18px; }
+
+/* ==========================================================================
+   Pantalla de carga del invitado + tipo de conexión
+   ========================================================================== */
+.g-body{ width:100%; display:flex; flex-direction:column; align-items:center; gap:14px; }
+.g-loading{
+  width:100%;
+  min-height:60vh;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:18px; text-align:left;
+}
+.g-loading__logo{ width:64px; height:64px; animation:g-bob 1.6s ease-in-out infinite; }
+@keyframes g-bob{ 50%{ transform:translateY(-6px) rotate(-4deg); } }
+.g-loading__title{ font-family:var(--font-display); font-weight:700; font-size:1.35rem; text-align:center; }
+.g-steps{
+  list-style:none; margin:0; padding:0;
+  display:flex; flex-direction:column; gap:12px;
+  width:min(300px, 100%);
+}
+.g-steps li{
+  display:flex; align-items:center; gap:12px;
+  color:var(--text-muted); font-size:0.95rem;
+}
+.g-steps li::before{
+  content:""; flex:none;
+  width:18px; height:18px; border-radius:50%;
+  border:2px solid var(--panel-line);
+  box-sizing:border-box;
+}
+.g-steps li.is-active{ color:var(--text-primary); font-weight:600; }
+.g-steps li.is-active::before{
+  border-color:var(--gold) var(--panel-line) var(--panel-line) var(--panel-line);
+  animation:g-spin 0.8s linear infinite;
+}
+.g-steps li.is-done{ color:var(--text-primary); }
+.g-steps li.is-done::before{
+  border:none;
+  background:var(--mint);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+@keyframes g-spin{ to{ transform:rotate(360deg); } }
+.g-loading__msg{
+  width:min(320px, 100%);
+  color:#ff8fa3; font-size:0.9rem; line-height:1.45; text-align:center;
+}
+
+.g-link{ display:inline-flex; align-items:center; gap:8px; font-size:0.88rem; color:var(--text-muted); text-align:center; }
+.g-link::before{ content:""; width:8px; height:8px; border-radius:50%; background:var(--text-muted); flex:none; }
+.g-link.link--local::before{ background:var(--mint); }
+.g-link.link--internet::before{ background:var(--gold); }
+.g-link.link--relay{ color:#ff8fa3; }
+.g-link.link--relay::before{ background:var(--ember); }
+.g-loading .g-link{ max-width:320px; }
+
+.player-row__tag.link--local .i{ color:var(--mint); }
+.player-row__tag.link--internet .i{ color:var(--gold); }
+.player-row__tag.link--relay{ color:#ff8fa3; gap:4px; font-size:0.78rem; font-weight:600; }
+.player-row__tag.link--relay .i{ color:var(--ember); }
+.player-row__tag.link--wait .i{ color:var(--text-muted); }
+
+@media (prefers-reduced-motion: reduce){
+  .g-loading__logo, .g-steps li.is-active::before{ animation:none; }
+}
+
+/* Sala online: los jugadores entran por QR, no se escriben a mano */
+.instructions--online{ display:none; }
+body.room-online .instructions--offline,
+body.room-online #form-add-player{ display:none; }
+body.room-online .instructions--online{ display:block; }

@@ -188,8 +188,12 @@
     });
 
     var count = state.players.length;
+    var online = document.body.classList.contains('room-online');
     if (count < 3){
-      playersHintEl.textContent = 'Agrega al menos ' + (3 - count) + ' jugador' + (3 - count === 1 ? '' : 'es') + ' más (mínimo 3)';
+      var missing = 3 - count;
+      playersHintEl.textContent = online
+        ? (missing === 1 ? 'Falta 1 jugador más: que escanee el QR.' : 'Faltan ' + missing + ' jugadores más: que escaneen el QR.')
+        : 'Agrega al menos ' + missing + ' jugador' + (missing === 1 ? '' : 'es') + ' más (mínimo 3)';
       playersHintEl.classList.remove('hint--ready');
     } else {
       playersHintEl.textContent = count + ' jugadores. ¡Listos para jugar!';
@@ -197,12 +201,19 @@
     }
     btnGoMenu.disabled = count < 3;
     document.getElementById('menu-players-chip').textContent = count + (count === 1 ? ' jugador' : ' jugadores');
-    btnClearPlayers.classList.toggle('hidden', count === 0);
+    btnClearPlayers.classList.toggle('hidden', count === 0 || online);
 
     // Hook del multijugador (marca quién está conectado desde su celular)
     if (window.TinkiPlay && typeof window.TinkiPlay.onPlayersRendered === 'function'){
       window.TinkiPlay.onPlayersRendered(playersListEl);
     }
+  }
+
+  // Reemplaza la lista completa (lo usa el modo sala online)
+  function setPlayers(list){
+    state.players = list.slice();
+    savePlayers();
+    renderPlayers();
   }
 
   function addPlayer(rawName){
@@ -589,6 +600,7 @@
   window.TinkiPlay = window.TinkiPlay || {};
   window.TinkiPlay.state = state;
   window.TinkiPlay.addPlayer = addPlayer;
+  window.TinkiPlay.setPlayers = setPlayers;
   window.TinkiPlay.renderPlayers = renderPlayers;
   window.TinkiPlay.showScreen = showScreen;
   window.TinkiPlay.icon = icon;
