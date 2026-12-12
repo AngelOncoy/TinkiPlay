@@ -62,13 +62,23 @@
     return T().state.players.filter(function (n) { return n === host || online.indexOf(n) !== -1; });
   }
 
+  // Una baraja completa barajada
+  function freshDeck() {
+    var d = [];
+    SUITS.forEach(function (s) { RANKS.forEach(function (r) { d.push(r + '-' + s); }); });
+    return shuffle(d);
+  }
+
   function newGame() {
     var players = participants();
-    var deck = [];
-    SUITS.forEach(function (s) { RANKS.forEach(function (r) { deck.push(r + '-' + s); }); });
-    shuffle(deck);
+    var n = players.length;
+    var per = n <= 4 ? 7 : 5;
 
-    var per = players.length <= 4 ? 7 : 5;
+    // Mazo "infinito": se juntan las barajas necesarias para repartir y que
+    // sobren al menos 20; si luego se acaba, drawCards agrega otra.
+    var deck = [];
+    while (deck.length < n * per + 21) deck = deck.concat(freshDeck());
+    shuffle(deck);
     var hands = {};
     players.forEach(function (p) { hands[p] = deck.splice(0, per); });
 
@@ -111,11 +121,13 @@
     var got = 0;
     for (var k = 0; k < count; k++) {
       if (!game.deck.length) {
+        // Primero se rebarajan las jugadas (menos la de la mesa)…
         var keep = game.discard.pop();
         game.deck = shuffle(game.discard);
         game.discard = [keep];
       }
-      if (!game.deck.length) break;
+      // …y si aún no alcanza, entra una baraja nueva: el mazo nunca se acaba
+      if (!game.deck.length) game.deck = freshDeck();
       game.hands[name].push(game.deck.pop());
       got++;
     }
@@ -316,8 +328,25 @@
     return img;
   }
 
+
+  // Secciones estables: si su clave no cambió, se reutiliza el mismo nodo.
+  // Así un toque no se pierde cuando otro jugador hace algo al mismo tiempo.
+  function collectKept(root) {
+    var kept = {};
+    Array.prototype.forEach.call(root.querySelectorAll('[data-keep]'), function (n) { kept[n.getAttribute('data-keep')] = n; });
+    return kept;
+  }
+  function stable(kept, key, build) {
+    var n = kept[key];
+    if (n) return n;
+    n = build();
+    n.setAttribute('data-keep', key);
+    return n;
+  }
+
   function render(root, pub, me, hand, send, opts) {
     opts = opts || {};
+    var kept = collectKept(root);
     root.innerHTML = '';
     if (!pub) {
       root.appendChild(el('p', 'status-text', 'Esperando a que empiece la partida…'));
@@ -371,7 +400,9 @@
 
     // --- Pillar a quien no cantó ---
     if (pub.phase === 'play' && pub.vulnerable && pub.vulnerable !== me) {
-      root.appendChild(btn('¡Te pillé, ' + pub.vulnerable + '!', 'btn-danger btn-large ol-catch', function () { send('catch'); }));
+      root.appendChild(stable(kept, 'catch:' + pub.vulnerable, function () {
+        return btn('¡Te pillé, ' + pub.vulnerable + '!', 'btn-danger btn-large ol-catch', function () { send('catch'); });
+      }));
     }
 
     // --- Fin de la ronda ---
@@ -391,88 +422,92 @@
       root.appendChild(el('p', 'hint', 'No estás en esta ronda. Mira la mesa.'));
       return;
     }
-    var handBox = el('section', 'ol-hand-box');
-    var handHead = el('div', 'ol-hand-head');
-    handHead.appendChild(el('p', 'ol-hand-title', 'Tu mano: ' + hand.length + (hand.length === 1 ? ' carta' : ' cartas')));
-    if (opts.hideHand) {
-      handHead.appendChild(btn(st.showHand ? 'Ocultar' : 'Ver mi mano', 'btn-secondary ol-small', function () {
-        st.showHand = !st.showHand; render(root, pub, me, hand, send, opts);
-      }, st.showHand ? 'eye-off' : 'eye'));
-    }
-    handBox.appendChild(handHead);
-
-    if (st.showHand) {
-      var fan = el('div', 'ol-hand');
-      hand.forEach(function (id) {
-        var playable = myTurn && canPlay(id, pub);
-        var c = cardImg(id, (playable ? 'is-playable' : myTurn ? 'is-dim' : '') + (st.pick8 === id ? ' is-picked' : ''));
-        if (playable) {
-          c.setAttribute('role', 'button');
-          c.addEventListener('click', function () {
-            if (rankOf(id) === '8') {
-              st.pick8 = st.pick8 === id ? null : id; st.suit = null; st.drinker = null;
-              render(root, pub, me, hand, send, opts);
-            } else {
-              st.pick8 = null;
-              send('play', { card: id });
-            }
-          });
-        }
-        fan.appendChild(c);
-      });
-      handBox.appendChild(fan);
-
-      // Panel del 8: elegir palo y quién toma
-      if (st.pick8 && myTurn) {
-        var panel = el('div', 'ol-pick8');
-        panel.appendChild(el('p', 'mp-live__label', 'Elige el palo:'));
-        var suits = el('div', 'choose-drinker');
-        SUITS.forEach(function (s) {
-          var b = el('button', 'chip ol-suit-chip' + (st.suit === s ? ' chip--selected' : ''));
-          b.type = 'button';
-          b.appendChild(suitIcon(s));
-          b.appendChild(document.createTextNode(SUIT_NAMES[s]));
-          b.addEventListener('click', function () { st.suit = s; render(root, pub, me, hand, send, opts); });
-          suits.appendChild(b);
-        });
-        panel.appendChild(suits);
-        panel.appendChild(el('p', 'mp-live__label', '¿Quién toma 1 sorbo?'));
-        var who = el('div', 'choose-drinker');
-        pub.players.forEach(function (p) {
-          var b = el('button', 'chip' + (st.drinker === p.name ? ' chip--selected' : ''), p.name);
-          b.type = 'button';
-          b.addEventListener('click', function () { st.drinker = p.name; render(root, pub, me, hand, send, opts); });
-          who.appendChild(b);
-        });
-        panel.appendChild(who);
-        var ok = btn('Jugar el 8', 'btn-primary', function () {
-          send('play', { card: st.pick8, suit: st.suit, drinker: st.drinker });
-          st.pick8 = null; st.suit = null; st.drinker = null;
-        });
-        ok.disabled = !(st.suit && st.drinker);
-        panel.appendChild(ok);
-        handBox.appendChild(panel);
-      }
-    }
-
-    // Acciones del turno
-    var actions = el('div', 'ol-actions');
-    if (myTurn) {
-      if (pub.pending > 0) {
-        actions.appendChild(btn('Robar ' + pub.pending, 'btn-secondary', function () { send('take-cards'); }, 'draw'));
-        actions.appendChild(btn('Tomar ' + pub.pending + ' sorbos', 'btn-primary', function () { send('drink'); }, 'glass'));
-      } else if (!pub.hasDrawn) {
-        actions.appendChild(btn('Robar 1 y tomar 1 sorbo', 'btn-secondary', function () { send('draw'); }, 'draw'));
-      } else {
-        actions.appendChild(btn('Pasar', 'btn-secondary', function () { send('pass'); }));
-      }
-    }
     var mine = pub.players.filter(function (p) { return p.name === me; })[0];
-    if (pub.phase === 'play' && hand.length && hand.length <= 2 && mine && !mine.called) {
-      actions.appendChild(btn('¡Ocho!', 'btn-danger ol-ocho', function () { send('ocho'); }));
-    }
-    if (actions.childNodes.length) handBox.appendChild(actions);
-    root.appendChild(handBox);
+    var handKey = 'hand:' + JSON.stringify([hand, myTurn, pub.phase, pub.pending, pub.hasDrawn, pub.top, pub.suit,
+      st.pick8, st.suit, st.drinker, st.showHand, mine && mine.called, pub.players.map(function (p) { return p.name; })]);
+    root.appendChild(stable(kept, handKey, function () {
+      var handBox = el('section', 'ol-hand-box');
+      var handHead = el('div', 'ol-hand-head');
+      handHead.appendChild(el('p', 'ol-hand-title', 'Tu mano: ' + hand.length + (hand.length === 1 ? ' carta' : ' cartas')));
+      if (opts.hideHand) {
+        handHead.appendChild(btn(st.showHand ? 'Ocultar' : 'Ver mi mano', 'btn-secondary ol-small', function () {
+          st.showHand = !st.showHand; render(root, pub, me, hand, send, opts);
+        }, st.showHand ? 'eye-off' : 'eye'));
+      }
+      handBox.appendChild(handHead);
+
+      if (st.showHand) {
+        var fan = el('div', 'ol-hand');
+        hand.forEach(function (id) {
+          var playable = myTurn && canPlay(id, pub);
+          var c = cardImg(id, (playable ? 'is-playable' : myTurn ? 'is-dim' : '') + (st.pick8 === id ? ' is-picked' : ''));
+          if (playable) {
+            c.setAttribute('role', 'button');
+            c.addEventListener('click', function () {
+              if (rankOf(id) === '8') {
+                st.pick8 = st.pick8 === id ? null : id; st.suit = null; st.drinker = null;
+                render(root, pub, me, hand, send, opts);
+              } else {
+                st.pick8 = null;
+                send('play', { card: id });
+              }
+            });
+          }
+          fan.appendChild(c);
+        });
+        handBox.appendChild(fan);
+
+        // Panel del 8: elegir palo y quién toma
+        if (st.pick8 && myTurn) {
+          var panel = el('div', 'ol-pick8');
+          panel.appendChild(el('p', 'mp-live__label', 'Elige el palo:'));
+          var suits = el('div', 'choose-drinker');
+          SUITS.forEach(function (s) {
+            var b = el('button', 'chip ol-suit-chip' + (st.suit === s ? ' chip--selected' : ''));
+            b.type = 'button';
+            b.appendChild(suitIcon(s));
+            b.appendChild(document.createTextNode(SUIT_NAMES[s]));
+            b.addEventListener('click', function () { st.suit = s; render(root, pub, me, hand, send, opts); });
+            suits.appendChild(b);
+          });
+          panel.appendChild(suits);
+          panel.appendChild(el('p', 'mp-live__label', '¿Quién toma 1 sorbo?'));
+          var who = el('div', 'choose-drinker');
+          pub.players.forEach(function (p) {
+            var b = el('button', 'chip' + (st.drinker === p.name ? ' chip--selected' : ''), p.name);
+            b.type = 'button';
+            b.addEventListener('click', function () { st.drinker = p.name; render(root, pub, me, hand, send, opts); });
+            who.appendChild(b);
+          });
+          panel.appendChild(who);
+          var ok = btn('Jugar el 8', 'btn-primary', function () {
+            send('play', { card: st.pick8, suit: st.suit, drinker: st.drinker });
+            st.pick8 = null; st.suit = null; st.drinker = null;
+          });
+          ok.disabled = !(st.suit && st.drinker);
+          panel.appendChild(ok);
+          handBox.appendChild(panel);
+        }
+      }
+
+      // Acciones del turno
+      var actions = el('div', 'ol-actions');
+      if (myTurn) {
+        if (pub.pending > 0) {
+          actions.appendChild(btn('Robar ' + pub.pending, 'btn-secondary', function () { send('take-cards'); }, 'draw'));
+          actions.appendChild(btn('Tomar ' + pub.pending + ' sorbos', 'btn-primary', function () { send('drink'); }, 'glass'));
+        } else if (!pub.hasDrawn) {
+          actions.appendChild(btn('Robar 1 y tomar 1 sorbo', 'btn-secondary', function () { send('draw'); }, 'draw'));
+        } else {
+          actions.appendChild(btn('Pasar', 'btn-secondary', function () { send('pass'); }));
+        }
+      }
+      if (pub.phase === 'play' && hand.length && hand.length <= 2 && mine && !mine.called) {
+        actions.appendChild(btn('¡Ocho!', 'btn-danger ol-ocho', function () { send('ocho'); }));
+      }
+      if (actions.childNodes.length) handBox.appendChild(actions);
+      return handBox;
+    }));
   }
 
   /* ==========================================================================

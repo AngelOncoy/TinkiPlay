@@ -78,7 +78,8 @@
     game.cards = {};
     game.swaps = {};
     game.ready = {};
-    inRound.forEach(function (p) { game.cards[p] = game.deck.pop(); game.swaps[p] = SWAPS; });
+    game.discards = {};
+    inRound.forEach(function (p) { game.cards[p] = game.deck.pop(); game.swaps[p] = SWAPS; game.discards[p] = []; });
     game.phase = 'pick';
     game.count = 0;
     game.lowest = [];
@@ -148,7 +149,7 @@
     if (game.inRound.indexOf(name) === -1 || game.ready[name]) return false;
 
     if (action === 'swap' && game.swaps[name] > 0) {
-      game.deck.unshift(game.cards[name]); // la carta vuelve al fondo del mazo
+      game.discards[name].push(game.cards[name]); // se muestra recién al revelar
       game.cards[name] = game.deck.pop();
       game.swaps[name]--;
       game.log = name + ' cambió su carta.';
@@ -192,7 +193,8 @@
           inRound: inRound,
           ready: !!game.ready[n],
           swaps: inRound ? game.swaps[n] : 0,
-          card: shown && inRound ? game.cards[n] : null
+          card: shown && inRound ? game.cards[n] : null,
+          discards: shown && inRound ? game.discards[n].slice() : []
         };
       })
     };
@@ -223,8 +225,25 @@
     return img;
   }
 
+
+  // Secciones estables: si su clave no cambió, se reutiliza el mismo nodo.
+  // Así un toque no se pierde cuando otro jugador hace algo al mismo tiempo.
+  function collectKept(root) {
+    var kept = {};
+    Array.prototype.forEach.call(root.querySelectorAll('[data-keep]'), function (n) { kept[n.getAttribute('data-keep')] = n; });
+    return kept;
+  }
+  function stable(kept, key, build) {
+    var n = kept[key];
+    if (n) return n;
+    n = build();
+    n.setAttribute('data-keep', key);
+    return n;
+  }
+
   function render(root, pub, me, priv, send, opts) {
     opts = opts || {};
+    var kept = collectKept(root);
     root.innerHTML = '';
     if (!pub) {
       root.appendChild(el('p', 'status-text', 'Esperando a que empiece la ronda…'));
@@ -250,8 +269,29 @@
       root.appendChild(cd);
     }
 
+    root.appendChild(el('div', 'result-box' + (pub.phase === 'over' && pub.loser ? ' result-box--drink' : ''), pub.log));
+
+    // Mis acciones (arriba de la mesa para no tener que bajar con muchos jugadores)
+    if (pub.phase === 'pick' && playing) {
+      root.appendChild(stable(kept, 'mine:' + [pub.round, mine.ready, mine.swaps].join('|'), function () {
+      var box = el('section', 'ol-hand-box cp-mine');
+      box.appendChild(el('p', 'ol-hand-title', mine.ready ? 'Ya estás listo. Esperando a los demás.' : 'Tu carta está tapada. ¿Te la quedas o la cambias?'));
+      if (!mine.ready) {
+        var acts = el('div', 'ol-actions');
+        var swap = btn(mine.swaps > 0 ? 'Cambiar carta (' + mine.swaps + ')' : 'Sin cambios', 'btn-secondary', function () { send('swap'); }, 'cw');
+        swap.disabled = mine.swaps <= 0;
+        acts.appendChild(swap);
+        acts.appendChild(btn('Listo', 'btn-primary', function () { send('ready'); }, 'check'));
+        box.appendChild(acts);
+      }
+      return box;
+      }));
+    } else if (pub.phase === 'pick' && mine && !playing) {
+      root.appendChild(el('p', 'hint', 'No estás en este desempate. Mira la mesa.'));
+    }
+
     // Mesa: una carta por jugador
-    var table = el('div', 'cp-table');
+    var table = el('div', 'cp-table' + (pub.players.length > 6 ? ' cp-table--many' : ''));
     pub.players.forEach(function (p) {
       var isLow = pub.lowest.indexOf(p.name) !== -1 && (pub.phase === 'reveal' || pub.phase === 'over');
       var seat = el('div', 'cp-seat' + (p.inRound ? '' : ' is-out') + (isLow ? ' is-low' : '') + (p.ready && pub.phase === 'pick' ? ' is-ready' : ''));
@@ -268,28 +308,16 @@
       }
       if (!p.online) { var off = el('span', 'ol-player__off'); off.innerHTML = icon('alert'); off.title = 'Sin conexión'; state.appendChild(off); }
       seat.appendChild(state);
+      // Al revelar: las cartas que soltó al cambiar
+      if (p.discards && p.discards.length) {
+        var gone = el('div', 'cp-gone');
+        gone.appendChild(el('span', 'cp-gone__label', 'Soltó'));
+        p.discards.forEach(function (d) { gone.appendChild(cardImg(d, 'cp-card--mini')); });
+        seat.appendChild(gone);
+      }
       table.appendChild(seat);
     });
     root.appendChild(table);
-
-    root.appendChild(el('div', 'result-box' + (pub.phase === 'over' && pub.loser ? ' result-box--drink' : ''), pub.log));
-
-    // Mis acciones
-    if (pub.phase === 'pick' && playing) {
-      var box = el('section', 'ol-hand-box cp-mine');
-      box.appendChild(el('p', 'ol-hand-title', mine.ready ? 'Ya estás listo. Esperando a los demás.' : 'Tu carta está tapada. ¿Te la quedas o la cambias?'));
-      if (!mine.ready) {
-        var acts = el('div', 'ol-actions');
-        var swap = btn(mine.swaps > 0 ? 'Cambiar carta (' + mine.swaps + ')' : 'Sin cambios', 'btn-secondary', function () { send('swap'); }, 'cw');
-        swap.disabled = mine.swaps <= 0;
-        acts.appendChild(swap);
-        acts.appendChild(btn('Listo', 'btn-primary', function () { send('ready'); }, 'check'));
-        box.appendChild(acts);
-      }
-      root.appendChild(box);
-    } else if (pub.phase === 'pick' && mine && !playing) {
-      root.appendChild(el('p', 'hint', 'No estás en este desempate. Mira la mesa.'));
-    }
 
     // Controles del anfitrión
     if (opts.isHost) {
