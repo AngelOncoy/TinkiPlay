@@ -1,8 +1,23 @@
 /* ==========================================================================
    TOKENS
    Mesa de cartas nocturna: fieltro morado profundo + acentos de casino
-   (oro, rojo carta, verde mesa). Sin fuentes externas: 100% offline.
+   (oro, rojo carta, verde mesa). Títulos en Bricolage Grotesque auto-alojada (fonts/): 100% offline.
    ========================================================================== */
+@font-face{
+  font-family:"Bricolage Grotesque";
+  src:url("/fonts/BricolageGrotesque-Bold.woff2") format("woff2");
+  font-weight:700 800;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face{
+  font-family:"Bricolage Grotesque";
+  src:url("/fonts/BricolageGrotesque-Regular.woff2") format("woff2");
+  font-weight:400 600;
+  font-style:normal;
+  font-display:swap;
+}
+
 :root{
   --felt-deep:   #140a24;
   --felt:        #1c1030;
@@ -26,7 +41,7 @@
 
   --tap: 54px; /* altura mínima de zona táctil */
 
-  --font-display: -apple-system, "SF Pro Rounded", "Segoe UI", Roboto, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", -apple-system, "SF Pro Rounded", "Segoe UI", Roboto, system-ui, sans-serif;
   --font-body: -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
 }
@@ -93,17 +108,22 @@ button{ font-family:inherit; }
   text-transform:uppercase;
   flex:1;
 }
+.app-header h1.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  text-transform:none;
+  letter-spacing:0;
+}
+.brand__icon{ width:34px; height:34px; flex:none; }
 .brand-mark{
   font-family:var(--font-display);
-  font-size:1.3rem;
-  font-weight:800;
-  letter-spacing:0.08em;
-  text-transform:uppercase;
-  background:linear-gradient(135deg,var(--gold),var(--gold-soft));
-  -webkit-background-clip:text;
-  background-clip:text;
-  color:transparent;
+  font-size:1.55rem;
+  font-weight:700;
+  letter-spacing:-0.01em;
+  color:var(--text-primary);
 }
+.brand-mark__play{ color:var(--gold); }
 
 .content{
   flex:1;

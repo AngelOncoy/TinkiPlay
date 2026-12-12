@@ -5,9 +5,17 @@
      CONSTANTES
      ======================================================================== */
   var STORAGE_KEYS = {
-    players: 'ronda_players_v1',
-    yoNuncaShown: 'ronda_yonunca_shown_v1',
-    masProbableShown: 'ronda_masprobable_shown_v1'
+    players: 'tinkiplay_players_v1',
+    yoNuncaShown: 'tinkiplay_yonunca_shown_v1',
+    masProbableShown: 'tinkiplay_masprobable_shown_v1'
+  };
+
+  // Claves anteriores (cuando la app se llamaba "Ronda"): se leen una vez para
+  // no perder los jugadores ni las frases ya vistas.
+  var LEGACY_KEYS = {
+    tinkiplay_players_v1: 'ronda_players_v1',
+    tinkiplay_yonunca_shown_v1: 'ronda_yonunca_shown_v1',
+    tinkiplay_masprobable_shown_v1: 'ronda_masprobable_shown_v1'
   };
 
   var TODITO_CARDS = ['J', 'Q', 'K', 'A'];
@@ -67,6 +75,13 @@
   function safeGet(key){
     try {
       var raw = localStorage.getItem(key);
+      if (!raw && LEGACY_KEYS[key]){
+        raw = localStorage.getItem(LEGACY_KEYS[key]);
+        if (raw){
+          localStorage.setItem(key, raw);
+          localStorage.removeItem(LEGACY_KEYS[key]);
+        }
+      }
       return raw ? JSON.parse(raw) : null;
     } catch (e){ return null; }
   }
@@ -171,8 +186,8 @@
     btnClearPlayers.classList.toggle('hidden', count === 0);
 
     // Hook del multijugador (marca quién está conectado desde su celular)
-    if (window.Ronda && typeof window.Ronda.onPlayersRendered === 'function'){
-      window.Ronda.onPlayersRendered(playersListEl);
+    if (window.TinkiPlay && typeof window.TinkiPlay.onPlayersRendered === 'function'){
+      window.TinkiPlay.onPlayersRendered(playersListEl);
     }
   }
 
@@ -551,9 +566,9 @@
   document.addEventListener('DOMContentLoaded', init);
 
   // API mínima para multiplayer.js (estado compartido y acciones de jugadores)
-  window.Ronda = window.Ronda || {};
-  window.Ronda.state = state;
-  window.Ronda.addPlayer = addPlayer;
-  window.Ronda.renderPlayers = renderPlayers;
-  window.Ronda.showScreen = showScreen;
+  window.TinkiPlay = window.TinkiPlay || {};
+  window.TinkiPlay.state = state;
+  window.TinkiPlay.addPlayer = addPlayer;
+  window.TinkiPlay.renderPlayers = renderPlayers;
+  window.TinkiPlay.showScreen = showScreen;
 })();
