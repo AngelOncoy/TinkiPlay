@@ -1,0 +1,20 @@
+{
+  "name": "TinkiPlay · Juegos de previa",
+  "short_name": "TinkiPlay",
+  "description": "Juegos para tomar con tus amigos: Todito, Yo nunca nunca, Quién es más probable y más.",
+  "lang": "es",
+  "dir": "ltr",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#140a24",
+  "theme_color": "#1c1030",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
