@@ -997,3 +997,9 @@ button{ font-family:inherit; }
 @media (prefers-reduced-motion: reduce){
   .g-loading__logo, .g-steps li.is-active::before{ animation:none; }
 }
+
+/* Sala online: los jugadores entran por QR, no se escriben a mano */
+.instructions--online{ display:none; }
+body.room-online .instructions--offline,
+body.room-online #form-add-player{ display:none; }
+body.room-online .instructions--online{ display:block; }

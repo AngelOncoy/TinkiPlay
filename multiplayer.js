@@ -22,6 +22,7 @@
   var TOKEN_KEY = 'tinkiplay_mp_token';
   var HOST_SESSION = 'tinkiplay_mp_host';
   var GUEST_SESSION = 'tinkiplay_mp_guest';
+  var OFFLINE_PLAYERS = 'tinkiplay_offline_players'; // lista de un solo celular, guardada mientras hay sala
   // Opciones de PeerJS (por defecto el servidor público gratuito; se puede
   // sobreescribir con window.TINKI_PEER_OPTS para pruebas locales)
   var PEER_OPTS = window.TINKI_PEER_OPTS || {};
@@ -192,7 +193,17 @@
     store('local', NAME_KEY, name);
     mp.role = 'host';
     mp.myName = name;
-    if (R.state.players.indexOf(name) === -1) R.addPlayer(name);
+
+    // Sala online: los jugadores entran por QR. Se guarda la lista de un solo
+    // celular y la sala empieza solo con el anfitrión (al recargar se conserva).
+    var restoring = !!code;
+    if (!restoring) {
+      store('local', OFFLINE_PLAYERS, R.state.players.slice());
+      R.setPlayers([name]);
+    } else if (R.state.players.indexOf(name) === -1) {
+      R.addPlayer(name);
+    }
+    setRoomMode(true);
 
     show('mp-host-form', false);
     show('mp-box', false);
@@ -275,6 +286,15 @@
     show('mp-room', false);
     show('mp-box', true);
     show('mp-live', false);
+    setRoomMode(false);
+    var offline = recall('local', OFFLINE_PLAYERS);
+    store('local', OFFLINE_PLAYERS, null);
+    if (Array.isArray(offline)) R.setPlayers(offline);
+    else R.renderPlayers();
+  }
+
+  function setRoomMode(online) {
+    document.body.classList.toggle('room-online', online);
     R.renderPlayers();
   }
 
@@ -677,7 +697,11 @@
       if (!nameEl) return;
       var span = document.createElement('span');
       span.className = 'player-row__tag';
-      if (name === mp.myName) span.textContent = 'tú';
+      if (name === mp.myName) {
+        span.textContent = 'tú';
+        var rm = rows[i].querySelector('.btn-remove');
+        if (rm) rm.classList.add('hidden'); // el anfitrión no se quita a sí mismo de su sala
+      }
       else if (mp.conns[name]) {
         var link = mp.conns[name]._link;
         span.innerHTML = icon('phone');
