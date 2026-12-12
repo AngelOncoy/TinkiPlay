@@ -56,7 +56,7 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 | ![#38d996](https://img.shields.io/badge/-%20%20%20%20%20-38d996?style=flat-square) | `#38d996` mint | Éxito y "Yo nunca nunca" |
 | ![#f6f0e4](https://img.shields.io/badge/-%20%20%20%20%20-f6f0e4?style=flat-square) | `#f6f0e4` paper | Cartas |
 
-> Los colores salen de los tokens de `styles.css` (`:root`); el isotipo y los íconos, de `icons/`. La interfaz usa fuentes del sistema para funcionar 100 % offline.
+> Los colores salen de los tokens de `styles.css` (`:root`); el isotipo y los íconos, de `icons/`. Los títulos usan **Bricolage Grotesque** (licencia OFL), auto-alojada en `fonts/` para funcionar 100 % offline.
 
 ## Qué incluye
 
@@ -130,6 +130,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── manifest.webmanifest   # Nombre, colores e íconos de la PWA
 ├── vercel.json            # Cabeceras de sw.js y del manifest
 ├── icons/                 # Íconos de la app, favicon e isotipo
+├── fonts/                 # Bricolage Grotesque (OFL) para los títulos
 ├── vendor/                # PeerJS y qrcode-generator (MIT)
 └── assets/readme/         # Banner y diagramas animados de este README (SVG)
 ```
@@ -197,7 +198,7 @@ Vercel publica `master` como sitio estático en [tinki-play.vercel.app](https://
 
 ## Estado del proyecto
 
-En uso. Listos: PWA ([#2](https://github.com/AngelOncoy/TinkiPlay/issues/2)) y multijugador con QR ([#1](https://github.com/AngelOncoy/TinkiPlay/issues/1)). En curso: juego Ocho Locos ([#5](https://github.com/AngelOncoy/TinkiPlay/issues/5)) y este README ([#6](https://github.com/AngelOncoy/TinkiPlay/issues/6)). Pendiente: unificar el nombre en la interfaz, que todavía dice "Ronda".
+En uso. Listos: PWA ([#2](https://github.com/AngelOncoy/TinkiPlay/issues/2)) y multijugador con QR ([#1](https://github.com/AngelOncoy/TinkiPlay/issues/1)). En curso: juego Ocho Locos ([#5](https://github.com/AngelOncoy/TinkiPlay/issues/5)) y este README ([#6](https://github.com/AngelOncoy/TinkiPlay/issues/6)).
 
 ---
 
