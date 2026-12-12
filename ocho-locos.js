@@ -136,10 +136,10 @@
       game.phase = 'over';
       game.loser = left[0] || null;
       game.log = name + ' se quedó sin cartas. ' +
-        (game.loser ? '¡' + game.loser + ' es el último y toma! 🍻' : '¡Fin de la ronda!');
+        (game.loser ? '¡' + game.loser + ' es el último y toma!' : '¡Fin de la ronda!');
       return true;
     }
-    game.log += ' ' + name + ' se quedó sin cartas 🎉';
+    game.log += ' ' + name + ' se quedó sin cartas.';
     return false;
   }
 
@@ -204,7 +204,7 @@
 
       var msg = name + ' jugó ' + cardName(id) + '.';
       var steps = 1;
-      if (r === '8') msg = name + ' jugó un 8: cambia a ' + SUIT_NAMES[suit] + ' y ' + (drinker === name ? 'toma 1 sorbo él mismo 😅' : drinker + ' toma 1 sorbo 🍻');
+      if (r === '8') msg = name + ' jugó un 8: cambia a ' + SUIT_NAMES[suit] + ' y ' + (drinker === name ? 'se hace tomar 1 sorbo a sí mismo.' : drinker + ' toma 1 sorbo.');
       else if (r === '2') { game.pending += 2; msg += ' El siguiente roba ' + game.pending + ' o toma ' + game.pending + ' sorbos.'; }
       else if (r === 'J') { steps = 2; msg += ' ¡Salta al siguiente!'; }
       else if (r === 'Q') { game.dir *= -1; msg += ' ¡Cambia el sentido!'; }
@@ -226,7 +226,7 @@
     }
 
     if (action === 'drink' && game.pending > 0) {
-      game.log = name + ' prefirió tomar ' + game.pending + ' sorbos 🍻';
+      game.log = name + ' prefirió tomar ' + game.pending + ' sorbos.';
       game.pending = 0;
       endTurn(1);
       return changed();
@@ -235,7 +235,7 @@
     if (action === 'draw' && game.pending === 0 && !game.hasDrawn) {
       drawCards(name, 1);
       game.hasDrawn = true;
-      game.log = name + ' no pudo jugar: roba 1 y toma 1 sorbo 🍻';
+      game.log = name + ' no pudo jugar: roba 1 y toma 1 sorbo.';
       return changed();
     }
 
@@ -293,8 +293,11 @@
     if (text !== undefined) e.textContent = text;
     return e;
   }
-  function btn(label, cls, onClick) {
-    var b = el('button', 'btn ' + cls, label);
+  function icon(name) { return T() && T().icon ? T().icon(name) : ''; }
+  function btn(label, cls, onClick, iconName) {
+    var b = el('button', 'btn ' + cls);
+    b.innerHTML = iconName ? icon(iconName) : '';
+    b.appendChild(document.createTextNode(label));
     b.type = 'button';
     b.addEventListener('click', onClick);
     return b;
@@ -331,7 +334,10 @@
       pub.phase === 'over' ? 'Fin de la ronda' : myTurn ? '¡Te toca!' : 'Turno de ' + pub.turn);
     head.appendChild(turn);
     var chips = el('div', 'ol-head__chips');
-    chips.appendChild(el('span', 'ol-chip', pub.dir === 1 ? '↻ Horario' : '↺ Antihorario'));
+    var dir = el('span', 'ol-chip');
+    dir.innerHTML = icon(pub.dir === 1 ? 'cw' : 'ccw');
+    dir.appendChild(document.createTextNode(pub.dir === 1 ? 'Horario' : 'Antihorario'));
+    chips.appendChild(dir);
     if (pub.pending > 0) chips.appendChild(el('span', 'ol-chip ol-chip--hot', '+' + pub.pending));
     head.appendChild(chips);
     root.appendChild(head);
@@ -340,7 +346,7 @@
     var table = el('div', 'ol-table');
     var pile = el('div', 'ol-pile');
     pile.appendChild(cardImg(null, 'ol-card--deck'));
-    pile.appendChild(el('span', 'card-label ol-pile__label', pub.deck + ' en el mazo'));
+    pile.appendChild(el('span', 'ol-pile__label', pub.deck + ' en el mazo'));
     table.appendChild(pile);
     table.appendChild(cardImg(pub.top, 'ol-card--top'));
     var suit = el('div', 'ol-active-suit');
@@ -355,20 +361,22 @@
     var list = el('div', 'ol-players');
     pub.players.forEach(function (p) {
       var chip = el('span', 'ol-player' + (p.name === pub.turn && pub.phase === 'play' ? ' ol-player--turn' : '') + (p.place ? ' ol-player--done' : ''));
-      chip.textContent = (p.place ? '🏅' + p.place + ' ' : '') + p.name + (p.name === me ? ' (tú)' : '') +
-        (p.place ? '' : ' · ' + p.count) + (p.online ? '' : ' ⚠');
+      if (p.place) chip.innerHTML = icon('medal');
+      chip.appendChild(document.createTextNode((p.place ? p.place + '.º ' : '') + p.name + (p.name === me ? ' (tú)' : '')));
+      if (!p.place) chip.appendChild(el('span', 'ol-player__count', String(p.count)));
+      if (!p.online) { var w = el('span', 'ol-player__off'); w.innerHTML = icon('alert'); w.title = 'Sin conexión'; chip.appendChild(w); }
       list.appendChild(chip);
     });
     root.appendChild(list);
 
     // --- Pillar a quien no cantó ---
     if (pub.phase === 'play' && pub.vulnerable && pub.vulnerable !== me) {
-      root.appendChild(btn('🫵 ¡Te pillé, ' + pub.vulnerable + '!', 'btn-danger btn-large ol-catch', function () { send('catch'); }));
+      root.appendChild(btn('¡Te pillé, ' + pub.vulnerable + '!', 'btn-danger btn-large ol-catch', function () { send('catch'); }));
     }
 
     // --- Fin de la ronda ---
     if (pub.phase === 'over') {
-      if (opts.isHost) root.appendChild(btn('🔄 Otra ronda', 'btn-primary btn-large', function () { send('restart'); }));
+      if (opts.isHost) root.appendChild(btn('Otra ronda', 'btn-primary btn-large', function () { send('restart'); }, 'cw'));
       else root.appendChild(el('p', 'hint', 'El anfitrión puede empezar otra ronda.'));
     }
 
@@ -380,16 +388,16 @@
 
     // --- Mi mano ---
     if (!inGame) {
-      root.appendChild(el('p', 'hint', 'No estás en esta ronda: mira la mesa 👀'));
+      root.appendChild(el('p', 'hint', 'No estás en esta ronda. Mira la mesa.'));
       return;
     }
     var handBox = el('section', 'ol-hand-box');
     var handHead = el('div', 'ol-hand-head');
-    handHead.appendChild(el('p', 'turn-label', 'Tu mano · ' + hand.length + (hand.length === 1 ? ' carta' : ' cartas')));
+    handHead.appendChild(el('p', 'ol-hand-title', 'Tu mano: ' + hand.length + (hand.length === 1 ? ' carta' : ' cartas')));
     if (opts.hideHand) {
-      handHead.appendChild(btn(st.showHand ? '🙈 Ocultar' : '👁 Ver mi mano', 'btn-secondary ol-small', function () {
+      handHead.appendChild(btn(st.showHand ? 'Ocultar' : 'Ver mi mano', 'btn-secondary ol-small', function () {
         st.showHand = !st.showHand; render(root, pub, me, hand, send, opts);
-      }));
+      }, st.showHand ? 'eye-off' : 'eye'));
     }
     handBox.appendChild(handHead);
 
@@ -451,10 +459,10 @@
     var actions = el('div', 'ol-actions');
     if (myTurn) {
       if (pub.pending > 0) {
-        actions.appendChild(btn('Robar ' + pub.pending, 'btn-secondary', function () { send('take-cards'); }));
-        actions.appendChild(btn('Tomar ' + pub.pending + ' sorbos 🍻', 'btn-primary', function () { send('drink'); }));
+        actions.appendChild(btn('Robar ' + pub.pending, 'btn-secondary', function () { send('take-cards'); }, 'draw'));
+        actions.appendChild(btn('Tomar ' + pub.pending + ' sorbos', 'btn-primary', function () { send('drink'); }, 'glass'));
       } else if (!pub.hasDrawn) {
-        actions.appendChild(btn('Robar 1 (y tomas 1 sorbo)', 'btn-secondary', function () { send('draw'); }));
+        actions.appendChild(btn('Robar 1 y tomar 1 sorbo', 'btn-secondary', function () { send('draw'); }, 'draw'));
       } else {
         actions.appendChild(btn('Pasar', 'btn-secondary', function () { send('pass'); }));
       }

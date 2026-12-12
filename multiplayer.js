@@ -51,6 +51,7 @@
   };
 
   function $(id) { return document.getElementById(id); }
+  function icon(name) { return R.icon ? R.icon(name) : ''; }
   function isHidden(id) { var el = $(id); return !el || el.classList.contains('hidden'); }
   function txt(id) { var el = $(id); return el ? el.textContent.trim() : ''; }
   function show(el, on) { (typeof el === 'string' ? $(el) : el).classList.toggle('hidden', !on); }
@@ -199,7 +200,7 @@
     var text = {
       connecting: 'Creando sala…',
       reconnecting: 'Reconectando con el servidor de salas…',
-      online: 'Sala activa · ' + n + (n === 1 ? ' celular conectado' : ' celulares conectados'),
+      online: n === 0 ? 'Sala abierta, esperando celulares' : (n === 1 ? '1 celular conectado' : n + ' celulares conectados'),
       error: msg || 'Algo falló'
     }[kind];
     $('mp-room-status').textContent = text;
@@ -378,15 +379,15 @@
   }
 
   function loserText(t) {
-    if (!t.losers.length) return 'Nadie votó 🤷';
+    if (!t.losers.length) return 'Nadie votó.';
     var names = t.losers.length === 1 ? t.losers[0]
       : t.losers.slice(0, -1).join(', ') + ' y ' + t.losers[t.losers.length - 1];
-    return '🍻 ' + (t.losers.length === 1 ? 'Toma ' : 'Toman ') + names +
+    return (t.losers.length === 1 ? 'Toma ' : 'Toman ') + names +
       ' (' + t.max + (t.max === 1 ? ' voto)' : ' votos)');
   }
 
   function confessText(list) {
-    return list.length ? '🍻 Toman: ' + list.join(', ') : 'Nadie ha confesado todavía 😇';
+    return list.length ? 'Toman: ' + list.join(', ') : 'Nadie ha confesado todavía.';
   }
 
   function chip(label, selected, onClick) {
@@ -414,7 +415,7 @@
       var votedCount = v.filter(function (n) { return mp.votes[n] !== undefined; }).length;
       var head = document.createElement('p');
       head.className = 'mp-live__head';
-      head.textContent = mp.revealed ? 'Resultado' : '🗳️ Votaron ' + votedCount + ' de ' + v.length;
+      head.textContent = mp.revealed ? 'Resultado' : 'Votaron ' + votedCount + ' de ' + v.length;
       el.appendChild(head);
 
       if (mp.revealed) {
@@ -428,7 +429,7 @@
         Object.keys(t.counts).sort(function (a, b) { return t.counts[b].length - t.counts[a].length; })
           .forEach(function (target) {
             var li = document.createElement('li');
-            li.textContent = target + ' ← ' + t.counts[target].join(', ');
+            li.textContent = target + ': ' + t.counts[target].join(', ');
             ul.appendChild(li);
           });
         el.appendChild(ul);
@@ -462,7 +463,7 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn btn-secondary';
-      b.textContent = mine ? '↩️ Me equivoqué' : '🍻 Yo sí lo hice';
+      b.textContent = mine ? 'Me equivoqué' : 'Yo sí lo hice';
       b.addEventListener('click', function () { setConfess(mp.myName, !mine); });
       el.appendChild(b);
     }
@@ -485,7 +486,7 @@
       s.title = txt('todito-title');
       s.turn = st.players[t.currentIndex];
       s.status = txt('todito-status');
-      s.cards = t.hasDrawn ? [{ v: t.currentCard }] : null;
+      s.cards = t.hasDrawn ? [{ src: $('todito-card').getAttribute('src'), alt: $('todito-card').alt }] : null;
       s.result = resultOf('todito-result');
       s.rule = isHidden('rule-banner') ? null : txt('rule-banner');
       s.phase = !t.hasDrawn ? 'draw'
@@ -501,8 +502,8 @@
       s.turn = st.players[cm.currentIndex];
       s.status = txt('cm-status');
       s.cards = [
-        { v: txt('cm-card-current'), label: 'Actual' },
-        { v: txt('cm-card-next'), label: 'Siguiente', waiting: $('cm-card-next-wrapper').classList.contains('is-waiting') }
+        { src: $('cm-card-current').getAttribute('src'), alt: $('cm-card-current').alt, label: 'Actual' },
+        { src: $('cm-card-next').getAttribute('src'), alt: $('cm-card-next').alt, label: 'Siguiente', waiting: $('cm-card-next-wrapper').classList.contains('is-waiting') }
       ];
       s.result = resultOf('cm-result');
       s.phase = cm.awaitingGuess ? 'guess' : 'next';
@@ -613,13 +614,12 @@
     R.state.players.forEach(function (name, i) {
       var nameEl = rows[i] && rows[i].querySelector('.player-row__name');
       if (!nameEl) return;
-      var tag = name === mp.myName ? ' (tú)' : mp.conns[name] ? ' 📱' : '';
-      if (tag) {
-        var span = document.createElement('span');
-        span.className = 'player-row__tag';
-        span.textContent = tag;
-        nameEl.appendChild(span);
-      }
+      var span = document.createElement('span');
+      span.className = 'player-row__tag';
+      if (name === mp.myName) span.textContent = 'tú';
+      else if (mp.conns[name]) { span.innerHTML = icon('phone'); span.title = 'Conectado'; }
+      else return;
+      nameEl.appendChild(span);
     });
   };
 
@@ -759,8 +759,8 @@
   function alertBanner(text) {
     var hint = $('players-hint');
     var prev = hint.textContent;
-    hint.textContent = '📡 ' + text;
-    setTimeout(function () { if (hint.textContent === '📡 ' + text) hint.textContent = prev; }, 5000);
+    hint.textContent = text;
+    setTimeout(function () { if (hint.textContent === text) hint.textContent = prev; }, 5000);
   }
 
   function setGuestConn(kind, msg) {
@@ -802,7 +802,7 @@
       var myTurn = s.turn === me;
       $('g-title').textContent = s.title || '';
       show(turnWrap, true);
-      $('g-turn').textContent = myTurn ? '¡Tú! 🫵' : (s.turn || '—');
+      $('g-turn').textContent = myTurn ? '¡Tú!' : (s.turn || '—');
       turnWrap.classList.toggle('g-my-turn', myTurn);
       if (s.rule) { ruleEl.textContent = s.rule; show(ruleEl, true); }
       renderCards(s.cards);
@@ -831,25 +831,25 @@
               var input = document.createElement('input');
               input.type = 'text'; input.maxLength = 60; input.placeholder = 'Escribe la regla (opcional)';
               var b = document.createElement('button');
-              b.type = 'button'; b.className = 'btn btn-secondary'; b.textContent = 'Guardar regla 📜';
+              b.type = 'button'; b.className = 'btn btn-secondary'; b.textContent = 'Guardar regla';
               b.addEventListener('click', function () { sendAction('rule', input.value); });
               box.appendChild(input); box.appendChild(b);
               el.appendChild(box);
             }
           };
         }
-        if (myTurn && s.phase === 'draw') actions = btnAction('draw', '🎴 Sacar carta', 'btn-primary');
-        else if (myTurn && s.phase === 'next') actions = btnAction('next', 'Siguiente ➡️', 'btn-secondary');
+        if (myTurn && s.phase === 'draw') actions = btnAction('draw', 'Sacar carta', 'btn-primary', 'draw');
+        else if (myTurn && s.phase === 'next') actions = btnAction('next', 'Siguiente', 'btn-secondary');
       } else {
         if (myTurn && s.phase === 'guess') {
           actions = {
             key: 'guess',
             build: function (el) {
-              el.appendChild(actionButton('⬇️ Menor', 'btn-secondary', function () { sendAction('lower'); }));
-              el.appendChild(actionButton('⬆️ Mayor', 'btn-primary', function () { sendAction('higher'); }));
+              el.appendChild(actionButton('Menor', 'btn-secondary', function () { sendAction('lower'); }, 'down'));
+              el.appendChild(actionButton('Mayor', 'btn-primary', function () { sendAction('higher'); }, 'up'));
             }
           };
-        } else if (myTurn && s.phase === 'next') actions = btnAction('next', 'Siguiente ➡️', 'btn-primary');
+        } else if (myTurn && s.phase === 'next') actions = btnAction('next', 'Siguiente', 'btn-primary');
       }
       if (!myTurn) statusEl.textContent = s.status || '';
 
@@ -873,8 +873,8 @@
           renderResult({ text: s.resultText, drink: true });
           statusEl.textContent = 'Esperando la siguiente frase…';
         } else {
-          statusEl.textContent = myVote ? 'Votaste por ' + myVote + ' · ' + voted + ' de ' + (s.voters || []).length + ' votaron'
-                                        : '¿Quién es más probable? Vota 👇';
+          statusEl.textContent = myVote ? 'Votaste por ' + myVote + '. Van ' + voted + ' de ' + (s.voters || []).length + '.'
+                                        : 'Toca a quien crees que es más probable.';
           extra = {
             key: 'vote|' + s.text + '|' + s.players.join(',') + '|' + myVote,
             build: function (el) {
@@ -894,7 +894,7 @@
         actions = {
           key: 'confess|' + mine,
           build: function (el) {
-            el.appendChild(actionButton(mine ? '↩️ Me equivoqué' : '🍻 Yo sí lo hice', mine ? 'btn-secondary' : 'btn-primary',
+            el.appendChild(actionButton(mine ? 'Me equivoqué' : 'Yo sí lo hice', mine ? 'btn-secondary' : 'btn-primary',
               function () { sendAction('confess', !mine); }));
           }
         };
@@ -904,8 +904,8 @@
       // Registro de jugadores o menú: sala de espera
       $('g-title').textContent = 'Sala ' + mp.code;
       statusEl.textContent = s.screen === 'screen-menu'
-        ? (s.host || 'El anfitrión') + ' está eligiendo el juego 🎮'
-        : 'Esperando a que ' + (s.host || 'el anfitrión') + ' empiece… 🍻';
+        ? (s.host || 'El anfitrión') + ' está eligiendo el juego.'
+        : 'Esperando a que ' + (s.host || 'el anfitrión') + ' empiece.';
       extra = {
         key: 'lobby|' + s.players.join(',') + '|' + (s.online || []).join(','),
         build: function (el) {
@@ -914,7 +914,14 @@
           s.players.forEach(function (name, i) {
             var li = document.createElement('li');
             var online = name === s.host || (s.online || []).indexOf(name) !== -1;
-            li.textContent = (i + 1) + '. ' + name + (name === me ? ' (tú)' : '') + (online ? ' 📱' : '');
+            var num = document.createElement('span');
+            num.className = 'mp-lobby__num';
+            num.textContent = i + 1;
+            var nm = document.createElement('span');
+            nm.className = 'mp-lobby__name';
+            nm.textContent = name + (name === me ? ' (tú)' : '');
+            li.appendChild(num); li.appendChild(nm);
+            if (online) { var ph = document.createElement('span'); ph.className = 'mp-lobby__on'; ph.innerHTML = icon('phone'); li.appendChild(ph); }
             ul.appendChild(li);
           });
           el.appendChild(ul);
@@ -940,18 +947,19 @@
     el.innerHTML = '';
     if (!cards || !cards.length) return;
     cards.forEach(function (c) {
-      var card = document.createElement('div');
-      card.className = 'playing-card' + (c.waiting ? ' is-waiting' : '');
-      var v = document.createElement('span');
-      v.textContent = c.v;
-      card.appendChild(v);
+      var slot = document.createElement('figure');
+      slot.className = 'deck-slot' + (c.waiting ? ' is-waiting' : '');
+      var img = document.createElement('img');
+      img.className = 'deck-card';
+      img.src = c.src || '/cards/dorso.svg';
+      img.alt = c.alt || '';
+      slot.appendChild(img);
       if (c.label) {
-        var l = document.createElement('span');
-        l.className = 'card-label';
+        var l = document.createElement('figcaption');
         l.textContent = c.label;
-        card.appendChild(l);
+        slot.appendChild(l);
       }
-      el.appendChild(card);
+      el.appendChild(slot);
     });
     el.classList.toggle('cards-row--single', cards.length === 1);
     show(el, true);
@@ -965,18 +973,19 @@
     show(el, true);
   }
 
-  function actionButton(label, cls, onClick) {
+  function actionButton(label, cls, onClick, iconName) {
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn btn-large ' + cls;
-    b.textContent = label;
+    b.innerHTML = iconName ? icon(iconName) : '';
+    b.appendChild(document.createTextNode(label));
     b.addEventListener('click', onClick);
     return b;
   }
-  function btnAction(action, label, cls) {
+  function btnAction(action, label, cls, iconName) {
     return {
       key: action,
-      build: function (el) { el.appendChild(actionButton(label, cls, function () { sendAction(action); })); }
+      build: function (el) { el.appendChild(actionButton(label, cls, function () { sendAction(action); }, iconName)); }
     };
   }
 
@@ -997,7 +1006,7 @@
     if (!mp.code) return;
     var url = roomUrl(mp.code);
     if (navigator.share) {
-      navigator.share({ title: 'TinkiPlay', text: 'Únete a mi sala de TinkiPlay 🍻', url: url }).catch(function () {});
+      navigator.share({ title: 'TinkiPlay', text: 'Únete a mi sala de TinkiPlay', url: url }).catch(function () {});
     } else if (navigator.clipboard) {
       navigator.clipboard.writeText(url).then(function () { $('btn-mp-share').textContent = '¡Link copiado!'; });
     }

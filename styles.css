@@ -44,7 +44,6 @@
 
   --font-display: "Bricolage Grotesque", -apple-system, "SF Pro Rounded", "Segoe UI", Roboto, system-ui, sans-serif;
   --font-body: -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
 }
 
 *{ box-sizing:border-box; }
@@ -103,10 +102,9 @@ button{ font-family:inherit; }
 }
 .app-header h1{
   font-family:var(--font-display);
-  font-size:1.05rem;
-  font-weight:800;
-  letter-spacing:0.06em;
-  text-transform:uppercase;
+  font-size:1.2rem;
+  font-weight:700;
+  letter-spacing:-0.01em;
   flex:1;
 }
 .app-header h1.brand{
@@ -166,9 +164,8 @@ button{ font-family:inherit; }
 .btn:disabled{ opacity:0.4; cursor:not-allowed; transform:none; }
 
 .btn-primary{
-  background:linear-gradient(135deg,var(--gold),var(--gold-soft));
+  background:var(--gold);
   color:var(--ink);
-  box-shadow:0 8px 20px -8px rgba(244,185,63,0.55);
 }
 .btn-secondary{
   background:var(--panel);
@@ -176,7 +173,7 @@ button{ font-family:inherit; }
   border:1px solid var(--panel-line);
 }
 .btn-danger{
-  background:linear-gradient(135deg,var(--ember),#ff7a90);
+  background:var(--ember);
   color:#2b0410;
 }
 .btn-large{ width:100%; font-size:1.05rem; }
@@ -191,11 +188,11 @@ button{ font-family:inherit; }
 }
 .btn-back{
   width:40px; min-width:40px; height:40px;
+  margin-left:-8px;
   border-radius:12px;
-  background:var(--panel);
+  background:transparent;
   color:var(--text-primary);
-  border:1px solid var(--panel-line);
-  font-size:1.1rem;
+  border:none;
   display:flex; align-items:center; justify-content:center;
 }
 
@@ -207,7 +204,6 @@ button{ font-family:inherit; }
   font-size:0.92rem;
   line-height:1.5;
 }
-.instructions strong{ color:var(--gold); }
 
 .add-player-form{
   display:flex;
@@ -242,21 +238,14 @@ button{ font-family:inherit; }
   padding:10px 10px 10px 4px;
   position:relative;
 }
-.player-row::before{
-  content:"";
-  position:absolute;
-  left:-1px; top:8px; bottom:8px;
-  width:4px;
-  border-radius:4px;
-  background:linear-gradient(180deg,var(--gold),var(--ember));
-}
 .player-row__index{
-  font-family:var(--font-mono);
+  font-family:var(--font-display);
   font-weight:700;
   color:var(--gold);
   width:28px;
   text-align:center;
   flex-shrink:0;
+  font-variant-numeric:tabular-nums;
 }
 .player-row__name{
   flex:1;
@@ -269,10 +258,9 @@ button{ font-family:inherit; }
 .player-row__actions button{
   width:36px; height:36px;
   border-radius:9px;
-  border:1px solid var(--panel-line);
-  background:var(--felt);
-  color:var(--text-primary);
-  font-size:0.95rem;
+  border:none;
+  background:transparent;
+  color:var(--text-muted);
   display:flex; align-items:center; justify-content:center;
 }
 .player-row__actions button:disabled{ opacity:0.25; }
@@ -373,10 +361,7 @@ button{ font-family:inherit; }
 .todito-content{ align-items:center; text-align:center; }
 .turn-label{
   color:var(--text-muted);
-  font-size:0.85rem;
-  text-transform:uppercase;
-  letter-spacing:0.08em;
-  font-weight:700;
+  font-size:0.95rem;
 }
 .current-player-name{
   font-family:var(--font-display);
@@ -410,7 +395,7 @@ button{ font-family:inherit; }
   position:relative;
 }
 .playing-card span{
-  font-family:var(--font-mono);
+  font-family:var(--font-display);
   font-size:3rem;
   font-weight:700;
 }
@@ -453,9 +438,9 @@ button{ font-family:inherit; }
   font-size:0.92rem;
 }
 .chip.chip--selected{
-  background:linear-gradient(135deg,var(--ember),#ff7a90);
-  border-color:transparent;
-  color:#2b0410;
+  background:var(--gold);
+  border-color:var(--gold);
+  color:var(--ink);
 }
 
 .rule-input{
@@ -509,9 +494,7 @@ button{ font-family:inherit; }
   color:var(--label);
   font-family:var(--font-display);
   font-weight:700;
-  font-size:0.78rem;
-  letter-spacing:0.08em;
-  text-transform:uppercase;
+  font-size:0.9rem;
 }
 .label-icon{ width:18px; height:18px; }
 .statement-card[data-category="yoNunca"] .label-icon--mp,
@@ -544,8 +527,7 @@ button{ font-family:inherit; }
   font-family:var(--font-body);
   font-weight:700;
 }
-#cm-card-next-wrapper.is-waiting{ background:var(--panel); }
-#cm-card-next-wrapper.is-waiting span{ color:var(--text-muted); }
+
 #cm-card-next-wrapper.is-waiting .card-label{ color:var(--text-muted); opacity:0.8; }
 
 @media (max-width:340px){
@@ -634,9 +616,9 @@ button{ font-family:inherit; }
 }
 .mp-code{ color:var(--text-muted); font-size:0.9rem; }
 .mp-code strong{
-  font-family:var(--font-mono);
-  font-size:1.6rem;
-  letter-spacing:0.18em;
+  font-family:var(--font-display);
+  font-size:1.8rem;
+  letter-spacing:0.12em;
   color:var(--gold-soft);
   margin-left:6px;
 }
@@ -662,9 +644,10 @@ button{ font-family:inherit; }
   border-radius:999px;
   background:var(--panel);
   border:1px solid var(--panel-line);
-  font-family:var(--font-mono);
-  font-size:0.85rem;
-  letter-spacing:0.12em;
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:0.9rem;
+  letter-spacing:0.06em;
 }
 
 .player-row__tag{ color:var(--text-muted); font-weight:500; font-size:0.85em; }
@@ -683,9 +666,10 @@ button{ font-family:inherit; }
 }
 .join-input:focus{ outline:2px solid var(--gold); outline-offset:1px; }
 .join-input--code{
-  font-family:var(--font-mono);
-  font-size:1.6rem;
-  letter-spacing:0.3em;
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:1.8rem;
+  letter-spacing:0.25em;
   text-transform:uppercase;
   text-align:center;
 }
@@ -871,3 +855,82 @@ button{ font-family:inherit; }
 .ol-rules ul{ padding-left:18px; display:flex; flex-direction:column; gap:4px; }
 .guest-content .ol-root{ text-align:left; }
 @media (prefers-reduced-motion: reduce){ .ol-hand .ol-card{ transition:none; } }
+
+/* ==========================================================================
+   UI v2 · íconos, cartas de la baraja y resultados
+   ========================================================================== */
+.i{ width:20px; height:20px; flex:none; display:inline-block; vertical-align:middle; }
+.btn-back .i{ width:26px; height:26px; }
+.btn-icon .i{ width:22px; height:22px; }
+.btn-install .i{ width:16px; height:16px; margin-right:6px; }
+.btn-install{ display:inline-flex; align-items:center; }
+.player-row__actions .i{ width:20px; height:20px; }
+.player-row__actions button:active{ background:var(--felt); }
+.player-row__tag{ display:inline-flex; align-items:center; margin-left:8px; vertical-align:middle; }
+.player-row__tag .i{ width:16px; height:16px; color:var(--mint); }
+.btn-primary:active{ background:var(--gold-soft); }
+
+/* Cartas de la baraja de marca (Todito y Carta mayor) */
+.deck-card{
+  display:block;
+  width:132px;
+  height:auto;
+  border-radius:16px;
+  filter:drop-shadow(0 14px 22px rgba(0,0,0,0.5));
+  user-select:none; -webkit-user-select:none;
+}
+.deck-card.is-revealed{ animation:cardFlip 0.35s ease; }
+.deck-slot{ margin:0; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.deck-slot figcaption{ color:var(--text-muted); font-size:0.85rem; }
+.cards-row .deck-card{ width:112px; }
+.cards-row .deck-slot:first-child .deck-card{ transform:rotate(-4deg); }
+.cards-row .deck-slot:last-child .deck-card{ transform:rotate(3deg); }
+.cards-row--single .deck-card{ transform:none; width:132px; }
+
+/* Resultado: veredicto con ícono de vaso cuando alguien toma */
+.result-box{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  font-family:var(--font-display);
+  text-align:center;
+  line-height:1.35;
+}
+.result-box.result-box--drink{
+  color:#ff8fa3;
+  background:color-mix(in srgb, var(--ember) 12%, var(--panel));
+  border-color:color-mix(in srgb, var(--ember) 40%, var(--panel-line));
+}
+.result-box.result-box--drink::before{
+  content:"";
+  flex:none;
+  width:22px; height:22px;
+  background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12l-1.6 16.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8L6 3z'/%3E%3Cpath d='M6.7 9.5h10.6'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12l-1.6 16.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8L6 3z'/%3E%3Cpath d='M6.7 9.5h10.6'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+/* Sala de espera del invitado */
+.mp-lobby li{ display:flex; align-items:center; gap:12px; }
+.mp-lobby__num{ font-family:var(--font-display); font-weight:700; color:var(--gold); width:18px; text-align:center; font-variant-numeric:tabular-nums; }
+.mp-lobby__name{ flex:1; }
+.mp-lobby__on .i{ width:16px; height:16px; color:var(--mint); }
+
+/* Ocho Locos */
+.ol-chip{ display:inline-flex; align-items:center; gap:5px; }
+.ol-chip .i{ width:14px; height:14px; }
+.ol-pile__label{ color:var(--text-muted); font-size:0.8rem; }
+.ol-hand-title{ color:var(--text-muted); font-size:0.95rem; }
+.ol-player{ display:inline-flex; align-items:center; gap:6px; }
+.ol-player .i{ width:15px; height:15px; }
+.ol-player__count{
+  min-width:22px; height:22px; padding:0 6px; border-radius:999px;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--felt); font-size:0.78rem; font-weight:700; color:var(--text-primary);
+  font-variant-numeric:tabular-nums;
+}
+.ol-player--turn .ol-player__count{ background:var(--gold); color:var(--ink); }
+.ol-player__off{ color:var(--ember); display:inline-flex; }
+.ol-small .i{ width:16px; height:16px; }
+.ol-actions .btn .i{ width:18px; height:18px; }
