@@ -8,6 +8,10 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>Ronda · Juegos de previa</title>
+<meta name="description" content="Juegos para tomar con tus amigos: Todito, Yo nunca nunca, Quién es más probable y más." />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -20,6 +24,7 @@
   <section id="screen-players" class="screen active">
     <header class="app-header">
       <h1><span class="brand-mark">🍻 Ronda</span></h1>
+      <button id="btn-install" class="btn-install hidden" type="button">📲 Instalar</button>
     </header>
 
     <div class="content">
@@ -201,10 +206,17 @@
 
 </div>
 
+<!-- Aviso de nueva versión (PWA) -->
+<div id="update-bar" class="update-bar hidden" role="status">
+  <span>Hay una nueva versión disponible</span>
+  <button id="btn-update" class="btn btn-primary" type="button">Actualizar</button>
+</div>
+
 
 <!-- Datos de los juegos de enunciados: deben cargarse ANTES de script.js -->
 <script src="yo-nunca-nunca.js"></script>
 <script src="mas-probable.js"></script>
 <script src="script.js"></script>
+<script src="pwa.js"></script>
 </body>
 </html>

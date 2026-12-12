@@ -504,3 +504,40 @@ button{ font-family:inherit; }
   .playing-card span{ font-size:2.4rem; }
   .current-player-name{ font-size:1.4rem; }
 }
+
+/* ==========================================================================
+   PWA · Botón instalar + aviso de actualización
+   ========================================================================== */
+.btn-install{
+  margin-left:auto;
+  min-height:38px;
+  padding:0 14px;
+  border-radius:999px;
+  border:1px solid var(--gold);
+  background:transparent;
+  color:var(--gold-soft);
+  font-weight:700;
+  font-size:0.85rem;
+  cursor:pointer;
+}
+.btn-install:active{ background:rgba(244,185,63,0.15); }
+
+.update-bar{
+  position:fixed;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:calc(env(safe-area-inset-bottom) + 16px);
+  width:calc(100% - 32px);
+  max-width:488px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 14px;
+  border-radius:var(--radius-md);
+  background:var(--panel);
+  border:1px solid var(--panel-line);
+  box-shadow:0 10px 30px rgba(0,0,0,0.45);
+  z-index:50;
+  font-size:0.9rem;
+}
