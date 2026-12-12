@@ -30,7 +30,7 @@
     '2': { effect: 'women', label: '¡las mujeres toman!' },
     '3': { effect: 'men',   label: '¡los hombres toman!' },
     '4': { effect: 'all',   label: '¡todos toman!' },
-    '5': { effect: 'rule',  label: 'pon una regla 📜' }
+    '5': { effect: 'rule',  label: 'pon una regla' }
   };
 
   // Se quito el '5' del mazo de Carta Mayor a pedido: ahora son 12 valores.
@@ -39,6 +39,19 @@
   // por eso YO_NUNCA_STATEMENTS y MAS_PROBABLE_STATEMENTS ya existen aqui).
 
   var CARTA_MAYOR_VALUES = ['A','2','3','4','6','7','8','9','10','J','Q','K'];
+
+  // Cartas de la baraja de marca (cards/): el palo es solo visual en estos juegos
+  var SUITS = ['corazon', 'oro', 'trebol', 'pica'];
+  var SUIT_NAMES = { corazon: 'corazón', oro: 'oro', trebol: 'trébol', pica: 'pica' };
+  function randomSuit(){ return SUITS[Math.floor(Math.random() * SUITS.length)]; }
+  function cardSrc(rank, suit){ return rank === '8' ? '/cards/8-comodin.svg' : '/cards/' + rank + '-' + suit + '.svg'; }
+  function setCard(img, rank, suit){
+    img.src = cardSrc(rank, suit);
+    img.alt = rank + ' de ' + SUIT_NAMES[suit];
+  }
+
+  // Ícono del sprite de index.html
+  function icon(name){ return '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; }
 
 
 
@@ -163,9 +176,9 @@
         '<span class="player-row__index">' + (index + 1) + '</span>' +
         '<span class="player-row__name"></span>' +
         '<span class="player-row__actions">' +
-          '<button type="button" class="btn-up" aria-label="Mover arriba"' + (index === 0 ? ' disabled' : '') + '>▲</button>' +
-          '<button type="button" class="btn-down" aria-label="Mover abajo"' + (index === state.players.length - 1 ? ' disabled' : '') + '>▼</button>' +
-          '<button type="button" class="btn-remove" aria-label="Eliminar">✕</button>' +
+          '<button type="button" class="btn-up" aria-label="Mover arriba"' + (index === 0 ? ' disabled' : '') + '>' + icon('up') + '</button>' +
+          '<button type="button" class="btn-down" aria-label="Mover abajo"' + (index === state.players.length - 1 ? ' disabled' : '') + '>' + icon('down') + '</button>' +
+          '<button type="button" class="btn-remove" aria-label="Eliminar">' + icon('x') + '</button>' +
         '</span>';
       li.querySelector('.player-row__name').textContent = name;
       li.querySelector('.btn-up').addEventListener('click', function(){ movePlayer(index, -1); });
@@ -179,7 +192,7 @@
       playersHintEl.textContent = 'Agrega al menos ' + (3 - count) + ' jugador' + (3 - count === 1 ? '' : 'es') + ' más (mínimo 3)';
       playersHintEl.classList.remove('hint--ready');
     } else {
-      playersHintEl.textContent = '¡Listo para jugar! 🎉 (' + count + ' jugadores)';
+      playersHintEl.textContent = count + ' jugadores. ¡Listos para jugar!';
       playersHintEl.classList.add('hint--ready');
     }
     btnGoMenu.disabled = count < 3;
@@ -266,7 +279,6 @@
   var toditoRingEl = document.getElementById('todito-ring');
   var toditoCurrentPlayerEl = document.getElementById('todito-current-player');
   var toditoCardEl = document.getElementById('todito-card');
-  var toditoCardValueEl = document.getElementById('todito-card-value');
   var toditoStatusEl = document.getElementById('todito-status');
   var toditoResultEl = document.getElementById('todito-result');
   var toditoChooseEl = document.getElementById('todito-choose-drinker');
@@ -299,7 +311,7 @@
     // Tarjeta oculta hasta que se saque
     toditoCardEl.classList.add('hidden');
     toditoCardEl.classList.remove('is-revealed');
-    toditoStatusEl.textContent = 'Es turno de ' + state.players[t.currentIndex] + ', debe sacar la carta 🎴';
+    toditoStatusEl.textContent = state.players[t.currentIndex] + ', saca una carta.';
     toditoResultEl.classList.add('hidden');
     toditoChooseEl.classList.add('hidden');
     toditoChooseEl.innerHTML = '';
@@ -318,7 +330,7 @@
     var rule = state.todito.activeRule;
     if (rule){
       var ownerName = state.players[rule.ownerIndex];
-      ruleBannerEl.innerHTML = '<strong>📜 Regla de ' + escapeHtml(ownerName) + ':</strong> ' +
+      ruleBannerEl.innerHTML = '<strong>Regla de ' + escapeHtml(ownerName) + ':</strong> ' +
         (rule.text ? escapeHtml(rule.text) : '¡Se aplica hasta que le vuelva a tocar!');
       ruleBannerEl.classList.remove('hidden');
     } else {
@@ -339,7 +351,7 @@
     t.currentCard = card;
     t.hasDrawn = true;
 
-    toditoCardValueEl.textContent = card;
+    setCard(toditoCardEl, card, randomSuit());
     toditoCardEl.classList.remove('hidden');
     toditoCardEl.classList.add('is-revealed');
     btnDrawCard.classList.add('hidden');
@@ -355,29 +367,29 @@
 
     if (meta.effect === 'left'){
       var leftName = state.players[leftOf(t.currentIndex)];
-      showResult(name + ', ' + leftName + ' toma 🍻 (jugador de tu izquierda)', true);
+      showResult(name + ', ' + leftName + ' toma (el de tu izquierda)', true);
       enableNext();
     } else if (meta.effect === 'right'){
       var rightName = state.players[rightOf(t.currentIndex)];
-      showResult(name + ', ' + rightName + ' toma 🍻 (jugador de tu derecha)', true);
+      showResult(name + ', ' + rightName + ' toma (el de tu derecha)', true);
       enableNext();
     } else if (meta.effect === 'self'){
-      showResult(name + ', ¡tú tomas! 🍻', true);
+      showResult(name + ', ¡tú tomas!', true);
       enableNext();
     } else if (meta.effect === 'women'){
-      showResult('¡Las mujeres toman! 🍻👩', true);
+      showResult('¡Las mujeres toman!', true);
       enableNext();
     } else if (meta.effect === 'men'){
-      showResult('¡Los hombres toman! 🍻👨', true);
+      showResult('¡Los hombres toman!', true);
       enableNext();
     } else if (meta.effect === 'all'){
-      showResult('¡Todos toman! 🍻🍻🍻', true);
+      showResult('¡Todos toman!', true);
       enableNext();
     } else if (meta.effect === 'choose'){
-      showResult(name + ', elige quién toma 👇', false);
+      showResult(name + ', elige quién toma.', false);
       renderChooseDrinker();
     } else if (meta.effect === 'rule'){
-      showResult(name + ' pone una regla nueva 📜', false);
+      showResult(name + ' pone una regla nueva.', false);
       toditoRuleInputEl.classList.remove('hidden');
     }
   }
@@ -406,7 +418,7 @@
         var chips = toditoChooseEl.querySelectorAll('.chip');
         chips.forEach(function(c){ c.classList.remove('chip--selected'); });
         btn.classList.add('chip--selected');
-        showResult(state.players[state.todito.currentIndex] + ' elige a ' + name + ' para tomar 🍻', true);
+        showResult(state.players[state.todito.currentIndex] + ' elige a ' + name + ' para tomar.', true);
         enableNext();
       });
       toditoChooseEl.appendChild(btn);
@@ -418,7 +430,7 @@
     var text = inputRuleText.value.trim();
     t.activeRule = { ownerIndex: t.currentIndex, text: text };
     updateRuleBanner();
-    showResult('Regla activada: se mantiene hasta que vuelva tu turno 📜', false);
+    showResult('Regla activada hasta que vuelva tu turno.', false);
     toditoRuleInputEl.classList.add('hidden');
     enableNext();
   });
@@ -474,7 +486,7 @@
     saveShown(s.category, s.shownIndices);
 
     statementTextEl.textContent = s.pool[pick];
-    statementProgressEl.textContent = (reset ? '🔄 Nueva ronda de frases · ' : '') +
+    statementProgressEl.textContent = (reset ? 'Nueva ronda de frases. ' : '') +
       s.shownIndices.length + ' de ' + s.pool.length + ' mostradas';
   }
 
@@ -500,6 +512,7 @@
     state.cartaMayor = {
       currentIndex: 0,
       currentCardIdx: Math.floor(Math.random() * CARTA_MAYOR_VALUES.length),
+      currentSuit: randomSuit(),
       awaitingGuess: true
     };
     renderCartaMayorTurn();
@@ -509,9 +522,10 @@
     var cm = state.cartaMayor;
     cmCurrentPlayerEl.textContent = state.players[cm.currentIndex];
     renderTurnRing(cmRingEl, state.players.length, cm.currentIndex);
-    cmCardCurrentEl.textContent = CARTA_MAYOR_VALUES[cm.currentCardIdx];
+    setCard(cmCardCurrentEl, CARTA_MAYOR_VALUES[cm.currentCardIdx], cm.currentSuit);
 
-    cmCardNextEl.textContent = '❓';
+    cmCardNextEl.src = '/cards/dorso.svg';
+    cmCardNextEl.alt = 'Carta tapada';
     cmCardNextWrapperEl.classList.add('is-waiting');
     cmStatusEl.textContent = state.players[cm.currentIndex] + ', ¿la siguiente carta será mayor o menor?';
     cmResultEl.classList.add('hidden');
@@ -527,7 +541,8 @@
     cm.awaitingGuess = false;
 
     var nextIdx = Math.floor(Math.random() * CARTA_MAYOR_VALUES.length);
-    cmCardNextEl.textContent = CARTA_MAYOR_VALUES[nextIdx];
+    var nextSuit = randomSuit();
+    setCard(cmCardNextEl, CARTA_MAYOR_VALUES[nextIdx], nextSuit);
     cmCardNextWrapperEl.classList.remove('is-waiting');
 
     var name = state.players[cm.currentIndex];
@@ -535,17 +550,18 @@
     if (nextIdx === cm.currentCardIdx){
       // Empate: no hubo ni mayor ni menor, la casa dicta que toma quien adivinó
       correct = false;
-      cmResultEl.textContent = '¡Empate! ' + name + ' toma 🍻';
+      cmResultEl.textContent = '¡Empate! ' + name + ' toma.';
     } else {
       correct = direction === 'higher' ? nextIdx > cm.currentCardIdx : nextIdx < cm.currentCardIdx;
       cmResultEl.textContent = correct
-        ? '¡Acertaste! ' + name + ' no toma 🎉'
-        : '¡Fallaste! ' + name + ' toma 🍻';
+        ? '¡Acertaste! ' + name + ' se salva.'
+        : '¡Fallaste! ' + name + ' toma.';
     }
     cmResultEl.classList.remove('hidden');
     cmResultEl.classList.toggle('result-box--drink', !correct);
 
     cm.currentCardIdx = nextIdx; // la carta revelada pasa a ser la nueva carta "actual"
+    cm.currentSuit = nextSuit;
     cmGuessButtonsEl.classList.add('hidden');
     btnCmNext.classList.remove('hidden');
   }
@@ -575,4 +591,5 @@
   window.TinkiPlay.addPlayer = addPlayer;
   window.TinkiPlay.renderPlayers = renderPlayers;
   window.TinkiPlay.showScreen = showScreen;
+  window.TinkiPlay.icon = icon;
 })();

@@ -18,6 +18,29 @@
 </head>
 <body>
 
+<!-- Íconos de la interfaz -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l-1.6 16.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8L6 3z"/><path d="M6.7 9.5h10.6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-cw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></symbol>
+  <symbol id="i-ccw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+  <symbol id="i-medal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M8.6 10.2L6 2h4l2 5 2-5h4l-2.6 8.2"/></symbol>
+  <symbol id="i-draw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h8a2 2 0 0 0 2-2V8"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
+</svg>
+
 <!-- Splash de marca (una vez por sesión) -->
 <div id="splash" class="splash" aria-hidden="true">
   <img src="/icons/logo-vertical.svg" alt="" class="splash__logo" />
@@ -43,21 +66,17 @@
   <section id="screen-players" class="screen active">
     <header class="app-header">
       <h1 class="brand"><img src="/icons/isotipo.svg" alt="" class="brand__icon" width="34" height="34" /><span class="brand-mark">Tinki<span class="brand-mark__play">Play</span></span></h1>
-      <button id="btn-install" class="btn-install hidden" type="button">📲 Instalar</button>
+      <button id="btn-install" class="btn-install hidden" type="button"><svg class="i" aria-hidden="true"><use href="#i-install"/></svg>Instalar</button>
     </header>
 
     <div class="content">
-      <p class="instructions">
-        Agrega a los jugadores <strong>en el orden que están sentados, en sentido horario
-        (de derecha a izquierda)</strong>. Así el juego sabrá a quién le toca sacar carta y
-        a quién le toca tomar.
-      </p>
+      <p class="instructions">Agrégalos en el orden en que están sentados, de derecha a izquierda. Así sabemos a quién le toca sacar carta y a quién le toca tomar.</p>
 
       <p class="care-note">Tranqui, aquí también vale tomar agua.</p>
 
       <form id="form-add-player" class="add-player-form">
         <input type="text" id="input-player-name" placeholder="Nombre o apodo" maxlength="18" autocomplete="off" />
-        <button type="submit" class="btn btn-icon" aria-label="Agregar jugador">➕</button>
+        <button type="submit" class="btn btn-icon" aria-label="Agregar jugador"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
       </form>
 
       <ul id="players-list" class="players-list"></ul>
@@ -67,7 +86,7 @@
 
       <!-- Multijugador: cada uno desde su celular -->
       <div id="mp-box" class="mp-box">
-        <p class="mp-box__title">📡 Cada uno desde su celular</p>
+        <p class="mp-box__title">Cada uno desde su celular</p>
         <p class="mp-box__text">Crea una sala, que tus amigos escaneen el QR y jueguen en vivo desde su teléfono.</p>
         <div class="mp-box__actions">
           <button id="btn-mp-create" class="btn btn-secondary" type="button">Crear sala</button>
@@ -95,7 +114,7 @@
         <p class="mp-code">Código <strong id="mp-room-code">·····</strong></p>
         <p class="mp-box__text">Escanea con tu cel o entra el código. Mejor si todos están en el mismo WiFi.</p>
         <div class="mp-box__actions">
-          <button id="btn-mp-share" class="btn btn-secondary" type="button">Compartir link</button>
+          <button id="btn-mp-share" class="btn btn-secondary" type="button"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg>Compartir</button>
           <button id="btn-mp-close" class="btn btn-danger" type="button">Cerrar sala</button>
         </div>
       </div>
@@ -111,7 +130,7 @@
        ================================================================== -->
   <section id="screen-menu" class="screen">
     <header class="app-header">
-      <button class="btn-back" data-target="screen-players" aria-label="Volver">⬅️</button>
+      <button class="btn-back" data-target="screen-players" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
       <h1>Elige un juego</h1>
       <span id="menu-players-chip" class="mp-chip mp-chip--text"></span>
     </header>
@@ -122,7 +141,7 @@
           <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2"/><rect x="9" y="6" width="11" height="15" rx="2"/><path d="M11.8 16.5v-4.2l1.6 1.3 1.1-2.4 1.1 2.4 1.6-1.3v4.2z"/></svg></span>
           <span class="game-card__text">
             <span class="game-card__title">Todito</span>
-            <span class="game-card__subtitle">J · Q · K · A — el clásico de 4 cartas</span>
+            <span class="game-card__subtitle">El clásico: J, Q, K y A</span>
           </span>
           <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
@@ -140,7 +159,7 @@
           <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-4.5 3.5V17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><rect x="9.5" y="10" width="5" height="4" rx="1"/><path d="M10.5 10V8.8a1.5 1.5 0 0 1 3 0V10"/></svg></span>
           <span class="game-card__text">
             <span class="game-card__title">Yo nunca nunca</span>
-            <span class="game-card__subtitle">Confiesa... o toma</span>
+            <span class="game-card__subtitle">Confiesa o toma</span>
           </span>
           <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
@@ -166,7 +185,7 @@
           <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="ol-m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><rect x="9.5" y="3.5" width="12" height="17.5" rx="2.5" transform="rotate(8 15.5 12.25)" fill="#000" stroke="#000" stroke-width="5"/></mask></defs><rect x="3.2" y="3.5" width="11" height="16" rx="2" transform="rotate(-13 8.7 11.5)" mask="url(#ol-m)"/><g transform="rotate(8 15.5 12.25)"><rect x="9.5" y="3.5" width="12" height="17.5" rx="2.5"/><circle cx="15.5" cy="9.1" r="2.1"/><circle cx="15.5" cy="15.3" r="2.7"/></g></svg></span>
           <span class="game-card__text">
             <span class="game-card__title">Ocho Locos</span>
-            <span class="game-card__subtitle">Cada uno con su mano en el celular · necesita sala</span>
+            <span class="game-card__subtitle">Cada uno con su mano en el celular. Necesita sala.</span>
           </span>
           <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
@@ -179,7 +198,7 @@
        ================================================================== -->
   <section id="screen-todito" class="screen">
     <header class="app-header">
-      <button class="btn-back" data-target="screen-menu" aria-label="Volver">⬅️</button>
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
       <h1 id="todito-title">Todito</h1>
     </header>
 
@@ -191,11 +210,9 @@
       <p class="turn-label">Turno de</p>
       <h2 id="todito-current-player" class="current-player-name">—</h2>
 
-      <div id="todito-card" class="playing-card hidden">
-        <span id="todito-card-value"></span>
-      </div>
+      <img id="todito-card" class="deck-card hidden" src="/cards/dorso.svg" alt="" />
 
-      <p id="todito-status" class="status-text" aria-live="polite">Debe sacar una carta 🎴</p>
+      <p id="todito-status" class="status-text" aria-live="polite">Saca una carta</p>
 
       <div id="todito-result" class="result-box hidden" aria-live="polite"></div>
 
@@ -203,13 +220,13 @@
 
       <div id="todito-rule-input" class="rule-input hidden">
         <input type="text" id="input-rule-text" placeholder="Escribe la regla (opcional)" maxlength="60" />
-        <button id="btn-save-rule" class="btn btn-secondary" type="button">Guardar regla 📜</button>
+        <button id="btn-save-rule" class="btn btn-secondary" type="button">Guardar regla</button>
       </div>
     </div>
 
     <footer class="app-footer footer-dual">
-      <button id="btn-draw-card" class="btn btn-primary btn-large" type="button">🎴 Sacar carta</button>
-      <button id="btn-next-turn" class="btn btn-secondary btn-large hidden" type="button" disabled>Siguiente ➡️</button>
+      <button id="btn-draw-card" class="btn btn-primary btn-large" type="button"><svg class="i" aria-hidden="true"><use href="#i-draw"/></svg>Sacar carta</button>
+      <button id="btn-next-turn" class="btn btn-secondary btn-large hidden" type="button" disabled>Siguiente</button>
     </footer>
   </section>
 
@@ -218,7 +235,7 @@
        ================================================================== -->
   <section id="screen-statement" class="screen">
     <header class="app-header">
-      <button class="btn-back" data-target="screen-menu" aria-label="Volver">⬅️</button>
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
       <h1 id="statement-title">Yo nunca nunca</h1>
     </header>
 
@@ -232,8 +249,8 @@
     </div>
 
     <footer class="app-footer footer-dual">
-      <button id="btn-statement-exit" class="btn btn-secondary btn-large" type="button">🚪 Salir</button>
-      <button id="btn-statement-next" class="btn btn-primary btn-large" type="button">Siguiente ➡️</button>
+      <button id="btn-statement-exit" class="btn btn-secondary btn-large" type="button">Salir</button>
+      <button id="btn-statement-next" class="btn btn-primary btn-large" type="button">Siguiente</button>
     </footer>
   </section>
 
@@ -242,7 +259,7 @@
        ================================================================== -->
   <section id="screen-carta-mayor" class="screen">
     <header class="app-header">
-      <button class="btn-back" data-target="screen-menu" aria-label="Volver">⬅️</button>
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
       <h1>Carta mayor</h1>
     </header>
 
@@ -253,14 +270,14 @@
       <h2 id="cm-current-player" class="current-player-name">—</h2>
 
       <div class="cards-row">
-        <div class="playing-card">
-          <span id="cm-card-current"></span>
-          <span class="card-label">Actual</span>
-        </div>
-        <div class="playing-card is-waiting" id="cm-card-next-wrapper">
-          <span id="cm-card-next">❓</span>
-          <span class="card-label">Siguiente</span>
-        </div>
+        <figure class="deck-slot">
+          <img id="cm-card-current" class="deck-card" src="/cards/dorso.svg" alt="" />
+          <figcaption>Actual</figcaption>
+        </figure>
+        <figure class="deck-slot is-waiting" id="cm-card-next-wrapper">
+          <img id="cm-card-next" class="deck-card" src="/cards/dorso.svg" alt="Carta tapada" />
+          <figcaption>Siguiente</figcaption>
+        </figure>
       </div>
 
       <p id="cm-status" class="status-text" aria-live="polite">¿La siguiente carta será mayor o menor?</p>
@@ -269,10 +286,10 @@
 
     <footer class="app-footer">
       <div class="footer-dual" id="cm-guess-buttons" style="display:flex; gap:12px; flex:1;">
-        <button id="btn-cm-lower" class="btn btn-secondary btn-large" type="button">⬇️ Menor</button>
-        <button id="btn-cm-higher" class="btn btn-primary btn-large" type="button">⬆️ Mayor</button>
+        <button id="btn-cm-lower" class="btn btn-secondary btn-large" type="button"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Menor</button>
+        <button id="btn-cm-higher" class="btn btn-primary btn-large" type="button"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>Mayor</button>
       </div>
-      <button id="btn-cm-next" class="btn btn-primary btn-large hidden" type="button">Siguiente ➡️</button>
+      <button id="btn-cm-next" class="btn btn-primary btn-large hidden" type="button">Siguiente</button>
     </footer>
   </section>
 
@@ -281,7 +298,7 @@
        ================================================================== -->
   <section id="screen-ocho" class="screen">
     <header class="app-header">
-      <button class="btn-back" data-target="screen-menu" aria-label="Volver">⬅️</button>
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
       <h1>Ocho Locos</h1>
     </header>
     <div class="content ol-content">
@@ -306,7 +323,7 @@
        ================================================================== -->
   <section id="screen-join" class="screen">
     <header class="app-header">
-      <button class="btn-back" data-target="screen-players" aria-label="Volver">⬅️</button>
+      <button class="btn-back" data-target="screen-players" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
       <h1>Unirme a una sala</h1>
     </header>
 
@@ -316,7 +333,7 @@
       <label class="join-label" for="input-join-name">Tu nombre</label>
       <input type="text" id="input-join-name" class="join-input" placeholder="Nombre o apodo" maxlength="18" autocomplete="off" />
       <p id="join-error" class="join-error hidden" role="alert"></p>
-      <button type="submit" class="btn btn-primary btn-large">Entrar 🍻</button>
+      <button type="submit" class="btn btn-primary btn-large">Entrar a la sala</button>
     </form>
   </section>
 
