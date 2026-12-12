@@ -52,6 +52,8 @@
   };
 
   function $(id) { return document.getElementById(id); }
+  // Juegos online registrados por pantalla (ocho-locos.js, carta-party.js…)
+  function onlineGame(screen) { return (window.TinkiOnline || {})[screen] || null; }
   function icon(name) { return R.icon ? R.icon(name) : ''; }
   function isHidden(id) { var el = $(id); return !el || el.classList.contains('hidden'); }
   function txt(id) { var el = $(id); return el ? el.textContent.trim() : ''; }
@@ -405,8 +407,8 @@
       else if (action === 'higher' && !isHidden('cm-guess-buttons')) $('btn-cm-higher').click();
       else if (action === 'next') clickIfVisible('btn-cm-next');
 
-    } else if (screen === 'screen-ocho') {
-      if (window.OchoLocos) window.OchoLocos.handle(name, action, value);
+    } else if (onlineGame(screen)) {
+      onlineGame(screen).handle(name, action, value);
 
     } else if (screen === 'screen-statement') {
       if (action === 'vote') castVote(name, value);
@@ -589,9 +591,9 @@
       s.result = resultOf('cm-result');
       s.phase = cm.awaitingGuess ? 'guess' : 'next';
 
-    } else if (screen === 'screen-ocho') {
-      s.title = 'Ocho Locos';
-      s.ocho = window.OchoLocos ? window.OchoLocos.publicState() : null;
+    } else if (onlineGame(screen)) {
+      s.title = onlineGame(screen).title;
+      s.game = onlineGame(screen).publicState();
 
     } else if (screen === 'screen-statement') {
       var ss = st.statement;
@@ -664,10 +666,11 @@
 
   // Cada invitado recibe la mesa pública y solo SU mano (Ocho Locos)
   function snapFor(snap, name) {
-    if (!snap.ocho || !window.OchoLocos) return snap;
+    var g = onlineGame(snap.screen);
+    if (!g || !snap.game || !g.privateFor) return snap;
     var copy = {};
     for (var k in snap) copy[k] = snap[k];
-    copy.myHand = window.OchoLocos.handOf(name);
+    copy.priv = g.privateFor(name);
     return copy;
   }
 
@@ -675,7 +678,7 @@
   new MutationObserver(function () { if (mp.role === 'host') scheduleSync(); })
     .observe($('app'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'disabled'] });
 
-  // API para juegos que necesitan sala (ocho-locos.js)
+  // API para juegos que necesitan sala (ocho-locos.js, carta-party.js)
   R.mp = {
     isHost: function () { return mp.role === 'host'; },
     myName: function () { return mp.myName; },
@@ -683,8 +686,9 @@
     sync: function () { scheduleSync(); }
   };
   function refreshOcho() {
-    if (mp.role === 'host' && window.OchoLocos && window.OchoLocos.isActive() && activeScreen() === 'screen-ocho') {
-      window.OchoLocos.refresh();
+    var g = onlineGame(activeScreen());
+    if (mp.role === 'host' && g && g.isActive()) {
+      g.refresh();
     }
   }
 
@@ -928,7 +932,7 @@
     var resultEl = $('g-result');
     var ruleEl = $('g-rule');
     show(turnWrap, false); show(cardsEl, false); show(stmtEl, false);
-    show(resultEl, false); show(ruleEl, false); show('g-ocho', false);
+    show(resultEl, false); show(ruleEl, false); show('g-game', false);
 
     var extra = { key: 'none', build: null };
     var actions = { key: 'none', build: null };
@@ -991,11 +995,11 @@
       }
       if (!myTurn) statusEl.textContent = s.status || '';
 
-    } else if (s.screen === 'screen-ocho') {
-      $('g-title').textContent = 'Ocho Locos';
+    } else if (onlineGame(s.screen)) {
+      $('g-title').textContent = s.title || '';
       statusEl.textContent = '';
-      show('g-ocho', true);
-      if (window.OchoLocos) window.OchoLocos.render($('g-ocho'), s.ocho, me, s.myHand, sendAction, {});
+      show('g-game', true);
+      onlineGame(s.screen).render($('g-game'), s.game, me, s.priv, sendAction, {});
 
     } else if (s.screen === 'screen-statement') {
       $('g-title').textContent = s.title || '';

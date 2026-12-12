@@ -67,6 +67,7 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 | **Yo nunca nunca** | 55 frases sin repetir hasta agotarlas; confiesa o toma. |
 | **Quién es más probable** | 51 frases; el grupo apunta y toma el elegido. |
 | **Carta mayor** | ¿La siguiente carta es mayor o menor? Si fallas o hay empate, tomas. |
+| **Carta mayor party** | Con sala: cada uno recibe una carta tapada, puede cambiarla a ciegas 2 veces y toca Listo. Cuenta 3, 2, 1: la más baja toma; si hay empate, desempate. |
 | **Ocho Locos** | Con sala: cada uno ve su mano en su celular. Mismo palo o número; el 8 es comodín, el 2 suma, J salta, Q cambia el sentido. El último con cartas toma. |
 
 - **Jugadores en orden de asiento**: se guardan en el navegador, se reordenan y el turno pasa a la izquierda.
@@ -125,6 +126,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── script.js              # Lógica de los juegos en un solo celular
 ├── multiplayer.js         # Salas, QR, sincronización y votos en vivo
 ├── ocho-locos.js          # Ocho Locos: reglas, mano privada y mesa
+├── carta-party.js         # Carta mayor party: cartas tapadas, cuenta y desempate
 ├── yo-nunca-nunca.js      # Frases de "Yo nunca nunca"
 ├── mas-probable.js        # Frases de "Quién es más probable"
 ├── pwa.js                 # Registro del service worker, instalar y actualizar
@@ -132,7 +134,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── manifest.webmanifest   # Nombre, colores e íconos de la PWA
 ├── vercel.json            # Cabeceras de sw.js y del manifest
 ├── icons/                 # Íconos de la app, favicon e isotipo
-├── cards/                 # Cartas y palos de Ocho Locos (SVG)
+├── cards/                 # Baraja de marca (SVG); normal/ sin efectos de Ocho Locos
 ├── fonts/                 # Bricolage Grotesque (OFL) para los títulos
 ├── vendor/                # PeerJS y qrcode-generator (MIT)
 └── assets/readme/         # Banner y diagramas animados de este README (SVG)

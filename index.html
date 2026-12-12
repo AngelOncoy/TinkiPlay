@@ -183,6 +183,14 @@
           </span>
           <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
+        <button class="game-card" data-game="carta-party" style="--card-accent:var(--gold-soft)">
+          <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="10" height="15" rx="2"/><path d="M9 3.5h8a2 2 0 0 1 2 2v11"/><path d="M15.5 2h4.5v4.5"/><path d="M6.5 11l1.5-1.5 1.5 1.5M6.5 14l1.5 1.5 1.5-1.5"/></svg></span>
+          <span class="game-card__text">
+            <span class="game-card__title">Carta mayor party</span>
+            <span class="game-card__subtitle">Carta tapada para todos: la más baja toma. Necesita sala.</span>
+          </span>
+          <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
         <button class="game-card" data-game="ocho-locos" style="--card-accent:var(--mint)">
           <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="ol-m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><rect x="9.5" y="3.5" width="12" height="17.5" rx="2.5" transform="rotate(8 15.5 12.25)" fill="#000" stroke="#000" stroke-width="5"/></mask></defs><rect x="3.2" y="3.5" width="11" height="16" rx="2" transform="rotate(-13 8.7 11.5)" mask="url(#ol-m)"/><g transform="rotate(8 15.5 12.25)"><rect x="9.5" y="3.5" width="12" height="17.5" rx="2.5"/><circle cx="15.5" cy="9.1" r="2.1"/><circle cx="15.5" cy="15.3" r="2.7"/></g></svg></span>
           <span class="game-card__text">
@@ -296,6 +304,29 @@
   </section>
 
   <!-- ==================================================================
+       PANTALLA · Carta mayor party (mesa del anfitrión)
+       ================================================================== -->
+  <section id="screen-cmp" class="screen">
+    <header class="app-header">
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <h1>Carta mayor party</h1>
+    </header>
+    <div class="content ol-content">
+      <div id="cp-root" class="ol-root"></div>
+      <details class="ol-rules">
+        <summary>Reglas</summary>
+        <ul>
+          <li>Cada uno recibe una carta tapada: nadie ve la suya.</li>
+          <li>Puedes cambiarla sin verla hasta 2 veces. Cuando quieras, toca <b>Listo</b>.</li>
+          <li>Cuando todos están listos, cuenta 3, 2, 1 y se revelan las cartas.</li>
+          <li>La carta más baja toma. El As es la más baja y la K la más alta.</li>
+          <li>Si hay empate en la más baja, los empatados juegan un desempate hasta que quede uno.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- ==================================================================
        PANTALLA · Ocho Locos (mesa del anfitrión)
        ================================================================== -->
   <section id="screen-ocho" class="screen">
@@ -376,7 +407,7 @@
       <p id="g-status" class="status-text"></p>
       <div id="g-result" class="result-box hidden"></div>
       <div id="g-extra" class="g-extra"></div>
-      <div id="g-ocho" class="ol-root hidden"></div>
+      <div id="g-game" class="ol-root hidden"></div>
       </div>
       <button id="btn-g-leave" class="link-btn" type="button">Salir de la sala</button>
     </div>
@@ -399,6 +430,7 @@
 <script src="script.js"></script>
 <script src="multiplayer.js"></script>
 <script src="ocho-locos.js"></script>
+<script src="carta-party.js"></script>
 <script src="pwa.js"></script>
 </body>
 </html>
