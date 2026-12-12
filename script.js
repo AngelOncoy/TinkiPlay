@@ -183,6 +183,7 @@
       playersHintEl.classList.add('hint--ready');
     }
     btnGoMenu.disabled = count < 3;
+    document.getElementById('menu-players-chip').textContent = count + (count === 1 ? ' jugador' : ' jugadores');
     btnClearPlayers.classList.toggle('hidden', count === 0);
 
     // Hook del multijugador (marca quién está conectado desde su celular)
@@ -449,6 +450,7 @@
     state.statement.pool = pool;
     state.statement.shownIndices = loadShown(category);
     statementTitleEl.textContent = category === 'yoNunca' ? 'Yo nunca nunca' : 'Quién es más probable';
+    document.getElementById('statement-card').setAttribute('data-category', category);
     pickNextStatement();
   }
 
