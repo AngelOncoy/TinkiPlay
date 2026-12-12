@@ -115,9 +115,65 @@
       }
     } catch (e) { /* no soportado */ }
   }
+  setInterval(function () {
+    if (mp.role === 'host') {
+      var names = Object.keys(mp.conns);
+      Promise.all(names.map(function (n) { return readLink(mp.conns[n]); })).then(function (infos) {
+        var changed = false;
+        names.forEach(function (n, i) {
+          var c = mp.conns[n]; if (!c || !infos[i]) return;
+          if (!c._link || c._link.type !== infos[i].type) changed = true;
+          c._link = infos[i];
+        });
+        if (changed) R.renderPlayers();
+      });
+    } else if (mp.role === 'guest' && mp.stage === 'done' && mp.hostConn && mp.hostConn.open) {
+      readLink(mp.hostConn).then(function (info) { if (info) { mp.link = info; showLink(); } });
+    }
+  }, 10000);
+
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && mp.role) keepAwake(true);
   });
+
+  /* --- Tipo de conexión (WebRTC getStats) --- */
+  var LINK_TEXT = {
+    local: 'Conexión directa por WiFi',
+    internet: 'Conexión directa por internet',
+    relay: 'Conexión por servidor, más lenta'
+  };
+  function readLink(conn) {
+    var pc = conn && conn.peerConnection;
+    if (!pc || !pc.getStats) return Promise.resolve(null);
+    return pc.getStats().then(function (stats) {
+      var pair = null;
+      stats.forEach(function (r) {
+        if (r.type === 'transport' && r.selectedCandidatePairId) pair = stats.get(r.selectedCandidatePairId);
+      });
+      if (!pair) stats.forEach(function (r) {
+        if (!pair && r.type === 'candidate-pair' && r.state === 'succeeded' && (r.nominated || r.selected)) pair = r;
+      });
+      if (!pair) return null;
+      var lc = stats.get(pair.localCandidateId), rc = stats.get(pair.remoteCandidateId);
+      var types = [lc && lc.candidateType, rc && rc.candidateType];
+      var type = types.indexOf('relay') !== -1 ? 'relay'
+        : (types[0] === 'host' && types[1] === 'host') ? 'local' : 'internet';
+      var rtt = typeof pair.currentRoundTripTime === 'number' ? Math.round(pair.currentRoundTripTime * 1000) : null;
+      return { type: type, rtt: rtt };
+    }).catch(function () { return null; });
+  }
+  // Reintenta unos segundos: las estadísticas tardan un momento en aparecer
+  function measureLink(conn, tries) {
+    tries = tries || 0;
+    return readLink(conn).then(function (info) {
+      if (info || tries >= 8) return info;
+      return new Promise(function (res) { setTimeout(res, 400); }).then(function () { return measureLink(conn, tries + 1); });
+    });
+  }
+  function linkText(info) {
+    if (!info) return 'Conectado';
+    return LINK_TEXT[info.type] + (info.rtt !== null ? ' (' + info.rtt + ' ms)' : '');
+  }
 
   /* ==========================================================================
      ANFITRIÓN
@@ -230,6 +286,7 @@
     mp.revealed = false; mp.stmtKey = null; mp.lastJson = null;
     mp.hostConn = null; mp.everConnected = false; mp.retryTimer = null;
     mp.snap = null; mp.extraKey = null; mp.actionsKey = null;
+    mp.stage = null; mp.link = null;
   }
 
   function uniqueName(base) {
@@ -271,6 +328,10 @@
       else R.renderPlayers();
 
       conn.send({ t: 'welcome', name: name, code: mp.code });
+      measureLink(conn).then(function (info) {
+        conn._link = info;
+        if (mp.conns[name] === conn) R.renderPlayers();
+      });
       if (mp.lastJson && typeof mp.lastJson === 'object') delete mp.lastJson[name];
       conn.send({ t: 'snap', s: snapFor(buildSnap(), name) });
       refreshHostCount();
@@ -617,7 +678,13 @@
       var span = document.createElement('span');
       span.className = 'player-row__tag';
       if (name === mp.myName) span.textContent = 'tú';
-      else if (mp.conns[name]) { span.innerHTML = icon('phone'); span.title = 'Conectado'; }
+      else if (mp.conns[name]) {
+        var link = mp.conns[name]._link;
+        span.innerHTML = icon('phone');
+        span.className += ' link--' + (link ? link.type : 'wait');
+        span.title = linkText(link);
+        if (link && link.type === 'relay') span.appendChild(document.createTextNode('lenta'));
+      }
       else return;
       nameEl.appendChild(span);
     });
@@ -632,6 +699,7 @@
     show('join-error', false);
     R.showScreen('screen-join');
     (code ? $('input-join-name') : $('input-join-code')).focus();
+    loadPeer().catch(function () {}); // se adelanta mientras escriben el nombre
   }
 
   function joinError(msg) {
@@ -652,9 +720,10 @@
     store('session', GUEST_SESSION, { code: code, name: name });
 
     R.showScreen('screen-guest');
+    mp.stage = 0;
+    mp.link = null;
     setGuestConn('connecting');
-    renderGuest();
-    loadPeer().then(connectGuest).catch(function () {
+    loadPeer().then(function () { setStage(1); connectGuest(); }).catch(function () {
       setGuestConn('error', 'No se pudo cargar el modo multijugador. Revisa tu internet.');
     });
   }
@@ -704,11 +773,13 @@
     conn.on('open', function () {
       opened = true;
       clearTimeout(timeout);
+      setStage(2);
       conn.send({ t: 'hello', name: mp.myName, token: myToken() });
     });
     conn.on('data', onHostMsg);
     conn.on('close', function () {
       if (mp.hostConn === conn && mp.role === 'guest') {
+        mp.stage = 1;
         setGuestConn('lost');
         scheduleRetry();
       }
@@ -734,6 +805,14 @@
       store('session', GUEST_SESSION, { code: mp.code, name: mp.myName });
       setGuestConn('online');
       keepAwake(true);
+      setStage(3);
+      var conn = mp.hostConn;
+      measureLink(conn).then(function (info) {
+        if (mp.hostConn !== conn) return;
+        mp.link = info;
+        showLink();
+        setTimeout(function () { if (mp.hostConn === conn && mp.stage === 3) { mp.stage = 'done'; renderGuest(); } }, 1400);
+      });
     } else if (msg.t === 'snap' && msg.s) {
       mp.snap = msg.s;
       renderGuest();
@@ -776,9 +855,44 @@
     renderGuest();
   }
 
+  function setStage(n) {
+    if (mp.role !== 'guest') return;
+    if (mp.stage === 'done' && n < 3) mp.stage = n;
+    else if (mp.stage !== 'done') mp.stage = n;
+    renderGuest();
+  }
+
+  function showLink() {
+    var text = linkText(mp.link);
+    var slow = mp.link && mp.link.type === 'relay';
+    [$('g-link'), $('g-loading-link')].forEach(function (el) {
+      el.textContent = text;
+      el.className = 'g-link link--' + (mp.link ? mp.link.type : 'wait');
+    });
+    if (slow) $('g-loading-link').textContent = text + '. Si se siente lento, prueben todos en la misma red WiFi.';
+  }
+
+  function renderLoading() {
+    var loading = mp.stage !== 'done';
+    show('g-loading', loading);
+    show('g-body', !loading);
+    if (!loading) return;
+    var reconnecting = mp.everConnected && mp.guestConn !== 'online';
+    $('g-loading-title').textContent = reconnecting ? 'Reconectando' : 'Entrando a la sala ' + (mp.code || '');
+    var items = $('g-steps').children;
+    for (var i = 0; i < items.length; i++) {
+      items[i].className = i < mp.stage ? 'is-done' : i === mp.stage ? 'is-active' : '';
+    }
+    var msg = mp.guestConn === 'online' ? null : mp.guestMsg;
+    $('g-loading-msg').textContent = msg || '';
+    show('g-loading-msg', !!msg && mp.guestConn !== 'connecting');
+    show('g-loading-link', mp.stage === 3 && !!$('g-loading-link').textContent);
+  }
+
   // Dibuja la vista del invitado a partir del último snapshot
   function renderGuest() {
     if (mp.role !== 'guest') return;
+    renderLoading();
     var s = mp.snap;
     var me = mp.myName;
     $('g-me').textContent = 'Juegas como ' + me;
