@@ -519,6 +519,8 @@
   }
 
   window.OchoLocos = {
+    title: 'Ocho Locos',
+    privateFor: handOf,
     open: open,
     handle: handle,
     publicState: publicState,
@@ -527,4 +529,6 @@
     isActive: function () { return !!game; },
     refresh: renderHost
   };
+  window.TinkiOnline = window.TinkiOnline || {};
+  window.TinkiOnline['screen-ocho'] = window.OchoLocos;
 })();
