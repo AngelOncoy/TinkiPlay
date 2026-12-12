@@ -482,6 +482,7 @@ button{ font-family:inherit; }
 }
 .cards-row .playing-card{ width:96px; height:136px; }
 .cards-row .playing-card span{ font-size:2.3rem; }
+.playing-card span.card-label{ font-size:0.7rem; }
 .card-label{
   display:block;
   font-size:0.7rem;
@@ -540,4 +541,161 @@ button{ font-family:inherit; }
   box-shadow:0 10px 30px rgba(0,0,0,0.45);
   z-index:50;
   font-size:0.9rem;
+}
+
+/* ==========================================================================
+   MULTIJUGADOR · Salas por QR
+   ========================================================================== */
+.mp-box,
+.mp-room{
+  margin-top:22px;
+  padding:16px;
+  border-radius:var(--radius-lg);
+  background:var(--panel);
+  border:1px solid var(--panel-line);
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.mp-box__title{ font-family:var(--font-display); font-weight:800; font-size:1rem; }
+.mp-box__text{ color:var(--text-muted); font-size:0.88rem; line-height:1.4; }
+.mp-box__actions{ display:flex; gap:10px; }
+.mp-box__actions .btn{ flex:1; }
+.mp-box .add-player-form{ margin:0; }
+
+.mp-room{ align-items:center; text-align:center; }
+.mp-room__status{ font-weight:700; font-size:0.9rem; display:flex; align-items:center; gap:8px; }
+.mp-qr-wrap{
+  position:relative;
+  width:min(240px, 70vw);
+  aspect-ratio:1;
+  background:#fff;
+  border-radius:var(--radius-md);
+  padding:8px;
+}
+.mp-qr, .mp-qr svg{ width:100%; height:100%; display:block; }
+.mp-qr{ word-break:break-all; color:var(--ink); font-size:0.75rem; }
+.mp-qr__logo{
+  position:absolute;
+  left:50%; top:50%;
+  width:20%; height:20%;
+  transform:translate(-50%,-50%);
+  background:#fff;
+  border-radius:8px;
+  padding:3px;
+}
+.mp-code{ color:var(--text-muted); font-size:0.9rem; }
+.mp-code strong{
+  font-family:var(--font-mono);
+  font-size:1.6rem;
+  letter-spacing:0.18em;
+  color:var(--gold-soft);
+  margin-left:6px;
+}
+
+.mp-dot{
+  width:10px; height:10px;
+  border-radius:50%;
+  display:inline-block;
+  flex:none;
+  background:var(--text-muted);
+}
+.mp-dot--on{ background:var(--mint); box-shadow:0 0 0 4px rgba(56,217,150,0.18); }
+.mp-dot--wait{ background:var(--gold); animation:mp-pulse 1.2s ease-in-out infinite; }
+.mp-dot--off{ background:var(--ember); }
+@keyframes mp-pulse{ 50%{ opacity:0.35; } }
+
+.mp-chip{
+  margin-left:auto;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 12px;
+  border-radius:999px;
+  background:var(--panel);
+  border:1px solid var(--panel-line);
+  font-family:var(--font-mono);
+  font-size:0.85rem;
+  letter-spacing:0.12em;
+}
+
+.player-row__tag{ color:var(--text-muted); font-weight:500; font-size:0.85em; }
+
+/* Unirse */
+.join-content{ display:flex; flex-direction:column; gap:10px; }
+.join-label{ font-weight:700; font-size:0.9rem; margin-top:6px; }
+.join-input{
+  min-height:var(--tap);
+  padding:0 16px;
+  border-radius:var(--radius-md);
+  border:1px solid var(--panel-line);
+  background:var(--panel);
+  color:var(--text-primary);
+  font-size:1rem;
+}
+.join-input:focus{ outline:2px solid var(--gold); outline-offset:1px; }
+.join-input--code{
+  font-family:var(--font-mono);
+  font-size:1.6rem;
+  letter-spacing:0.3em;
+  text-transform:uppercase;
+  text-align:center;
+}
+.join-error{ color:var(--ember); font-weight:600; font-size:0.9rem; }
+.join-content .btn-large{ margin-top:12px; }
+
+/* Vista del invitado */
+.guest-content{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:14px;
+  text-align:center;
+}
+.guest-content .statement-card,
+.guest-content .result-box,
+.guest-content .rule-banner,
+.g-extra{ width:100%; }
+.g-my-turn .current-player-name{ color:var(--gold-soft); }
+.cards-row--single{ justify-content:center; }
+.g-extra .choose-drinker{ justify-content:center; }
+.g-extra .rule-input{ width:100%; }
+
+.mp-lobby{
+  list-style:none;
+  margin:0;
+  padding:0;
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  text-align:left;
+}
+.mp-lobby li{
+  padding:12px 14px;
+  border-radius:var(--radius-sm);
+  background:var(--panel);
+  border:1px solid var(--panel-line);
+  font-weight:600;
+}
+
+/* Panel en vivo del anfitrión (votos / confesiones) */
+.mp-live{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin-top:8px;
+}
+.mp-live__head{ font-weight:800; text-align:center; }
+.mp-live__label{ color:var(--text-muted); font-size:0.88rem; }
+.mp-live__list{
+  list-style:none;
+  margin:0;
+  padding:0;
+  color:var(--text-muted);
+  font-size:0.88rem;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
 }

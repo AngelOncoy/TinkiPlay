@@ -169,6 +169,11 @@
     }
     btnGoMenu.disabled = count < 3;
     btnClearPlayers.classList.toggle('hidden', count === 0);
+
+    // Hook del multijugador (marca quién está conectado desde su celular)
+    if (window.Ronda && typeof window.Ronda.onPlayersRendered === 'function'){
+      window.Ronda.onPlayersRendered(playersListEl);
+    }
   }
 
   function addPlayer(rawName){
@@ -544,4 +549,11 @@
   }
 
   document.addEventListener('DOMContentLoaded', init);
+
+  // API mínima para multiplayer.js (estado compartido y acciones de jugadores)
+  window.Ronda = window.Ronda || {};
+  window.Ronda.state = state;
+  window.Ronda.addPlayer = addPlayer;
+  window.Ronda.renderPlayers = renderPlayers;
+  window.Ronda.showScreen = showScreen;
 })();

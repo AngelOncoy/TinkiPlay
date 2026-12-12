@@ -1,0 +1,995 @@
+// ============================================================
+// Multijugador local con salas por QR (PeerJS / WebRTC)
+//
+// - El celular del ANFITRIÓN es la sala: corre el juego normal
+//   (script.js) y es la única fuente de verdad.
+// - Cada INVITADO se conecta directo al anfitrión. Recibe una
+//   "foto" del estado (snapshot) cada vez que algo cambia y envía
+//   sus acciones (sacar carta, votar, confesar...).
+// - El servidor público gratuito de PeerJS solo se usa para que
+//   los celulares se encuentren; los datos van entre celulares.
+// - Si no se crea ninguna sala, la app funciona igual que antes.
+// ============================================================
+(function () {
+  'use strict';
+
+  var R = window.Ronda;
+  if (!R) return;
+
+  var PEER_PREFIX = 'tinkiplay-sala-';
+  var CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I/L
+  var NAME_KEY = 'tinkiplay_mp_name';
+  var TOKEN_KEY = 'tinkiplay_mp_token';
+  var HOST_SESSION = 'tinkiplay_mp_host';
+  var GUEST_SESSION = 'tinkiplay_mp_guest';
+  // Opciones de PeerJS (por defecto el servidor público gratuito; se puede
+  // sobreescribir con window.TINKI_PEER_OPTS para pruebas locales)
+  var PEER_OPTS = window.TINKI_PEER_OPTS || {};
+
+  var mp = {
+    role: null,          // null | 'host' | 'guest'
+    peer: null,
+    code: null,
+    myName: null,
+    // anfitrión
+    conns: {},           // nombre -> DataConnection
+    tokens: {},          // nombre -> token del celular (para reconectar)
+    votes: {},           // votante -> nombre votado
+    confess: {},         // nombre -> true ("yo sí lo hice")
+    revealed: false,
+    stmtKey: null,
+    lastJson: null,
+    syncTimer: null,
+    // invitado
+    hostConn: null,
+    everConnected: false,
+    retryTimer: null,
+    snap: null,
+    extraKey: null,
+    actionsKey: null,
+    wakeLock: null
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function isHidden(id) { var el = $(id); return !el || el.classList.contains('hidden'); }
+  function txt(id) { var el = $(id); return el ? el.textContent.trim() : ''; }
+  function show(el, on) { (typeof el === 'string' ? $(el) : el).classList.toggle('hidden', !on); }
+  function activeScreen() { var s = document.querySelector('.screen.active'); return s ? s.id : null; }
+
+  function store(kind, key, value) {
+    try {
+      var st = kind === 'session' ? sessionStorage : localStorage;
+      if (value === null) st.removeItem(key); else st.setItem(key, JSON.stringify(value));
+    } catch (e) { /* sin almacenamiento */ }
+  }
+  function recall(kind, key) {
+    try {
+      var st = kind === 'session' ? sessionStorage : localStorage;
+      var raw = st.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function cleanName(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 18); }
+  function normCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); }
+  function genCode() {
+    var c = '';
+    for (var i = 0; i < 5; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    return c;
+  }
+  function roomUrl(code) { return location.origin + '/?sala=' + code; }
+  function myToken() {
+    var t = recall('local', TOKEN_KEY);
+    if (!t) { t = Math.random().toString(36).slice(2) + Date.now().toString(36); store('local', TOKEN_KEY, t); }
+    return t;
+  }
+  function clearUrlParam() {
+    if (location.search.indexOf('sala=') !== -1) history.replaceState(null, '', location.pathname);
+  }
+
+  // --- Carga diferida de librerías (solo si se usa el multijugador) ---
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error('No se pudo cargar ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function loadPeer() { return window.Peer ? Promise.resolve() : loadScript('/vendor/peerjs.min.js'); }
+  function loadQR() { return window.qrcode ? Promise.resolve() : loadScript('/vendor/qrcode.js'); }
+
+  // --- Mantener la pantalla encendida mientras hay sala ---
+  function keepAwake(on) {
+    try {
+      if (on && 'wakeLock' in navigator && !mp.wakeLock) {
+        navigator.wakeLock.request('screen').then(function (lock) {
+          mp.wakeLock = lock;
+          lock.addEventListener('release', function () { mp.wakeLock = null; });
+        }).catch(function () {});
+      } else if (!on && mp.wakeLock) {
+        mp.wakeLock.release();
+        mp.wakeLock = null;
+      }
+    } catch (e) { /* no soportado */ }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && mp.role) keepAwake(true);
+  });
+
+  /* ==========================================================================
+     ANFITRIÓN
+     ========================================================================== */
+  function openHostForm() {
+    show('mp-box', false);
+    show('mp-host-form', true);
+    var input = $('input-mp-host-name');
+    input.value = recall('local', NAME_KEY) || '';
+    input.focus();
+  }
+
+  function createRoom(name, code) {
+    name = cleanName(name);
+    if (!name) { $('input-mp-host-name').focus(); return; }
+    store('local', NAME_KEY, name);
+    mp.role = 'host';
+    mp.myName = name;
+    if (R.state.players.indexOf(name) === -1) R.addPlayer(name);
+
+    show('mp-host-form', false);
+    show('mp-box', false);
+    show('mp-room', true);
+    setHostStatus('connecting');
+
+    Promise.all([loadPeer(), loadQR()])
+      .then(function () { startHostPeer(code || genCode(), 0); })
+      .catch(function () { setHostStatus('error', 'No se pudo cargar el modo multijugador. Revisa tu internet.'); });
+  }
+
+  function startHostPeer(code, attempt) {
+    mp.code = code;
+    $('mp-room-code').textContent = code;
+    var peer = new window.Peer(PEER_PREFIX + code, PEER_OPTS);
+    mp.peer = peer;
+
+    peer.on('open', function () {
+      if (mp.peer !== peer) return;
+      renderQR(code);
+      setHostStatus('online');
+      keepAwake(true);
+      store('session', HOST_SESSION, { code: code, name: mp.myName });
+    });
+    peer.on('connection', onGuestConnection);
+    peer.on('disconnected', function () {
+      if (mp.role !== 'host' || mp.peer !== peer || peer.destroyed) return;
+      setHostStatus('reconnecting');
+      setTimeout(function () { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 1500);
+    });
+    peer.on('error', function (err) {
+      if (mp.peer !== peer) return;
+      if (err.type === 'unavailable-id' && attempt < 3) {
+        peer.destroy();
+        startHostPeer(genCode(), attempt + 1);
+      } else if (err.type === 'browser-incompatible') {
+        setHostStatus('error', 'Tu navegador no soporta el modo multijugador.');
+      } else if (/network|server-error|socket-error|socket-closed/.test(err.type)) {
+        setHostStatus('reconnecting');
+      } else {
+        console.warn('[Sala]', err.type, err);
+      }
+    });
+  }
+
+  function renderQR(code) {
+    try {
+      var qr = window.qrcode(0, 'H');
+      qr.addData(roomUrl(code));
+      qr.make();
+      $('mp-qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+    } catch (e) {
+      $('mp-qr').textContent = roomUrl(code);
+    }
+  }
+
+  function setHostStatus(kind, msg) {
+    var dot = $('mp-host-dot');
+    dot.className = 'mp-dot mp-dot--' + (kind === 'online' ? 'on' : kind === 'error' ? 'off' : 'wait');
+    var n = Object.keys(mp.conns).length;
+    var text = {
+      connecting: 'Creando sala…',
+      reconnecting: 'Reconectando con el servidor de salas…',
+      online: 'Sala activa · ' + n + (n === 1 ? ' celular conectado' : ' celulares conectados'),
+      error: msg || 'Algo falló'
+    }[kind];
+    $('mp-room-status').textContent = text;
+    mp.hostStatus = kind;
+  }
+  function refreshHostCount() { if (mp.role === 'host' && mp.hostStatus === 'online') setHostStatus('online'); }
+
+  function closeRoom() {
+    Object.keys(mp.conns).forEach(function (n) {
+      try { mp.conns[n].send({ t: 'kick', reason: 'El anfitrión cerró la sala' }); } catch (e) {}
+    });
+    var peer = mp.peer;
+    setTimeout(function () { try { peer && peer.destroy(); } catch (e) {} }, 300);
+    resetMp();
+    store('session', HOST_SESSION, null);
+    show('mp-room', false);
+    show('mp-box', true);
+    show('mp-live', false);
+    R.renderPlayers();
+  }
+
+  function resetMp() {
+    keepAwake(false);
+    clearTimeout(mp.retryTimer);
+    mp.role = null; mp.peer = null; mp.code = null; mp.myName = null;
+    mp.conns = {}; mp.tokens = {}; mp.votes = {}; mp.confess = {};
+    mp.revealed = false; mp.stmtKey = null; mp.lastJson = null;
+    mp.hostConn = null; mp.everConnected = false; mp.retryTimer = null;
+    mp.snap = null; mp.extraKey = null; mp.actionsKey = null;
+  }
+
+  function uniqueName(base) {
+    var players = R.state.players;
+    for (var i = 2; i < 50; i++) {
+      var candidate = base.slice(0, 15) + ' ' + i;
+      if (players.indexOf(candidate) === -1 && !mp.conns[candidate]) return candidate;
+    }
+    return base.slice(0, 12) + ' ' + Date.now().toString().slice(-4);
+  }
+
+  function onGuestConnection(conn) {
+    conn.on('data', function (msg) { handleGuestMsg(conn, msg); });
+    conn.on('close', function () { dropConn(conn); });
+    conn.on('error', function () { dropConn(conn); });
+  }
+
+  function handleGuestMsg(conn, msg) {
+    if (!msg || typeof msg !== 'object') return;
+
+    if (msg.t === 'hello') {
+      var name = cleanName(msg.name);
+      if (!name) { conn.send({ t: 'kick', reason: 'Nombre inválido' }); return; }
+      var token = String(msg.token || '');
+      var existing = mp.conns[name];
+
+      if (existing && existing !== conn) {
+        if (mp.tokens[name] === token) {
+          try { existing.close(); } catch (e) {}  // el mismo celular volvió a entrar
+        } else {
+          name = uniqueName(name);                 // otra persona con el mismo nombre
+        }
+      }
+      conn._name = name;
+      mp.conns[name] = conn;
+      mp.tokens[name] = token;
+
+      if (R.state.players.indexOf(name) === -1) R.addPlayer(name);
+      else R.renderPlayers();
+
+      conn.send({ t: 'welcome', name: name, code: mp.code });
+      conn.send({ t: 'snap', s: buildSnap() });
+      refreshHostCount();
+      return;
+    }
+
+    if (!conn._name || mp.conns[conn._name] !== conn) return;
+    if (msg.t === 'act') handleAction(conn._name, msg.a, msg.v);
+  }
+
+  function dropConn(conn) {
+    var name = conn._name;
+    if (name && mp.conns[name] === conn) {
+      delete mp.conns[name];
+      R.renderPlayers();
+      refreshHostCount();
+      checkReveal();
+      renderLive();
+      scheduleSync();
+    }
+  }
+
+  function clickIfVisible(id) {
+    var el = $(id);
+    if (el && !el.classList.contains('hidden') && !el.disabled) el.click();
+  }
+
+  // Acciones que llegan desde el celular de un invitado
+  function handleAction(name, action, value) {
+    var st = R.state;
+    var players = st.players;
+    var screen = activeScreen();
+
+    if (screen === 'screen-todito') {
+      if (players[st.todito.currentIndex] !== name) return; // no es su turno
+      if (action === 'draw') clickIfVisible('btn-draw-card');
+      else if (action === 'choose' && !isHidden('todito-choose-drinker')) {
+        var chips = $('todito-choose-drinker').querySelectorAll('.chip');
+        var chip = chips[value | 0];
+        if (chip) chip.click();
+      } else if (action === 'rule' && !isHidden('todito-rule-input')) {
+        $('input-rule-text').value = String(value || '').slice(0, 60);
+        $('btn-save-rule').click();
+      } else if (action === 'next') clickIfVisible('btn-next-turn');
+
+    } else if (screen === 'screen-carta-mayor') {
+      if (players[st.cartaMayor.currentIndex] !== name) return;
+      if (action === 'lower' && !isHidden('cm-guess-buttons')) $('btn-cm-lower').click();
+      else if (action === 'higher' && !isHidden('cm-guess-buttons')) $('btn-cm-higher').click();
+      else if (action === 'next') clickIfVisible('btn-cm-next');
+
+    } else if (screen === 'screen-statement') {
+      if (action === 'vote') castVote(name, value);
+      else if (action === 'confess') setConfess(name, !!value);
+    }
+  }
+
+  /* --- Votación "Quién es más probable" / confesiones "Yo nunca nunca" --- */
+  function voters() {
+    var list = [];
+    if (mp.myName && R.state.players.indexOf(mp.myName) !== -1) list.push(mp.myName);
+    Object.keys(mp.conns).forEach(function (n) {
+      if (list.indexOf(n) === -1 && R.state.players.indexOf(n) !== -1) list.push(n);
+    });
+    return list;
+  }
+
+  function castVote(voter, targetIdx) {
+    if (R.state.statement.category !== 'masProbable' || mp.revealed) return;
+    var target = R.state.players[targetIdx | 0];
+    if (target === undefined) return;
+    mp.votes[voter] = target;
+    checkReveal();
+    renderLive();
+    scheduleSync();
+  }
+
+  function setConfess(name, yes) {
+    if (R.state.statement.category !== 'yoNunca') return;
+    if (yes) mp.confess[name] = true; else delete mp.confess[name];
+    renderLive();
+    scheduleSync();
+  }
+
+  function checkReveal() {
+    if (mp.revealed || R.state.statement.category !== 'masProbable') return;
+    var v = voters();
+    if (v.length && v.every(function (n) { return mp.votes[n] !== undefined; })) mp.revealed = true;
+  }
+
+  function tally() {
+    var counts = {};
+    Object.keys(mp.votes).forEach(function (voter) {
+      var t = mp.votes[voter];
+      (counts[t] = counts[t] || []).push(voter);
+    });
+    var max = 0;
+    Object.keys(counts).forEach(function (t) { max = Math.max(max, counts[t].length); });
+    var losers = Object.keys(counts).filter(function (t) { return max > 0 && counts[t].length === max; });
+    return { counts: counts, losers: losers, max: max };
+  }
+
+  function loserText(t) {
+    if (!t.losers.length) return 'Nadie votó 🤷';
+    var names = t.losers.length === 1 ? t.losers[0]
+      : t.losers.slice(0, -1).join(', ') + ' y ' + t.losers[t.losers.length - 1];
+    return '🍻 ' + (t.losers.length === 1 ? 'Toma ' : 'Toman ') + names +
+      ' (' + t.max + (t.max === 1 ? ' voto)' : ' votos)');
+  }
+
+  function confessText(list) {
+    return list.length ? '🍻 Toman: ' + list.join(', ') : 'Nadie ha confesado todavía 😇';
+  }
+
+  function chip(label, selected, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (selected ? ' chip--selected' : '');
+    b.textContent = label;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  // Panel en vivo del anfitrión (debajo de la frase)
+  function renderLive() {
+    var el = $('mp-live');
+    if (mp.role !== 'host' || activeScreen() !== 'screen-statement' || !Object.keys(mp.conns).length) {
+      show(el, false);
+      return;
+    }
+    el.innerHTML = '';
+    show(el, true);
+    var cat = R.state.statement.category;
+
+    if (cat === 'masProbable') {
+      var v = voters();
+      var votedCount = v.filter(function (n) { return mp.votes[n] !== undefined; }).length;
+      var head = document.createElement('p');
+      head.className = 'mp-live__head';
+      head.textContent = mp.revealed ? 'Resultado' : '🗳️ Votaron ' + votedCount + ' de ' + v.length;
+      el.appendChild(head);
+
+      if (mp.revealed) {
+        var t = tally();
+        var res = document.createElement('div');
+        res.className = 'result-box result-box--drink';
+        res.textContent = loserText(t);
+        el.appendChild(res);
+        var ul = document.createElement('ul');
+        ul.className = 'mp-live__list';
+        Object.keys(t.counts).sort(function (a, b) { return t.counts[b].length - t.counts[a].length; })
+          .forEach(function (target) {
+            var li = document.createElement('li');
+            li.textContent = target + ' ← ' + t.counts[target].join(', ');
+            ul.appendChild(li);
+          });
+        el.appendChild(ul);
+      } else {
+        var label = document.createElement('p');
+        label.className = 'mp-live__label';
+        label.textContent = 'Tu voto, ' + mp.myName + ':';
+        el.appendChild(label);
+        var chips = document.createElement('div');
+        chips.className = 'choose-drinker';
+        R.state.players.forEach(function (name, idx) {
+          chips.appendChild(chip(name, mp.votes[mp.myName] === name, function () { castVote(mp.myName, idx); }));
+        });
+        el.appendChild(chips);
+        if (votedCount > 0) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'link-btn';
+          btn.textContent = 'Revelar ahora';
+          btn.addEventListener('click', function () { mp.revealed = true; renderLive(); scheduleSync(); });
+          el.appendChild(btn);
+        }
+      }
+    } else {
+      var list = Object.keys(mp.confess);
+      var p = document.createElement('div');
+      p.className = 'result-box' + (list.length ? ' result-box--drink' : '');
+      p.textContent = confessText(list);
+      el.appendChild(p);
+      var mine = !!mp.confess[mp.myName];
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-secondary';
+      b.textContent = mine ? '↩️ Me equivoqué' : '🍻 Yo sí lo hice';
+      b.addEventListener('click', function () { setConfess(mp.myName, !mine); });
+      el.appendChild(b);
+    }
+  }
+
+  /* --- Snapshot: lo que ven los invitados --- */
+  function resultOf(id) {
+    return isHidden(id) ? null : { text: txt(id), drink: $(id).classList.contains('result-box--drink') };
+  }
+
+  function buildSnap() {
+    var st = R.state;
+    var screen = activeScreen();
+    var s = { screen: screen, players: st.players.slice(), online: Object.keys(mp.conns), host: mp.myName };
+
+    if (screen === 'screen-todito') {
+      var t = st.todito;
+      var chooseOpen = !isHidden('todito-choose-drinker');
+      var nextOpen = !isHidden('btn-next-turn');
+      s.title = txt('todito-title');
+      s.turn = st.players[t.currentIndex];
+      s.status = txt('todito-status');
+      s.cards = t.hasDrawn ? [{ v: t.currentCard }] : null;
+      s.result = resultOf('todito-result');
+      s.rule = isHidden('rule-banner') ? null : txt('rule-banner');
+      s.phase = !t.hasDrawn ? 'draw'
+        : !isHidden('todito-rule-input') ? 'rule'
+        : nextOpen ? 'next'
+        : chooseOpen ? 'choose' : null;
+      s.canChoose = chooseOpen;
+      s.selected = t.selectedDrinker;
+
+    } else if (screen === 'screen-carta-mayor') {
+      var cm = st.cartaMayor;
+      s.title = 'Carta mayor';
+      s.turn = st.players[cm.currentIndex];
+      s.status = txt('cm-status');
+      s.cards = [
+        { v: txt('cm-card-current'), label: 'Actual' },
+        { v: txt('cm-card-next'), label: 'Siguiente', waiting: $('cm-card-next-wrapper').classList.contains('is-waiting') }
+      ];
+      s.result = resultOf('cm-result');
+      s.phase = cm.awaitingGuess ? 'guess' : 'next';
+
+    } else if (screen === 'screen-statement') {
+      var ss = st.statement;
+      s.title = txt('statement-title');
+      s.category = ss.category;
+      s.text = txt('statement-text');
+      s.progress = txt('statement-progress');
+      if (ss.category === 'masProbable') {
+        s.votes = mp.votes;
+        s.voters = voters();
+        s.revealed = mp.revealed;
+        if (mp.revealed) s.resultText = loserText(tally());
+      } else {
+        s.confess = Object.keys(mp.confess);
+      }
+    }
+    return s;
+  }
+
+  function scheduleSync() {
+    if (mp.role !== 'host') return;
+    clearTimeout(mp.syncTimer);
+    mp.syncTimer = setTimeout(sync, 60);
+  }
+
+  function sync() {
+    if (mp.role !== 'host') return;
+    var st = R.state;
+
+    // Si el anfitrión quitó a alguien de la lista, se le saca de la sala
+    Object.keys(mp.conns).forEach(function (name) {
+      if (st.players.indexOf(name) === -1) {
+        var c = mp.conns[name];
+        delete mp.conns[name];
+        delete mp.tokens[name];
+        try { c.send({ t: 'kick', reason: 'El anfitrión te quitó de la lista' }); } catch (e) {}
+        setTimeout(function () { try { c.close(); } catch (e) {} }, 300);
+        refreshHostCount();
+      }
+    });
+
+    // Nueva frase → se reinician votos y confesiones
+    if (activeScreen() === 'screen-statement') {
+      var ss = st.statement;
+      var key = ss.category + '|' + ss.currentIndex + '|' + ss.shownIndices.length;
+      if (key !== mp.stmtKey) {
+        mp.stmtKey = key;
+        mp.votes = {};
+        mp.confess = {};
+        mp.revealed = false;
+        renderLive();
+      }
+    } else {
+      mp.stmtKey = null;
+      show('mp-live', false);
+    }
+
+    var snap = buildSnap();
+    var json = JSON.stringify(snap);
+    if (json === mp.lastJson) return;
+    mp.lastJson = json;
+    Object.keys(mp.conns).forEach(function (n) {
+      var c = mp.conns[n];
+      if (c.open) { try { c.send({ t: 'snap', s: snap }); } catch (e) {} }
+    });
+  }
+
+  // Cualquier cambio visible en la app del anfitrión se envía a los invitados
+  new MutationObserver(function () { if (mp.role === 'host') scheduleSync(); })
+    .observe($('app'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'disabled'] });
+
+  // Marca en la lista de jugadores quién está conectado
+  R.onPlayersRendered = function (listEl) {
+    if (mp.role !== 'host') return;
+    var rows = listEl.querySelectorAll('.player-row');
+    R.state.players.forEach(function (name, i) {
+      var nameEl = rows[i] && rows[i].querySelector('.player-row__name');
+      if (!nameEl) return;
+      var tag = name === mp.myName ? ' (tú)' : mp.conns[name] ? ' 📱' : '';
+      if (tag) {
+        var span = document.createElement('span');
+        span.className = 'player-row__tag';
+        span.textContent = tag;
+        nameEl.appendChild(span);
+      }
+    });
+  };
+
+  /* ==========================================================================
+     INVITADO
+     ========================================================================== */
+  function openJoin(code) {
+    $('input-join-code').value = normCode(code || '');
+    $('input-join-name').value = recall('local', NAME_KEY) || '';
+    show('join-error', false);
+    R.showScreen('screen-join');
+    (code ? $('input-join-name') : $('input-join-code')).focus();
+  }
+
+  function joinError(msg) {
+    $('join-error').textContent = msg;
+    show('join-error', true);
+  }
+
+  function joinRoom(code, name) {
+    code = normCode(code);
+    name = cleanName(name);
+    if (code.length !== 5) { joinError('El código tiene 5 caracteres.'); return; }
+    if (!name) { joinError('Escribe tu nombre.'); return; }
+    store('local', NAME_KEY, name);
+    mp.role = 'guest';
+    mp.code = code;
+    mp.myName = name;
+    mp.everConnected = false;
+    store('session', GUEST_SESSION, { code: code, name: name });
+
+    R.showScreen('screen-guest');
+    setGuestConn('connecting');
+    renderGuest();
+    loadPeer().then(connectGuest).catch(function () {
+      setGuestConn('error', 'No se pudo cargar el modo multijugador. Revisa tu internet.');
+    });
+  }
+
+  function connectGuest() {
+    if (mp.role !== 'guest') return;
+    if (!mp.peer || mp.peer.destroyed) {
+      var peer = new window.Peer(PEER_OPTS);
+      mp.peer = peer;
+      peer.on('open', function () { if (mp.peer === peer) openHostConn(); });
+      peer.on('disconnected', function () {
+        if (mp.role === 'guest' && mp.peer === peer && !peer.destroyed) {
+          setTimeout(function () { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 1500);
+        }
+      });
+      peer.on('error', function (err) {
+        if (mp.peer !== peer || mp.role !== 'guest') return;
+        if (err.type === 'peer-unavailable') {
+          setGuestConn(mp.everConnected ? 'lost' : 'notfound');
+        } else if (err.type === 'browser-incompatible') {
+          setGuestConn('error', 'Tu navegador no soporta el modo multijugador.');
+          return;
+        } else {
+          setGuestConn('lost');
+        }
+        scheduleRetry();
+      });
+    } else if (mp.peer.open) {
+      openHostConn();
+    } else {
+      scheduleRetry();
+    }
+  }
+
+  function openHostConn() {
+    var conn = mp.peer.connect(PEER_PREFIX + mp.code, { reliable: true });
+    mp.hostConn = conn;
+    var opened = false;
+    var timeout = setTimeout(function () {
+      if (!opened && mp.hostConn === conn) {
+        try { conn.close(); } catch (e) {}
+        setGuestConn(mp.everConnected ? 'lost' : 'notfound');
+        scheduleRetry();
+      }
+    }, 12000);
+
+    conn.on('open', function () {
+      opened = true;
+      clearTimeout(timeout);
+      conn.send({ t: 'hello', name: mp.myName, token: myToken() });
+    });
+    conn.on('data', onHostMsg);
+    conn.on('close', function () {
+      if (mp.hostConn === conn && mp.role === 'guest') {
+        setGuestConn('lost');
+        scheduleRetry();
+      }
+    });
+    conn.on('error', function () {
+      if (mp.hostConn === conn && mp.role === 'guest') scheduleRetry();
+    });
+  }
+
+  function scheduleRetry() {
+    if (mp.retryTimer || mp.role !== 'guest') return;
+    mp.retryTimer = setTimeout(function () {
+      mp.retryTimer = null;
+      if (mp.role === 'guest' && !(mp.hostConn && mp.hostConn.open)) connectGuest();
+    }, 3000);
+  }
+
+  function onHostMsg(msg) {
+    if (!msg || typeof msg !== 'object' || mp.role !== 'guest') return;
+    if (msg.t === 'welcome') {
+      mp.myName = cleanName(msg.name) || mp.myName;
+      mp.everConnected = true;
+      store('session', GUEST_SESSION, { code: mp.code, name: mp.myName });
+      setGuestConn('online');
+      keepAwake(true);
+    } else if (msg.t === 'snap' && msg.s) {
+      mp.snap = msg.s;
+      renderGuest();
+    } else if (msg.t === 'kick') {
+      leaveRoom(msg.reason || 'Saliste de la sala');
+    }
+  }
+
+  function sendAction(action, value) {
+    if (mp.hostConn && mp.hostConn.open) mp.hostConn.send({ t: 'act', a: action, v: value });
+  }
+
+  function leaveRoom(reason) {
+    var peer = mp.peer;
+    try { peer && peer.destroy(); } catch (e) {}
+    resetMp();
+    store('session', GUEST_SESSION, null);
+    clearUrlParam();
+    R.showScreen('screen-players');
+    if (reason) alertBanner(reason);
+  }
+
+  function alertBanner(text) {
+    var hint = $('players-hint');
+    var prev = hint.textContent;
+    hint.textContent = '📡 ' + text;
+    setTimeout(function () { if (hint.textContent === '📡 ' + text) hint.textContent = prev; }, 5000);
+  }
+
+  function setGuestConn(kind, msg) {
+    $('g-dot').className = 'mp-dot mp-dot--' + (kind === 'online' ? 'on' : kind === 'connecting' ? 'wait' : 'off');
+    $('g-code').textContent = mp.code || '—';
+    mp.guestConn = kind;
+    mp.guestMsg = {
+      connecting: 'Conectando con la sala…',
+      lost: 'Se perdió la conexión con el anfitrión. Reintentando…',
+      notfound: 'No encontramos la sala ' + mp.code + '. Revisa el código y que el anfitrión tenga la app abierta. Reintentando…',
+      error: msg
+    }[kind] || null;
+    renderGuest();
+  }
+
+  // Dibuja la vista del invitado a partir del último snapshot
+  function renderGuest() {
+    if (mp.role !== 'guest') return;
+    var s = mp.snap;
+    var me = mp.myName;
+    $('g-me').textContent = 'Juegas como ' + me;
+
+    var statusEl = $('g-status');
+    var turnWrap = $('g-turn-wrap');
+    var cardsEl = $('g-cards');
+    var stmtEl = $('g-statement');
+    var resultEl = $('g-result');
+    var ruleEl = $('g-rule');
+    show(turnWrap, false); show(cardsEl, false); show(stmtEl, false);
+    show(resultEl, false); show(ruleEl, false);
+
+    var extra = { key: 'none', build: null };
+    var actions = { key: 'none', build: null };
+
+    if (mp.guestMsg || !s) {
+      $('g-title').textContent = 'Sala ' + (mp.code || '');
+      statusEl.textContent = mp.guestMsg || 'Conectando con la sala…';
+    } else if (s.screen === 'screen-todito' || s.screen === 'screen-carta-mayor') {
+      var myTurn = s.turn === me;
+      $('g-title').textContent = s.title || '';
+      show(turnWrap, true);
+      $('g-turn').textContent = myTurn ? '¡Tú! 🫵' : (s.turn || '—');
+      turnWrap.classList.toggle('g-my-turn', myTurn);
+      if (s.rule) { ruleEl.textContent = s.rule; show(ruleEl, true); }
+      renderCards(s.cards);
+      statusEl.textContent = myTurn ? s.status : (s.status || '');
+      renderResult(s.result);
+
+      if (s.screen === 'screen-todito') {
+        if (myTurn && s.canChoose) {
+          extra = {
+            key: 'choose|' + s.players.join(',') + '|' + s.selected,
+            build: function (el) {
+              var wrap = document.createElement('div');
+              wrap.className = 'choose-drinker';
+              s.players.forEach(function (name, idx) {
+                wrap.appendChild(chip(name, s.selected === idx, function () { sendAction('choose', idx); }));
+              });
+              el.appendChild(wrap);
+            }
+          };
+        } else if (myTurn && s.phase === 'rule') {
+          extra = {
+            key: 'rule',
+            build: function (el) {
+              var box = document.createElement('div');
+              box.className = 'rule-input';
+              var input = document.createElement('input');
+              input.type = 'text'; input.maxLength = 60; input.placeholder = 'Escribe la regla (opcional)';
+              var b = document.createElement('button');
+              b.type = 'button'; b.className = 'btn btn-secondary'; b.textContent = 'Guardar regla 📜';
+              b.addEventListener('click', function () { sendAction('rule', input.value); });
+              box.appendChild(input); box.appendChild(b);
+              el.appendChild(box);
+            }
+          };
+        }
+        if (myTurn && s.phase === 'draw') actions = btnAction('draw', '🎴 Sacar carta', 'btn-primary');
+        else if (myTurn && s.phase === 'next') actions = btnAction('next', 'Siguiente ➡️', 'btn-secondary');
+      } else {
+        if (myTurn && s.phase === 'guess') {
+          actions = {
+            key: 'guess',
+            build: function (el) {
+              el.appendChild(actionButton('⬇️ Menor', 'btn-secondary', function () { sendAction('lower'); }));
+              el.appendChild(actionButton('⬆️ Mayor', 'btn-primary', function () { sendAction('higher'); }));
+            }
+          };
+        } else if (myTurn && s.phase === 'next') actions = btnAction('next', 'Siguiente ➡️', 'btn-primary');
+      }
+      if (!myTurn) statusEl.textContent = s.status || '';
+
+    } else if (s.screen === 'screen-statement') {
+      $('g-title').textContent = s.title || '';
+      show(stmtEl, true);
+      $('g-statement-text').textContent = s.text || '—';
+      statusEl.textContent = '';
+
+      if (s.category === 'masProbable') {
+        var myVote = s.votes ? s.votes[me] : undefined;
+        var voted = (s.voters || []).filter(function (n) { return s.votes && s.votes[n] !== undefined; }).length;
+        if (s.revealed) {
+          renderResult({ text: s.resultText, drink: true });
+          statusEl.textContent = 'Esperando la siguiente frase…';
+        } else {
+          statusEl.textContent = myVote ? 'Votaste por ' + myVote + ' · ' + voted + ' de ' + (s.voters || []).length + ' votaron'
+                                        : '¿Quién es más probable? Vota 👇';
+          extra = {
+            key: 'vote|' + s.text + '|' + s.players.join(',') + '|' + myVote,
+            build: function (el) {
+              var wrap = document.createElement('div');
+              wrap.className = 'choose-drinker';
+              s.players.forEach(function (name, idx) {
+                wrap.appendChild(chip(name, myVote === name, function () { sendAction('vote', idx); }));
+              });
+              el.appendChild(wrap);
+            }
+          };
+        }
+      } else {
+        var list = s.confess || [];
+        var mine = list.indexOf(me) !== -1;
+        renderResult({ text: confessText(list), drink: list.length > 0 });
+        actions = {
+          key: 'confess|' + mine,
+          build: function (el) {
+            el.appendChild(actionButton(mine ? '↩️ Me equivoqué' : '🍻 Yo sí lo hice', mine ? 'btn-secondary' : 'btn-primary',
+              function () { sendAction('confess', !mine); }));
+          }
+        };
+      }
+
+    } else {
+      // Registro de jugadores o menú: sala de espera
+      $('g-title').textContent = 'Sala ' + mp.code;
+      statusEl.textContent = s.screen === 'screen-menu'
+        ? (s.host || 'El anfitrión') + ' está eligiendo el juego 🎮'
+        : 'Esperando a que ' + (s.host || 'el anfitrión') + ' empiece… 🍻';
+      extra = {
+        key: 'lobby|' + s.players.join(',') + '|' + (s.online || []).join(','),
+        build: function (el) {
+          var ul = document.createElement('ul');
+          ul.className = 'mp-lobby';
+          s.players.forEach(function (name, i) {
+            var li = document.createElement('li');
+            var online = name === s.host || (s.online || []).indexOf(name) !== -1;
+            li.textContent = (i + 1) + '. ' + name + (name === me ? ' (tú)' : '') + (online ? ' 📱' : '');
+            ul.appendChild(li);
+          });
+          el.appendChild(ul);
+        }
+      };
+    }
+
+    if (extra.key !== mp.extraKey) {
+      mp.extraKey = extra.key;
+      $('g-extra').innerHTML = '';
+      if (extra.build) extra.build($('g-extra'));
+    }
+    if (actions.key !== mp.actionsKey) {
+      mp.actionsKey = actions.key;
+      $('g-actions').innerHTML = '';
+      if (actions.build) actions.build($('g-actions'));
+    }
+    show('g-actions', !!actions.build);
+  }
+
+  function renderCards(cards) {
+    var el = $('g-cards');
+    el.innerHTML = '';
+    if (!cards || !cards.length) return;
+    cards.forEach(function (c) {
+      var card = document.createElement('div');
+      card.className = 'playing-card' + (c.waiting ? ' is-waiting' : '');
+      var v = document.createElement('span');
+      v.textContent = c.v;
+      card.appendChild(v);
+      if (c.label) {
+        var l = document.createElement('span');
+        l.className = 'card-label';
+        l.textContent = c.label;
+        card.appendChild(l);
+      }
+      el.appendChild(card);
+    });
+    el.classList.toggle('cards-row--single', cards.length === 1);
+    show(el, true);
+  }
+
+  function renderResult(r) {
+    var el = $('g-result');
+    if (!r || !r.text) return;
+    el.textContent = r.text;
+    el.classList.toggle('result-box--drink', !!r.drink);
+    show(el, true);
+  }
+
+  function actionButton(label, cls, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn-large ' + cls;
+    b.textContent = label;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  function btnAction(action, label, cls) {
+    return {
+      key: action,
+      build: function (el) { el.appendChild(actionButton(label, cls, function () { sendAction(action); })); }
+    };
+  }
+
+  /* ==========================================================================
+     EVENTOS E INICIO
+     ========================================================================== */
+  $('btn-mp-create').addEventListener('click', openHostForm);
+  $('btn-mp-host-cancel').addEventListener('click', function () {
+    show('mp-host-form', false);
+    show('mp-box', true);
+  });
+  $('mp-host-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    createRoom($('input-mp-host-name').value);
+  });
+  $('btn-mp-close').addEventListener('click', closeRoom);
+  $('btn-mp-share').addEventListener('click', function () {
+    if (!mp.code) return;
+    var url = roomUrl(mp.code);
+    if (navigator.share) {
+      navigator.share({ title: 'TinkiPlay', text: 'Únete a mi sala de TinkiPlay 🍻', url: url }).catch(function () {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function () { $('btn-mp-share').textContent = '¡Link copiado!'; });
+    }
+  });
+
+  $('btn-mp-join-open').addEventListener('click', function () { openJoin(''); });
+  $('input-join-code').addEventListener('input', function (e) { e.target.value = normCode(e.target.value); });
+  $('form-join').addEventListener('submit', function (e) {
+    e.preventDefault();
+    joinRoom($('input-join-code').value, $('input-join-name').value);
+  });
+  $('btn-g-leave').addEventListener('click', function () {
+    try { mp.hostConn && mp.hostConn.close(); } catch (e) {}
+    leaveRoom(null);
+  });
+  document.querySelector('#screen-join .btn-back').addEventListener('click', clearUrlParam);
+
+  function boot() {
+    var params = new URLSearchParams(location.search);
+    var urlCode = normCode(params.get('sala'));
+    var guest = recall('session', GUEST_SESSION);
+    var host = recall('session', HOST_SESSION);
+
+    if (urlCode) {
+      if (guest && guest.code === urlCode) joinRoom(guest.code, guest.name); // recargó la página
+      else openJoin(urlCode);
+    } else if (guest) {
+      joinRoom(guest.code, guest.name);
+    } else if (host) {
+      createRoom(host.name, host.code);
+    }
+  }
+
+  // script.js inicia en DOMContentLoaded; arrancamos justo después
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
