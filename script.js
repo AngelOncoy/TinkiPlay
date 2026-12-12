@@ -247,6 +247,8 @@
     } else if (game === 'carta-mayor'){
       initCartaMayor();
       showScreen('screen-carta-mayor');
+    } else if (game === 'ocho-locos' && window.OchoLocos){
+      window.OchoLocos.open();
     }
   });
 

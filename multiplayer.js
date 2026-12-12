@@ -270,8 +270,10 @@
       else R.renderPlayers();
 
       conn.send({ t: 'welcome', name: name, code: mp.code });
-      conn.send({ t: 'snap', s: buildSnap() });
+      if (mp.lastJson && typeof mp.lastJson === 'object') delete mp.lastJson[name];
+      conn.send({ t: 'snap', s: snapFor(buildSnap(), name) });
       refreshHostCount();
+      refreshOcho();
       return;
     }
 
@@ -287,6 +289,7 @@
       refreshHostCount();
       checkReveal();
       renderLive();
+      refreshOcho();
       scheduleSync();
     }
   }
@@ -319,6 +322,9 @@
       if (action === 'lower' && !isHidden('cm-guess-buttons')) $('btn-cm-lower').click();
       else if (action === 'higher' && !isHidden('cm-guess-buttons')) $('btn-cm-higher').click();
       else if (action === 'next') clickIfVisible('btn-cm-next');
+
+    } else if (screen === 'screen-ocho') {
+      if (window.OchoLocos) window.OchoLocos.handle(name, action, value);
 
     } else if (screen === 'screen-statement') {
       if (action === 'vote') castVote(name, value);
@@ -501,6 +507,10 @@
       s.result = resultOf('cm-result');
       s.phase = cm.awaitingGuess ? 'guess' : 'next';
 
+    } else if (screen === 'screen-ocho') {
+      s.title = 'Ocho Locos';
+      s.ocho = window.OchoLocos ? window.OchoLocos.publicState() : null;
+
     } else if (screen === 'screen-statement') {
       var ss = st.statement;
       s.title = txt('statement-title');
@@ -558,18 +568,43 @@
     }
 
     var snap = buildSnap();
-    var json = JSON.stringify(snap);
-    if (json === mp.lastJson) return;
-    mp.lastJson = json;
+    mp.lastJson = mp.lastJson && typeof mp.lastJson === 'object' ? mp.lastJson : {};
     Object.keys(mp.conns).forEach(function (n) {
       var c = mp.conns[n];
-      if (c.open) { try { c.send({ t: 'snap', s: snap }); } catch (e) {} }
+      if (!c.open) return;
+      var mine = snapFor(snap, n);
+      var json = JSON.stringify(mine);
+      if (json === mp.lastJson[n]) return;
+      mp.lastJson[n] = json;
+      try { c.send({ t: 'snap', s: mine }); } catch (e) {}
     });
+  }
+
+  // Cada invitado recibe la mesa pública y solo SU mano (Ocho Locos)
+  function snapFor(snap, name) {
+    if (!snap.ocho || !window.OchoLocos) return snap;
+    var copy = {};
+    for (var k in snap) copy[k] = snap[k];
+    copy.myHand = window.OchoLocos.handOf(name);
+    return copy;
   }
 
   // Cualquier cambio visible en la app del anfitrión se envía a los invitados
   new MutationObserver(function () { if (mp.role === 'host') scheduleSync(); })
     .observe($('app'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'disabled'] });
+
+  // API para juegos que necesitan sala (ocho-locos.js)
+  R.mp = {
+    isHost: function () { return mp.role === 'host'; },
+    myName: function () { return mp.myName; },
+    connected: function () { return Object.keys(mp.conns); },
+    sync: function () { scheduleSync(); }
+  };
+  function refreshOcho() {
+    if (mp.role === 'host' && window.OchoLocos && window.OchoLocos.isActive() && activeScreen() === 'screen-ocho') {
+      window.OchoLocos.refresh();
+    }
+  }
 
   // Marca en la lista de jugadores quién está conectado
   R.onPlayersRendered = function (listEl) {
@@ -755,7 +790,7 @@
     var resultEl = $('g-result');
     var ruleEl = $('g-rule');
     show(turnWrap, false); show(cardsEl, false); show(stmtEl, false);
-    show(resultEl, false); show(ruleEl, false);
+    show(resultEl, false); show(ruleEl, false); show('g-ocho', false);
 
     var extra = { key: 'none', build: null };
     var actions = { key: 'none', build: null };
@@ -817,6 +852,12 @@
         } else if (myTurn && s.phase === 'next') actions = btnAction('next', 'Siguiente ➡️', 'btn-primary');
       }
       if (!myTurn) statusEl.textContent = s.status || '';
+
+    } else if (s.screen === 'screen-ocho') {
+      $('g-title').textContent = 'Ocho Locos';
+      statusEl.textContent = '';
+      show('g-ocho', true);
+      if (window.OchoLocos) window.OchoLocos.render($('g-ocho'), s.ocho, me, s.myHand, sendAction, {});
 
     } else if (s.screen === 'screen-statement') {
       $('g-title').textContent = s.title || '';
