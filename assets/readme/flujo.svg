@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 240" width="1280" height="240" role="img" aria-labelledby="t d">
+  <title id="t">Cómo se juega con salas</title>
+  <desc id="d">Cuatro pasos en orden: 1, crear sala, el anfitrión pone su nombre; 2, escanear el QR o escribir el código; 3, jugar tu turno, sacas carta o adivinas; 4, votar en vivo y ver quién toma.</desc>
+  <style>
+    /* Paleta TinkiPlay: #140a24 fondo · #271a42 fondo 2 · #f4b93f gold · #ffd27a gold-soft · #f7f3ff texto · #241a3d tinta */
+    .flow{animation:flow 1.6s linear infinite}
+    .done{animation:done 10s linear infinite}
+    .pulse{transform-box:fill-box;transform-origin:center}
+    @keyframes flow{to{stroke-dashoffset:-24}}
+    @keyframes done{0%{stroke-dashoffset:1}70%,93%{stroke-dashoffset:0;opacity:1}98%,100%{stroke-dashoffset:0;opacity:0}}
+    .s0 .fill{animation:f0 10s linear infinite}.s0 .pulse{animation:p0 10s ease-out infinite}
+    @keyframes f0{0%{opacity:0}1%,93%{opacity:1}98%,100%{opacity:0}}
+    @keyframes p0{0%{transform:scale(.6);opacity:0}1%{opacity:.9}9%,100%{transform:scale(2.3);opacity:0}}
+    .s1 .fill{animation:f1 10s linear infinite}.s1 .pulse{animation:p1 10s ease-out infinite}
+    @keyframes f1{0%,21%{opacity:0}22%,93%{opacity:1}98%,100%{opacity:0}}
+    @keyframes p1{0%,21%{transform:scale(.6);opacity:0}22%{opacity:.9}31%,100%{transform:scale(2.3);opacity:0}}
+    .s2 .fill{animation:f2 10s linear infinite}.s2 .pulse{animation:p2 10s ease-out infinite}
+    @keyframes f2{0%,43%{opacity:0}44%,93%{opacity:1}98%,100%{opacity:0}}
+    @keyframes p2{0%,43%{transform:scale(.6);opacity:0}44%{opacity:.9}53%,100%{transform:scale(2.3);opacity:0}}
+    .s3 .fill{animation:f3 10s linear infinite}.s3 .pulse{animation:p3 10s ease-out infinite}
+    @keyframes f3{0%,65%{opacity:0}66%,93%{opacity:1}98%,100%{opacity:0}}
+    @keyframes p3{0%,65%{transform:scale(.6);opacity:0}66%{opacity:.9}75%,100%{transform:scale(2.3);opacity:0}}
+    @media (prefers-reduced-motion: reduce){*{animation:none!important}.fill{opacity:1}.done{stroke-dashoffset:0}}
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#140a24"/><stop offset="1" stop-color="#271a42"/></linearGradient>
+    <clipPath id="card"><rect width="1280" height="240" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="1280" height="240" fill="url(#bg)"/>
+    <line x1="160" y1="86" x2="1120" y2="86" stroke="#f4b93f" stroke-opacity=".35" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 11" class="flow"/>
+    <line x1="160" y1="86" x2="1120" y2="86" pathLength="1" stroke="#f4b93f" stroke-width="3" stroke-dasharray="1 1" class="done"/>
+    <g class="s0">
+      <circle class="pulse" cx="160" cy="86" r="20" fill="none" stroke="#ffd27a" stroke-width="2"/>
+      <circle cx="160" cy="86" r="20" fill="#140a24" stroke="#ffd27a" stroke-opacity=".35" stroke-width="2"/>
+      <circle class="fill" cx="160" cy="86" r="20" fill="#f4b93f"/>
+      <text x="160" y="92" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="17" font-weight="700" fill="#241a3d">1</text>
+      <text x="160" y="150" text-anchor="middle" font-family="ui-rounded,'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif" font-size="24" font-weight="800" fill="#ffd27a">Crear sala</text>
+      <text x="160" y="182" text-anchor="middle" font-family="system-ui,'Segoe UI',sans-serif" font-size="18" fill="#f7f3ff" fill-opacity=".8">el anfitrión pone su nombre</text>
+    </g>
+    <g class="s1">
+      <circle class="pulse" cx="480" cy="86" r="20" fill="none" stroke="#ffd27a" stroke-width="2"/>
+      <circle cx="480" cy="86" r="20" fill="#140a24" stroke="#ffd27a" stroke-opacity=".35" stroke-width="2"/>
+      <circle class="fill" cx="480" cy="86" r="20" fill="#f4b93f"/>
+      <text x="480" y="92" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="17" font-weight="700" fill="#241a3d">2</text>
+      <text x="480" y="150" text-anchor="middle" font-family="ui-rounded,'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif" font-size="24" font-weight="800" fill="#ffd27a">Escanear el QR</text>
+      <text x="480" y="182" text-anchor="middle" font-family="system-ui,'Segoe UI',sans-serif" font-size="18" fill="#f7f3ff" fill-opacity=".8">o escribir el código</text>
+    </g>
+    <g class="s2">
+      <circle class="pulse" cx="800" cy="86" r="20" fill="none" stroke="#ffd27a" stroke-width="2"/>
+      <circle cx="800" cy="86" r="20" fill="#140a24" stroke="#ffd27a" stroke-opacity=".35" stroke-width="2"/>
+      <circle class="fill" cx="800" cy="86" r="20" fill="#f4b93f"/>
+      <text x="800" y="92" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="17" font-weight="700" fill="#241a3d">3</text>
+      <text x="800" y="150" text-anchor="middle" font-family="ui-rounded,'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif" font-size="24" font-weight="800" fill="#ffd27a">Jugar tu turno</text>
+      <text x="800" y="182" text-anchor="middle" font-family="system-ui,'Segoe UI',sans-serif" font-size="18" fill="#f7f3ff" fill-opacity=".8">sacas carta o adivinas</text>
+    </g>
+    <g class="s3">
+      <circle class="pulse" cx="1120" cy="86" r="20" fill="none" stroke="#ffd27a" stroke-width="2"/>
+      <circle cx="1120" cy="86" r="20" fill="#140a24" stroke="#ffd27a" stroke-opacity=".35" stroke-width="2"/>
+      <circle class="fill" cx="1120" cy="86" r="20" fill="#f4b93f"/>
+      <text x="1120" y="92" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="17" font-weight="700" fill="#241a3d">4</text>
+      <text x="1120" y="150" text-anchor="middle" font-family="ui-rounded,'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif" font-size="24" font-weight="800" fill="#ffd27a">Votar en vivo</text>
+      <text x="1120" y="182" text-anchor="middle" font-family="system-ui,'Segoe UI',sans-serif" font-size="18" fill="#f7f3ff" fill-opacity=".8">y ver quién toma</text>
+    </g>
+  </g>
+</svg>

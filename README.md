@@ -1,0 +1,210 @@
+<div align="center">
+
+<img src="assets/readme/hero.svg" alt="TinkiPlay: la mesa de cartas para la previa con tus amigos. Juegos Todito, Yo nunca nunca, Quién es más probable y Carta mayor, en un celular o cada uno desde el suyo con QR." width="100%" />
+
+# TinkiPlay · Juegos de previa
+
+Web app instalable para jugar a tomar en grupo: un solo celular en la mesa o **cada uno desde su teléfono**, escaneando un QR.
+
+[![App](https://img.shields.io/badge/app-tinki--play.vercel.app-f4b93f?style=for-the-badge&logo=vercel&logoColor=140a24)](https://tinki-play.vercel.app)
+
+![HTML](https://img.shields.io/badge/HTML-5-140a24?logo=html5&logoColor=f4b93f)
+![CSS](https://img.shields.io/badge/CSS-3-140a24?logo=css&logoColor=f4b93f)
+![JavaScript](https://img.shields.io/badge/JavaScript-sin%20framework-140a24?logo=javascript&logoColor=f4b93f)
+![PeerJS](https://img.shields.io/badge/PeerJS-1.5.5-140a24?logo=webrtc&logoColor=f4b93f)
+![PWA](https://img.shields.io/badge/PWA-offline-140a24?logo=pwa&logoColor=f4b93f)
+![Vercel](https://img.shields.io/badge/Vercel-estático-140a24?logo=vercel&logoColor=f4b93f)
+
+<a href="#qué-incluye"><b>Juegos</b></a>&nbsp;&nbsp;&nbsp;
+<a href="#cómo-se-juega-con-salas"><b>Salas con QR</b></a>&nbsp;&nbsp;&nbsp;
+<a href="#cómo-correrlo-en-local"><b>Correrlo en local</b></a>&nbsp;&nbsp;&nbsp;
+<a href="https://tinki-play.vercel.app"><b>Abrir la app</b></a>
+
+</div>
+
+---
+
+## Contenido
+
+- [Sobre TinkiPlay](#sobre-tinkiplay)
+- [Qué incluye](#qué-incluye)
+- [Stack](#stack)
+- [Estructura del repositorio](#estructura-del-repositorio)
+- [Cómo correrlo en local](#cómo-correrlo-en-local)
+- [Dónde cambiar el contenido](#dónde-cambiar-el-contenido)
+- [Flujo de trabajo](#flujo-de-trabajo)
+- [Despliegue](#despliegue)
+- [Estado del proyecto](#estado-del-proyecto)
+
+## Sobre TinkiPlay
+
+TinkiPlay reúne los juegos clásicos de previa en una sola app: se registran los jugadores en el orden en que están sentados y la app reparte turnos, cartas y castigos en sentido horario. Funciona sin internet en el modo de un celular y, con internet, abre salas para que cada amigo juegue desde su teléfono.
+
+> Hecho para divertirse en grupo. Tomen con responsabilidad: cualquier "toma" se puede cambiar por un reto o un sorbo de agua.
+
+### Identidad de marca
+
+Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de casino.
+
+| | Color | Uso |
+|---|---|---|
+| ![#140a24](https://img.shields.io/badge/-%20%20%20%20%20-140a24?style=flat-square) | `#140a24` felt-deep | Fondo principal |
+| ![#1c1030](https://img.shields.io/badge/-%20%20%20%20%20-1c1030?style=flat-square) | `#1c1030` felt | Fondo y `theme-color` de la PWA |
+| ![#271a42](https://img.shields.io/badge/-%20%20%20%20%20-271a42?style=flat-square) | `#271a42` panel | Tarjetas y paneles |
+| ![#f4b93f](https://img.shields.io/badge/-%20%20%20%20%20-f4b93f?style=flat-square)![#ffd27a](https://img.shields.io/badge/-%20%20-ffd27a?style=flat-square) | `#f4b93f` gold · `#ffd27a` gold-soft | Acento principal, botones y "Play" del logo |
+| ![#ff4d6d](https://img.shields.io/badge/-%20%20%20%20%20-ff4d6d?style=flat-square) | `#ff4d6d` ember | "Toma", alertas y el play del isotipo |
+| ![#38d996](https://img.shields.io/badge/-%20%20%20%20%20-38d996?style=flat-square) | `#38d996` mint | Éxito y "Yo nunca nunca" |
+| ![#f6f0e4](https://img.shields.io/badge/-%20%20%20%20%20-f6f0e4?style=flat-square) | `#f6f0e4` paper | Cartas |
+
+> Los colores salen de los tokens de `styles.css` (`:root`); el isotipo y los íconos, de `icons/`. La interfaz usa fuentes del sistema para funcionar 100 % offline.
+
+## Qué incluye
+
+| Juego | Cómo se juega |
+|---|---|
+| **Todito** | Cartas J · Q · K · A: toma el de tu izquierda, el de tu derecha, tú, o eliges a quién. |
+| **Todito Party** | 8 cartas: suma 2 (mujeres), 3 (hombres), 4 (todos) y 5 (pones una regla hasta tu próximo turno). |
+| **Yo nunca nunca** | 55 frases sin repetir hasta agotarlas; confiesa o toma. |
+| **Quién es más probable** | 51 frases; el grupo apunta y toma el elegido. |
+| **Carta mayor** | ¿La siguiente carta es mayor o menor? Si fallas o hay empate, tomas. |
+
+- **Jugadores en orden de asiento**: se guardan en el navegador, se reordenan y el turno pasa a la izquierda.
+- **Multijugador con QR**: el celular del anfitrión es la sala; los amigos escanean el QR o escriben un código de 5 letras. Cada uno juega su turno, **vota en vivo** en "Quién es más probable" y marca "Yo sí lo hice" en "Yo nunca nunca". Se reconecta solo si alguien recarga.
+- **PWA instalable**: ícono en la pantalla de inicio, pantalla completa, modo sin conexión y aviso de nueva versión.
+
+### Cómo se juega con salas
+
+<p align="center">
+  <img src="assets/readme/flujo.svg" alt="Cuatro pasos: 1, crear sala, el anfitrión pone su nombre; 2, escanear el QR o escribir el código; 3, jugar tu turno, sacas carta o adivinas; 4, votar en vivo y ver quién toma." width="100%" />
+</p>
+
+<details>
+<summary>Pasos en texto</summary>
+
+1. **Crear sala**: en la pantalla de jugadores, el anfitrión toca "Crear sala" y pone su nombre.
+2. **Escanear el QR**: cada amigo lo escanea con la cámara o toca "Unirme" y escribe el código de 5 letras.
+3. **Jugar tu turno**: en Todito sacas carta, eliges quién toma o pones la regla; en Carta mayor adivinas mayor o menor.
+4. **Votar en vivo**: en "Quién es más probable" todos votan y se revela quién toma; en "Yo nunca nunca" marcas "Yo sí lo hice".
+
+</details>
+
+## Stack
+
+| Capa | Tecnología |
+|---|---|
+| Interfaz | HTML, CSS y JavaScript sin framework ni build |
+| Multijugador | [PeerJS](https://peerjs.com) 1.5.5 (WebRTC) y [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, servidos desde `vendor/` |
+| Offline | Service worker (`sw.js`) y `manifest.webmanifest` |
+| Hosting | Vercel, sitio estático |
+
+<p align="center">
+  <img src="assets/readme/arquitectura.svg" alt="Arquitectura del multijugador: dos celulares invitados envían por WebRTC su carta, voto o confesión al celular anfitrión, que guarda el estado del juego con script.js y multiplayer.js y devuelve una foto en vivo a cada invitado y el resultado de votos y confesiones. El servidor público de PeerJS solo sirve para que los celulares se encuentren." width="100%" />
+</p>
+
+<details>
+<summary>Arquitectura en texto</summary>
+
+| Pieza | Qué hace |
+|---|---|
+| Celular anfitrión | Corre el juego (`script.js`), guarda el estado, valida cada acción y envía una "foto" del juego a los invitados (`multiplayer.js`). |
+| Celular invitado | Se une con QR o código, muestra la foto en vivo y envía sus acciones: carta, elección, regla, voto o confesión. |
+| WebRTC (PeerJS) | Canal directo entre celulares; si están en el mismo WiFi, el tráfico va por la red local. |
+| Servidor público de PeerJS | Solo presenta a los celulares al inicio; no ve las jugadas. |
+
+</details>
+
+El anfitrión es la única fuente de verdad: envía una "foto" del juego a los invitados y valida sus acciones. El servidor de PeerJS solo presenta a los celulares; las jugadas viajan entre ellos.
+
+## Estructura del repositorio
+
+```text
+.
+├── index.html             # Todas las pantallas (jugadores, menú, juegos, sala, invitado)
+├── styles.css             # Tokens de marca y estilos
+├── script.js              # Lógica de los juegos en un solo celular
+├── multiplayer.js         # Salas, QR, sincronización y votos en vivo
+├── yo-nunca-nunca.js      # Frases de "Yo nunca nunca"
+├── mas-probable.js        # Frases de "Quién es más probable"
+├── pwa.js                 # Registro del service worker, instalar y actualizar
+├── sw.js                  # Caché offline (CACHE_VERSION)
+├── manifest.webmanifest   # Nombre, colores e íconos de la PWA
+├── vercel.json            # Cabeceras de sw.js y del manifest
+├── icons/                 # Íconos de la app, favicon e isotipo
+├── vendor/                # PeerJS y qrcode-generator (MIT)
+└── assets/readme/         # Banner y diagramas animados de este README (SVG)
+```
+
+## Cómo correrlo en local
+
+**Requisitos:** un navegador moderno y cualquier servidor estático, por ejemplo [Python 3](https://www.python.org/downloads/) o [Node.js](https://nodejs.org).
+
+### 1. Clonar
+
+```bash
+git clone https://github.com/AngelOncoy/TinkiPlay.git
+cd TinkiPlay
+```
+
+### 2. Servir la carpeta
+
+```bash
+python -m http.server 8000      # o: npx serve .
+```
+
+Abre `http://localhost:8000`. No hay dependencias que instalar ni paso de build.
+
+> Ábrelo desde `localhost`, no con doble clic en `index.html`: el service worker y el multijugador no funcionan con `file://`.
+
+> Para probar el multijugador con tu celular en la misma red, entra a la IP de tu PC (`http://192.168.x.x:8000`). La cámara y la instalación como app pueden pedir HTTPS; para eso usa la versión de Vercel.
+
+<details>
+<summary><strong>Problemas comunes</strong></summary>
+
+| Síntoma | Causa y solución |
+|---|---|
+| No veo mis cambios | El service worker sirve la versión en caché. Recarga dos veces o, en DevTools → Application, marca "Update on reload". |
+| "No encontramos la sala" | El anfitrión cerró la app, se le bloqueó el celular o el código está mal. Que vuelva a abrir la sala. |
+| Los celulares no se conectan en un WiFi | Algunas redes (universidad, hotel) bloquean la conexión entre dispositivos. Prueben con datos móviles. |
+| El botón "Instalar" no aparece | En iPhone se instala desde Compartir → "Agregar a inicio". En Android aparece cuando el navegador lo permite. |
+| No se crea la sala | El emparejamiento necesita internet un momento; revisa la conexión del anfitrión. |
+
+</details>
+
+## Dónde cambiar el contenido
+
+| Qué | Dónde |
+|---|---|
+| Frases de "Yo nunca nunca" | `yo-nunca-nunca.js` (`YO_NUNCA_STATEMENTS`) |
+| Frases de "Quién es más probable" | `mas-probable.js` (`MAS_PROBABLE_STATEMENTS`) |
+| Cartas y su significado en Todito | `script.js` (`TODITO_CARDS`, `TODITO_PARTY_CARDS`, `CARD_MEANINGS`) |
+| Mazo de Carta mayor | `script.js` (`CARTA_MAYOR_VALUES`) |
+| Colores | `styles.css` (`:root`) y `manifest.webmanifest` |
+| Íconos de la app | `icons/` |
+
+> Al agregar o quitar frases, el juego vuelve a mostrarlas todas: las ya vistas se guardan en el navegador de cada celular.
+
+## Flujo de trabajo
+
+- **Ramas** desde `master` con prefijo: `feat/`, `fix/`, `docs/`, `refactor/`, `chore/`.
+- **Commits** convencionales en inglés (`feat(pwa): …`, `docs: …`).
+- **PR** a `master`, asignado a [@AngelOncoy](https://github.com/AngelOncoy) y con `Closes #N` del issue que resuelve.
+
+## Despliegue
+
+Vercel publica `master` como sitio estático en [tinki-play.vercel.app](https://tinki-play.vercel.app); `vercel.json` evita que `sw.js` quede en caché.
+
+> En cada cambio publicado, sube `CACHE_VERSION` en `sw.js` para que los celulares reciban la nueva versión y vean el aviso "Actualizar".
+
+## Estado del proyecto
+
+En uso. Listos: PWA ([#2](https://github.com/AngelOncoy/TinkiPlay/issues/2)) y multijugador con QR ([#1](https://github.com/AngelOncoy/TinkiPlay/issues/1)). En curso: juego Ocho Locos ([#5](https://github.com/AngelOncoy/TinkiPlay/issues/5)) y este README ([#6](https://github.com/AngelOncoy/TinkiPlay/issues/6)). Pendiente: unificar el nombre en la interfaz, que todavía dice "Ronda".
+
+---
+
+<div align="center">
+
+Desarrollado por **Angel Oncoy**
+
+Proyecto personal. Todos los derechos reservados.
+
+</div>
