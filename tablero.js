@@ -27,13 +27,13 @@
     { id: 'rata-con-terno', name: 'Rata con terno', color: '#ff7ac6' },
     { id: 'cuy-con-chullo', name: 'Cuy con chullo', color: '#f6f0e4' }
   ];
-  var MAX_PLAYERS = 8;
+  var MAX_PLAYERS = 8;     // fichas en el tablero
+  var MAX_PEOPLE = 16;     // con parejas
   var START_SOLES = 10;
   var VASO_PRICE = 20;
   var SHORTCUT_PRICE = 5;
   var STEP_MS = 280;
   var ROLL_MS = 750;
-  var ROUND_BONUS = 5; // hasta que lleguen los minijuegos de fin de ronda
 
   var TYPE_NAMES = {
     salida: 'la salida', azul: 'una casilla azul', roja: 'una casilla roja', evento: 'un evento',
@@ -112,14 +112,36 @@
   }
   function redMultiplier() { return (game.effects.horaLoca ? 2 : 1) * (game.final ? 2 : 1); }
 
+  // De 9 a 16 personas se juega en parejas (según el orden de asiento).
+  // Si sobra una persona, el último equipo queda de tres.
+  function makeTeams(names) {
+    if (names.length <= MAX_PLAYERS) return names.map(function (n) { return [n]; });
+    var teams = [];
+    for (var i = 0; i < names.length; i += 2) teams.push(names.slice(i, i + 2));
+    if (teams[teams.length - 1].length === 1) teams[teams.length - 2] = teams[teams.length - 2].concat(teams.pop());
+    return teams;
+  }
+
   function newLobby(names) {
     clearTimers();
+    var teams = makeTeams(names);
     game = {
       phase: 'lobby',
       rounds: 12,
-      players: names.map(function (n, i) { return { name: n, token: i % TOKENS.length }; }),
+      pairs: teams.some(function (t) { return t.length > 1; }),
+      people: names.slice(),
+      players: teams.map(function (members, i) { return { name: joinNames(members), members: members, token: i % TOKENS.length }; }),
       log: 'Elige tu ficha y el anfitrión empieza la partida.'
     };
+  }
+  // Ficha (o pareja) a la que pertenece una persona
+  function teamOf(person) {
+    if (!game || !game.players) return person;
+    for (var i = 0; i < game.players.length; i++) {
+      var p = game.players[i];
+      if (p.name === person || (p.members && p.members.indexOf(person) !== -1)) return p.name;
+    }
+    return null;
   }
 
   function start() {
@@ -388,7 +410,9 @@
   /* --------------------------------------------------------- votación grupal */
   function voters(claimant) {
     if (isOffline()) return [];
-    return onlineNames().filter(function (n) { return n !== claimant; });
+    var t = byName(claimant);
+    var mem = t && t.members ? t.members : [claimant];
+    return onlineNames().filter(function (n) { return mem.indexOf(n) === -1; });
   }
   function claimMission(yes) {
     var p = current();
@@ -406,7 +430,7 @@
     changed();
   }
   function castVote(name, yes) {
-    if (!game.vote || name === game.vote.name) return false;
+    if (!game.vote || teamOf(name) === game.vote.name) return false;
     if (voters(game.vote.name).indexOf(name) === -1) return false;
     game.vote.votes[name] = !!yes;
     var need = voters(game.vote.name);
@@ -501,10 +525,17 @@
   function startDuel(rival) {
     var p = current(), q = byName(rival);
     if (!q || q === p) return false;
-    game.duel = { a: p.name, b: q.name, rolls: {}, beatFirst: first() === q };
-    game.phase = 'duel';
-    game.log = '¡Duelo entre ' + p.name + ' y ' + q.name + '! Cada uno tira su dado.';
-    return changed();
+    var beatFirst = first() === q;
+    var kind = pick(DUEL_GAMES);
+    if (kind === 'dados') {
+      game.duel = { a: p.name, b: q.name, rolls: {}, beatFirst: beatFirst };
+      game.phase = 'duel';
+      game.event = 'Duelo de dados';
+      game.log = '¡Duelo entre ' + p.name + ' y ' + q.name + '! Cada uno tira su dado.';
+      return changed();
+    }
+    startMinigame(kind, [p.name, q.name], { beatFirst: beatFirst });
+    return true;
   }
   function duelRoll(name) {
     var d = game.duel;
@@ -531,6 +562,305 @@
     game.duel = null;
     endLanding(msg);
     return true;
+  }
+
+  /* ==========================================================================
+     MINIJUEGOS (fin de ronda y duelos)
+     ========================================================================== */
+  var DUEL_GAMES = ['dados', 'cronometro', 'trabalenguas'];
+  var ROUND_GAMES = ['tutifruti', 'carta', 'papa', 'elegido', 'dedo', 'mimica'];
+  var MG_INFO = {
+    tutifruti: { name: 'Tutifruti', rules: 'Sale una letra y 5 categorías. Escribe una palabra por categoría que empiece con esa letra. El primero que termina toca ¡Basta! y los demás tienen 10 segundos. 2 soles por palabra válida y 5 si nadie más la puso. El que menos junta toma.' },
+    carta: { name: 'Carta tapada', rules: 'Cada uno recibe una carta tapada. Al revelar, la más alta gana 10 soles y la más baja toma.' },
+    papa: { name: 'Papa caliente', rules: 'Sale una categoría. Digan una palabra y pasen el celular del tablero. Al que le explota toma y pierde 5 soles.' },
+    elegido: { name: 'El elegido', rules: 'Sale una pregunta. Todos votan quién es el más probable. El más votado toma y los que votaron con la mayoría ganan 3 soles.' },
+    dedo: { name: 'Dedo rápido', rules: 'Cuando la pantalla se ponga dorada, toca lo más rápido que puedas. El primero gana 8 soles y el último toma. Si tocas antes, tomas.' },
+    mimica: { name: 'Mímica', rules: 'Alguien recibe una película o canción en secreto y la actúa sin hablar en 60 segundos. Si alguien adivina, los dos ganan 6 soles; si nadie adivina, el actor toma.' },
+    cronometro: { name: 'Para el cronómetro', rules: 'Cada uno inicia el cronómetro y lo para lo más cerca posible de 10 segundos, sin ver el tiempo. Gana el más cercano.' },
+    trabalenguas: { name: 'Trabalenguas', rules: 'Los dos dicen el trabalenguas en voz alta, una vez cada uno. El resto decide quién lo dijo mejor.' }
+  };
+  var TUTI_CATEGORIES = ['Nombre', 'País o ciudad', 'Fruta o comida', 'Marca', 'Animal', 'Cosa de casa', 'Jerga peruana', 'Cantante', 'Profesión', 'Algo de la fiesta'];
+  var TUTI_LETTERS = 'ABCDEFGLMNOPRSTV'.split('');
+  var MIMICA = ['Asu mare', 'La teta asustada', 'Misa de gallo', 'Chabuca Granda', 'Contigo Perú', 'Toro mata', 'Ojos así', 'Despacito', 'Titanic', 'El Rey León', 'Harry Potter', 'Spider-Man', 'Bohemian Rhapsody', 'La Bamba', 'El Chavo del 8', 'Al fondo hay sitio', 'Mujer Maravilla', 'Coco', 'Toy Story', 'Shrek', 'El cóndor pasa', 'Rata de dos patas', 'Cumbia de los pajaritos', 'Bad Bunny bailando'];
+  var TRABALENGUAS = ['Tres tristes tigres tragaban trigo en un trigal.', 'Pablito clavó un clavito en la calva de un calvito.', 'El perro de San Roque no tiene rabo porque Ramón Ramírez se lo ha cortado.', 'Erre con erre cigarro, erre con erre barril, rápido ruedan los carros cargados de azúcar del ferrocarril.', 'Si Pancha plancha con cuatro planchas, ¿con cuántas planchas plancha Pancha?', 'Compadre, cómprame un coco; compadre, coco no compro, que el que poco coco come poco coco compra.', 'Cuando cuentes cuentos, cuenta cuántos cuentos cuentas.', 'Pepe Pecas pica papas con un pico.'];
+  var CARD_NAMES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+  function pickRoundGame() {
+    var pool = ROUND_GAMES.filter(function (id) {
+      if (id === game.lastMg) return false;
+      if (id === 'dedo' && isOffline()) return false; // necesita un celular por persona
+      if (id === 'elegido' && typeof MAS_PROBABLE_STATEMENTS === 'undefined') return false;
+      return true;
+    });
+    var id = pick(pool);
+    game.lastMg = id;
+    return id;
+  }
+
+  function startMinigame(id, participants, duelInfo) {
+    var info = MG_INFO[id];
+    game.mg = { id: id, name: info.name, rules: info.rules, step: 'intro', players: participants, duel: duelInfo, data: {}, remaining: null };
+    game.pre = snapshotStats();
+    game.phase = 'mg';
+    game.event = info.name;
+    game.log = duelInfo ? '¡Duelo entre ' + participants[0] + ' y ' + participants[1] + '! Se juega ' + info.name + '.' : 'Fin de la ronda ' + game.round + ': minijuego para todos.';
+    changed();
+  }
+
+  function mgTick(seconds, onEnd) {
+    var mg = game.mg;
+    mg.remaining = seconds;
+    var token = mg.timerToken = Math.random();
+    (function tick() {
+      if (!game.mg || game.mg.timerToken !== token) return;
+      changed();
+      if (mg.remaining <= 0) { onEnd(); return; }
+      later(function () { if (!game.mg || game.mg.timerToken !== token) return; mg.remaining--; tick(); }, 1000);
+    })();
+  }
+
+  function mgPlay() {
+    var mg = game.mg, d = mg.data;
+    mg.step = 'play';
+    if (mg.id === 'tutifruti') {
+      d.letter = pick(TUTI_LETTERS);
+      d.cats = TUTI_CATEGORIES.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 5);
+      d.answers = {};
+      if (isOffline()) { mgTick(60, function () { mg.step = 'pick'; mg.remaining = null; changed(); }); return; }
+      d.basta = null;
+      return changed();
+    }
+    if (mg.id === 'carta') {
+      d.cards = {};
+      var deck = []; for (var i = 0; i < 13; i++) deck.push(i, i, i, i);
+      deck.sort(function () { return Math.random() - 0.5; });
+      mg.players.forEach(function (n) { d.cards[n] = deck.pop(); });
+      mgTick(3, function () { mg.step = 'reveal'; mg.remaining = null; mgCartaResult(); });
+      return;
+    }
+    if (mg.id === 'papa') {
+      d.category = typeof PAPA_CATEGORIES !== 'undefined' ? pick(PAPA_CATEGORIES) : 'Platos peruanos';
+      var total = 15000 + Math.random() * 30000;
+      later(function () {
+        if (!game.mg || game.mg.id !== 'papa' || mg.step !== 'play') return;
+        mg.step = 'pick';
+        if (navigator.vibrate) navigator.vibrate([250, 80, 400]);
+        changed();
+      }, total);
+      return changed();
+    }
+    if (mg.id === 'elegido') {
+      d.question = pick(MAS_PROBABLE_STATEMENTS);
+      d.votes = {};
+      return changed();
+    }
+    if (mg.id === 'dedo') {
+      d.taps = []; d.early = [];
+      d.go = false;
+      later(function () {
+        if (!game.mg || game.mg.id !== 'dedo' || mg.step !== 'play') return;
+        d.go = true;
+        changed();
+        later(function () { if (game.mg && game.mg.id === 'dedo' && mg.step === 'play') mgDedoResult(); }, 4000);
+      }, 2000 + Math.random() * 4000);
+      return changed();
+    }
+    if (mg.id === 'mimica') {
+      d.actor = pick(mg.players);
+      d.word = pick(MIMICA);
+      d.seen = false;
+      return changed();
+    }
+    if (mg.id === 'cronometro') {
+      d.times = {};
+      return changed();
+    }
+    if (mg.id === 'trabalenguas') {
+      d.text = pick(TRABALENGUAS);
+      return changed();
+    }
+  }
+
+  // Cierra el minijuego: aplica soles y tragos y sigue con la ronda o el duelo
+  function mgFinish(text, effects) {
+    var mg = game.mg;
+    (effects.soles || []).forEach(function (e) { var q = byName(e[0]); if (q) q.soles = Math.max(0, q.soles + e[1]); });
+    var drank = [];
+    (effects.drinks || []).forEach(function (e) { var q = byName(e[0]); if (q && drink(q, e[1])) drank.push(q.name); });
+    if (effects.drinks && effects.drinks.length && !drank.length && game.effects.leySeca) text += ' (Ley Seca: nadie toma.)';
+    mg.step = 'result';
+    mg.result = text;
+    game.deltas = computeDeltas();
+    game.log = text;
+    changed();
+  }
+
+  function mgContinue() {
+    var mg = game.mg;
+    game.mg = null;
+    if (mg.duel) {
+      var text = mg.result;
+      if (mg.winner) {
+        var w = byName(mg.winner);
+        w.duelsWon++;
+        text += checkAutoMission(w, 'duel', { beatFirst: mg.winner === mg.players[0] ? mg.duel.beatFirst : false });
+      }
+      game.pre = mg.pre || game.pre;
+      return endLanding(text);
+    }
+    closeRound(mg.result);
+  }
+
+  // Duelo: el que pierde paga 5 soles y toma
+  function duelOutcome(winner, loser, detail) {
+    var l = byName(loser);
+    var pay = Math.min(5, l.soles);
+    game.mg.winner = winner;
+    mgFinish(winner + ' gana el duelo' + (detail ? ' (' + detail + ')' : '') + '. ' + loser + ' le paga ' + soles(pay) + ' y toma 1 sorbo.',
+      { soles: [[loser, -pay], [winner, pay]], drinks: [[loser, 1]] });
+  }
+
+  function mgCartaResult() {
+    var d = game.mg.data, names = game.mg.players;
+    var vals = names.map(function (n) { return d.cards[n]; });
+    var hi = Math.max.apply(null, vals), lo = Math.min.apply(null, vals);
+    var top = names.filter(function (n) { return d.cards[n] === hi; });
+    var low = names.filter(function (n) { return d.cards[n] === lo; });
+    if (hi === lo) return mgFinish('¡Todos sacaron ' + CARD_NAMES[hi] + '! Nadie gana; brindan todos.', {});
+    mgFinish(joinNames(top) + ' saca' + (top.length > 1 ? 'n' : '') + ' la más alta (' + CARD_NAMES[hi] + ') y gana 10 soles. ' + joinNames(low) + ' saca' + (low.length > 1 ? 'n' : '') + ' la más baja (' + CARD_NAMES[lo] + ') y toma.',
+      { soles: top.map(function (n) { return [n, 10]; }), drinks: low.map(function (n) { return [n, 1]; }) });
+  }
+
+  function mgDedoResult() {
+    var d = game.mg.data, names = game.mg.players;
+    var order = d.taps.filter(function (n) { return d.early.indexOf(n) === -1; });
+    var missing = names.filter(function (n) { return order.indexOf(n) === -1 && d.early.indexOf(n) === -1; });
+    var winner = order[0];
+    var losers = d.early.concat(missing.length ? missing : (order.length > 1 ? [order[order.length - 1]] : []));
+    var txt = (winner ? winner + ' fue el más rápido y gana 8 soles. ' : 'Nadie tocó a tiempo. ') +
+      (d.early.length ? joinNames(d.early) + ' tocó antes de tiempo. ' : '') +
+      (losers.length ? joinNames(losers) + ' toma' + (losers.length > 1 ? 'n' : '') + '.' : '');
+    mgFinish(txt.trim(), { soles: winner ? [[winner, 8]] : [], drinks: losers.map(function (n) { return [n, 1]; }) });
+  }
+
+  function norm(w) {
+    return String(w || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  function mgTutiResult() {
+    var d = game.mg.data, names = game.mg.players;
+    var L = norm(d.letter);
+    var points = {}, detail = [];
+    names.forEach(function (n) { points[n] = 0; });
+    d.cats.forEach(function (c, ci) {
+      var words = {};
+      names.forEach(function (n) {
+        var w = norm((d.answers[n] || [])[ci]);
+        if (w.length >= 2 && w.charAt(0) === L) words[n] = w;
+      });
+      names.forEach(function (n) {
+        if (!words[n]) return;
+        var same = Object.keys(words).filter(function (m) { return words[m] === words[n]; }).length;
+        points[n] += same > 1 ? 2 : 5;
+      });
+    });
+    var min = Math.min.apply(null, names.map(function (n) { return points[n]; }));
+    var losers = names.filter(function (n) { return points[n] === min; });
+    names.forEach(function (n) { detail.push(n + ' ' + points[n]); });
+    mgFinish('Puntos: ' + detail.join(', ') + '. Cada punto es un sol. ' + joinNames(losers) + ' junt' + (losers.length > 1 ? 'aron' : 'ó') + ' menos y toma' + (losers.length > 1 ? 'n' : '') + '.',
+      { soles: names.map(function (n) { return [n, points[n]]; }), drinks: losers.map(function (n) { return [n, 1]; }) });
+  }
+
+  function mgElegidoResult() {
+    var d = game.mg.data, names = game.mg.players;
+    var count = {};
+    names.forEach(function (n) { count[n] = 0; });
+    Object.keys(d.votes).forEach(function (v) { if (count[d.votes[v]] !== undefined) count[d.votes[v]]++; });
+    var max = Math.max.apply(null, names.map(function (n) { return count[n]; }));
+    if (max === 0) return mgFinish('Nadie votó. Toman todos por tímidos.', { drinks: names.map(function (n) { return [n, 1]; }) });
+    var chosen = names.filter(function (n) { return count[n] === max; });
+    var withMajority = Object.keys(d.votes).filter(function (v) { return chosen.indexOf(d.votes[v]) !== -1; }).map(function (v) { return teamOf(v); }).filter(Boolean);
+    withMajority = withMajority.filter(function (n, i, a) { return a.indexOf(n) === i; });
+    mgFinish('El grupo eligió a ' + joinNames(chosen) + ' (' + max + (max === 1 ? ' voto' : ' votos') + '): toma' + (chosen.length > 1 ? 'n' : '') + '.' + (withMajority.length ? ' ' + joinNames(withMajority) + ' votó con la mayoría y gana 3 soles.' : ''),
+      { soles: withMajority.map(function (n) { return [n, 3]; }), drinks: chosen.map(function (n) { return [n, 1]; }) });
+  }
+
+  function mgCronoResult() {
+    var d = game.mg.data, a = game.mg.players[0], b = game.mg.players[1];
+    var da = Math.abs(d.times[a] - 10000), db = Math.abs(d.times[b] - 10000);
+    var fmt = function (ms) { return (ms / 1000).toFixed(2).replace('.', ',') + ' s'; };
+    if (da === db) { d.times = {}; game.log = '¡Empate exacto! Otra vez.'; return changed(); }
+    var w = da < db ? a : b, l = w === a ? b : a;
+    duelOutcome(w, l, w + ' paró en ' + fmt(d.times[w]) + ', ' + l + ' en ' + fmt(d.times[l]));
+  }
+
+  function mgHandle(name, action, value, host) {
+    var mg = game.mg, d = mg.data;
+    var team = teamOf(name);
+    var inGame = function (n) { return mg.players.indexOf(n) !== -1; };
+    if (action === 'mg-start' && mg.step === 'intro' && (host || (mg.duel && inGame(team)))) { mgPlay(); return true; }
+    if (action === 'mg-continue' && mg.step === 'result' && (host || (mg.duel && inGame(team)))) { mgContinue(); return true; }
+    if (mg.step === 'play') {
+      if (mg.id === 'tutifruti' && action === 'tuti-answers' && inGame(team) && !d.answers[team]) {
+        d.answers[team] = (value || []).slice(0, 5).map(function (w) { return String(w || '').slice(0, 30); });
+        if (!d.basta) {
+          d.basta = team;
+          game.log = '¡' + team + ' dijo basta! Los demás tienen 10 segundos.';
+          mgTick(10, function () { later(mgTutiResult, 1500); });
+        } else if (mg.players.every(function (n) { return d.answers[n]; })) { mg.timerToken = null; mgTutiResult(); }
+        else changed();
+        return true;
+      }
+      if (mg.id === 'elegido' && action === 'mg-vote' && inGame(String(value)) && !(name in d.votes)) {
+        if (!isOffline()) {
+          d.votes[name] = String(value);
+          var need = onlineNames();
+          if (need.every(function (n) { return n in d.votes; })) mgElegidoResult(); else changed();
+          return true;
+        }
+        if (host) { d.votes.grupo = String(value); mgElegidoResult(); return true; }
+      }
+      if (mg.id === 'elegido' && action === 'mg-close' && host) { mgElegidoResult(); return true; }
+      if (mg.id === 'dedo' && action === 'dedo-tap' && inGame(team)) {
+        if (d.taps.indexOf(team) !== -1 || d.early.indexOf(team) !== -1) return false;
+        if (!d.go) d.early.push(team); else d.taps.push(team);
+        if (mg.players.every(function (n) { return d.taps.indexOf(n) !== -1 || d.early.indexOf(n) !== -1; })) mgDedoResult(); else changed();
+        return true;
+      }
+      if (mg.id === 'mimica' && action === 'mimica-seen' && (team === d.actor || isOffline())) { d.seen = true; mgTick(60, function () { mg.step = 'pick'; mg.remaining = null; changed(); }); return true; }
+      if (mg.id === 'mimica' && action === 'mimica-guessed' && host && d.seen) { mg.timerToken = null; mg.step = 'pick'; mg.remaining = null; return changed(); }
+      if (mg.id === 'cronometro' && action === 'crono-time' && inGame(team) && !(team in d.times)) {
+        d.times[team] = Math.max(0, Math.min(60000, +value || 0));
+        if (mg.players.every(function (n) { return n in d.times; })) mgCronoResult(); else changed();
+        return true;
+      }
+      if (mg.id === 'papa' && action === 'papa-boom-now' && host) { mg.step = 'pick'; return changed(); }
+      if (mg.id === 'trabalenguas' && action === 'mg-winner' && host && inGame(String(value))) {
+        var w = String(value), l = mg.players[0] === w ? mg.players[1] : mg.players[0];
+        duelOutcome(w, l, 'lo dijo mejor según el grupo');
+        return true;
+      }
+      if (mg.id === 'tutifruti' && isOffline()) {
+        // sin sala: se juega en voz alta
+      }
+    }
+    if (mg.step === 'pick' && host) {
+      if (mg.id === 'papa' && action === 'mg-pick' && inGame(String(value))) {
+        mgFinish('¡La papa le explotó a ' + value + '! Toma y pierde 5 soles.', { soles: [[String(value), -5]], drinks: [[String(value), 1]] });
+        return true;
+      }
+      if (mg.id === 'mimica' && action === 'mg-pick') {
+        var actor = d.actor;
+        if (!value) mgFinish('Nadie adivinó "' + d.word + '". ' + actor + ' toma.', { drinks: [[actor, 1]] });
+        else mgFinish(value + ' adivinó "' + d.word + '". ' + actor + ' y ' + value + ' ganan 6 soles.', { soles: [[actor, 6], [String(value), 6]] });
+        return true;
+      }
+      if (mg.id === 'tutifruti' && action === 'mg-pick' && inGame(String(value && value.loser))) {
+        var win = value.winner && inGame(String(value.winner)) ? String(value.winner) : null;
+        mgFinish((win ? win + ' fue el mejor y gana 8 soles. ' : '') + value.loser + ' fue el peor y toma.', { soles: win ? [[win, 8]] : [], drinks: [[String(value.loser), 1]] });
+        return true;
+      }
+    }
+    return false;
   }
 
   var EVENTS = [
@@ -664,7 +994,12 @@
     if (T() && T().turnTick) T().turnTick();
     game.turn++;
     if (game.turn < game.players.length) { beginTurn(); game.log = 'Turno de ' + current().name + '.'; return changed(); }
-    // Fin de la ronda
+    // Todos movieron: minijuego para todos y luego se cierra la ronda
+    game.turn = 0;
+    startMinigame(pickRoundGame(), game.players.map(function (q) { return q.name; }), null);
+  }
+
+  function closeRound(mgText) {
     game.turn = 0;
     game.round++;
     game.effects.horaLoca = false;
@@ -674,15 +1009,14 @@
     var missionMsg = roundEndMissions();
     game.players.forEach(function (q) { q.roundSorbos = q.sorbos; q.roundSoles = q.soles; });
     if (game.round > game.rounds) return finish(missionMsg);
-    game.players.forEach(function (q) { q.soles += ROUND_BONUS; });
-    var msg = 'Fin de ronda: todos ganan ' + soles(ROUND_BONUS) + '.' + missionMsg + ' Ronda ' + game.round + ' de ' + game.rounds + '.';
+    var msg = (missionMsg ? missionMsg.trim() + ' ' : '') + 'Ronda ' + game.round + ' de ' + game.rounds + '.';
     if (game.round === game.finalAt && !game.final) {
       game.final = true;
       var l = last();
       l.soles += 10;
       l.double = true;
       game.phase = 'final';
-      game.log = 'Todos ganan ' + soles(ROUND_BONUS) + '.' + missionMsg + ' ¡Últimas 5 rondas! ' + l.name + ' va último: recibe 10 soles y tira dos dados en su próximo turno. Desde ahora las rojas valen doble.';
+      game.log = (missionMsg ? missionMsg.trim() + ' ' : '') + '¡Últimas 5 rondas! ' + l.name + ' va último: recibe 10 soles y tira dos dados en su próximo turno. Desde ahora las rojas valen doble.';
       return changed();
     }
     if (game.effects.paro) msg += ' Paro de transportistas: todos tiran del 1 al 3.';
@@ -726,11 +1060,15 @@
   }
 
   // ¿Puede `name` actuar en el turno de `p`?
+  function isOnlineTeam(p) {
+    var on = onlineNames();
+    return (p.members || [p.name]).some(function (m) { return on.indexOf(m) !== -1; });
+  }
   function canActFor(name, p) {
     if (isOffline()) return true;
-    if (name === p.name) return true;
+    if (name === p.name || (p.members && p.members.indexOf(name) !== -1)) return true;
     var host = mp().myName();
-    return name === host && onlineNames().indexOf(p.name) === -1;
+    return name === host && !isOnlineTeam(p);
   }
 
   function handle(name, action, value) {
@@ -739,8 +1077,8 @@
 
     if (game.phase === 'lobby') {
       if (action === 'token') {
-        var who = byName(String(value && value.player || name));
-        if (!who || !(host || who.name === name)) return false;
+        var who = byName(String(value && value.player || teamOf(name)));
+        if (!who || !(host || (who.members || [who.name]).indexOf(name) !== -1)) return false;
         var used = game.players.map(function (q) { return q.token; });
         var next = who.token;
         for (var k = 1; k <= TOKENS.length; k++) {
@@ -757,6 +1095,7 @@
 
     if (action === 'restart' && host) { newLobby(game.players.map(function (p) { return p.name; })); return changed(); }
     if (game.phase === 'over') return false;
+    if (game.phase === 'mg' && game.mg) return mgHandle(name, action, value, host);
     var p = current();
     // Votos y duelos los hacen otros jugadores, no solo el del turno
     if (action === 'vote' && game.phase === 'vote') {
@@ -815,6 +1154,8 @@
       final: !!game.final,
       effects: game.effects || {},
       offline: isOffline(),
+      pairs: !!game.pairs,
+      myTeam: null,
       host: mp() && mp().myName ? mp().myName() : null,
       bonuses: game.bonuses || [],
       winner: game.winner || null,
@@ -823,6 +1164,7 @@
       target: game.target || null,
       items: ITEMS,
       deltas: game.deltas || [],
+      mg: game.mg ? mgPublic() : null,
       players: game.players.map(function (p) {
         return {
           name: p.name, token: p.token, node: p.node || 'L0',
@@ -830,7 +1172,8 @@
           double: !!p.double,
           items: (p.items || []).slice(),
           hasMission: !!p.mission,
-          online: isOffline() || online.indexOf(p.name) !== -1
+          members: p.members || [p.name],
+          online: isOffline() || (p.members || [p.name]).some(function (m) { return online.indexOf(m) !== -1; })
         };
       })
     };
@@ -838,13 +1181,31 @@
     return pub;
   }
 
-  // Lo que solo ve cada jugador: su misión secreta
+  function mgPublic() {
+    var mg = game.mg, d = mg.data;
+    var o = { id: mg.id, name: mg.name, rules: mg.rules, step: mg.step, players: mg.players, duel: !!mg.duel, remaining: mg.remaining, result: mg.result || null };
+    if (mg.id === 'tutifruti') { o.letter = d.letter; o.cats = d.cats; o.basta = d.basta || null; o.done = Object.keys(d.answers || {}); if (mg.step === 'result') o.answers = d.answers; }
+    if (mg.id === 'carta') o.cards = mg.step === 'play' ? null : d.cards;
+    if (mg.id === 'papa') o.category = d.category;
+    if (mg.id === 'elegido') { o.question = d.question; o.voted = Object.keys(d.votes || {}); }
+    if (mg.id === 'dedo') { o.go = !!d.go; o.tapped = (d.taps || []).concat(d.early || []); }
+    if (mg.id === 'mimica') { o.actor = d.actor; o.seen = !!d.seen; if (mg.step === 'result') o.word = d.word; }
+    if (mg.id === 'cronometro') o.timed = Object.keys(d.times || {});
+    if (mg.id === 'trabalenguas') o.text = d.text;
+    return o;
+  }
+
+  // Lo que solo ve cada jugador: su misión secreta y, en mímica, la palabra
   function privateFor(name) {
     if (!game || !game.players) return null;
-    var p = byName(name);
-    if (!p || !p.mission) return null;
-    var m = missionById(p.mission.id);
-    return { mission: { name: m.name, text: m.text, reward: rewardText(m.reward), vote: m.check === 'vote' } };
+    var out = {};
+    var p = byName(teamOf(name) || name);
+    if (p && p.mission) {
+      var m = missionById(p.mission.id);
+      out.mission = { name: m.name, text: m.text, reward: rewardText(m.reward), vote: m.check === 'vote' };
+    }
+    if (game.mg && game.mg.id === 'mimica' && game.mg.data.actor === (teamOf(name) || name)) out.word = game.mg.data.word;
+    return out.mission || out.word ? out : null;
   }
 
   /* ==========================================================================
@@ -1056,8 +1417,247 @@
     return '';
   }
 
+  function teamFor(pub, person) {
+    for (var i = 0; i < pub.players.length; i++) if ((pub.players[i].members || [pub.players[i].name]).indexOf(person) !== -1) return pub.players[i].name;
+    return null;
+  }
+
+  /* -------------------------------------------------------------- minijuegos */
+  var mgLocal = { key: null, reveal: false, cronoStart: null, cronoWho: null, sentTuti: false, best: null };
+  function mgLocalFor(pub) {
+    var k = pub.mg.id + '|' + pub.round + '|' + pub.mg.players.join(',');
+    if (mgLocal.key !== k) mgLocal = { key: k, reveal: false, cronoStart: null, cronoWho: null, sentTuti: false, best: null };
+    return mgLocal;
+  }
+
+  function renderMinigame(root, dock, pub, me, myTeam, priv, send, host, kept) {
+    var mg = pub.mg;
+    var L = mgLocalFor(pub);
+    var inGame = mg.players.indexOf(myTeam) !== -1 || pub.offline;
+    var boss = host || (mg.duel && mg.players.indexOf(myTeam) !== -1); // quién avanza el minijuego
+    var tokenOf = function (n) { var q = pub.players.filter(function (x) { return x.name === n; })[0]; return q ? q.token : 0; };
+
+    var panel = el('section', 'tp-mg tp-mg--' + mg.id + (mg.step === 'result' ? ' is-result' : ''));
+    var head = el('div', 'tp-mg__head');
+    head.appendChild(el('span', 'tp-mg__kind', mg.duel ? 'Duelo' : 'Minijuego de la ronda'));
+    head.appendChild(el('h2', 'tp-mg__name', mg.name));
+    panel.appendChild(head);
+    if (mg.duel) {
+      var vs = el('div', 'tp-mg__vs');
+      mg.players.forEach(function (n, i) {
+        var side = el('span', 'tp-mg__duelist');
+        side.appendChild(tokenImg(tokenOf(n), 'tp-mg__vs-token'));
+        side.appendChild(el('span', '', n));
+        vs.appendChild(side);
+        if (i === 0) vs.appendChild(el('span', 'tp-duel__vs', 'VS'));
+      });
+      panel.appendChild(vs);
+    }
+    var body = el('div', 'tp-mg__body');
+    panel.appendChild(body);
+    var big = function (t, cls) { body.appendChild(el('p', 'tp-mg__big ' + (cls || ''), t)); };
+    var line = function (t) { body.appendChild(el('p', 'tp-mg__text', t)); };
+    var timer = function () { if (mg.remaining !== null && mg.remaining !== undefined) body.appendChild(el('p', 'tp-mg__timer' + (mg.remaining <= 3 ? ' is-low' : ''), mg.remaining + ' s')); };
+
+    if (mg.step === 'intro') {
+      line(mg.rules);
+    } else if (mg.step === 'result') {
+      body.appendChild(el('p', 'tp-mg__result', mg.result));
+      if (pub.deltas.length) body.appendChild(deltaChips(pub.deltas));
+      if (mg.id === 'tutifruti' && mg.answers) {
+        var tbl = el('div', 'tp-tuti-res');
+        Object.keys(mg.answers).forEach(function (n) {
+          tbl.appendChild(el('p', '', n + ': ' + mg.answers[n].filter(Boolean).join(', ')));
+        });
+        body.appendChild(tbl);
+      }
+      if (mg.id === 'mimica' && mg.word) line('La palabra era: ' + mg.word);
+    } else if (mg.id === 'tutifruti') {
+      big(mg.letter, 'tp-mg__letter');
+      line(mg.cats ? mg.cats.join(', ') : '');
+      if (mg.basta) line('¡' + mg.basta + ' dijo basta!');
+      timer();
+      if (pub.offline && mg.step === 'play') line('Cada uno dice o anota sus palabras. Al terminar el tiempo, el grupo elige al mejor y al peor.');
+    } else if (mg.id === 'carta') {
+      if (!mg.cards) { line('Repartiendo cartas tapadas…'); timer(); }
+      else {
+        var grid = el('div', 'tp-cards');
+        mg.players.forEach(function (n) {
+          var c = el('div', 'tp-card');
+          c.appendChild(el('span', 'tp-card__v', CARD_NAMES[mg.cards[n]]));
+          c.appendChild(el('span', 'tp-card__n', n));
+          grid.appendChild(c);
+        });
+        body.appendChild(grid);
+      }
+    } else if (mg.id === 'papa') {
+      big(mg.category, 'tp-mg__cat');
+      if (mg.step === 'play') line(pub.offline || host ? 'Di una palabra de la categoría y pasa este celular. ¡Va a explotar en cualquier momento!' : 'La papa está en el celular de ' + (pub.host || 'el anfitrión') + '. Cuando te llegue, di una palabra y pásalo.');
+      else big('¡Explotó!', 'tp-mg__boom');
+    } else if (mg.id === 'elegido') {
+      big(mg.question, 'tp-mg__question');
+      if (!pub.offline) line(mg.voted.length + ' votos');
+    } else if (mg.id === 'dedo') {
+      var tapped = mg.tapped.indexOf(myTeam) !== -1;
+      var pad = el('button', 'tp-tap' + (mg.go ? ' is-go' : ''), mg.step !== 'play' ? '' : tapped ? 'Listo' : mg.go ? '¡YA!' : 'Espera…');
+      pad.type = 'button';
+      pad.disabled = !inGame || tapped || mg.step !== 'play';
+      pad.addEventListener('pointerdown', function () { send('dedo-tap'); });
+      body.appendChild(pad);
+      line(mg.tapped.length + ' de ' + mg.players.length + ' tocaron');
+    } else if (mg.id === 'mimica') {
+      line(mg.actor + ' actúa sin hablar.');
+      var actorMe = mg.actor === myTeam;
+      var showWord = (actorMe && !pub.offline && priv && priv.word) || (pub.offline && L.reveal && priv && priv.word);
+      if (showWord && !mg.seen) big(priv.word, 'tp-mg__cat');
+      if (showWord && mg.seen && actorMe) big(priv.word, 'tp-mg__cat');
+      timer();
+    } else if (mg.id === 'cronometro') {
+      line('Inicia y para lo más cerca posible de 10 segundos. El tiempo no se ve.');
+      line('Ya pararon: ' + (mg.timed.length ? mg.timed.join(', ') : 'nadie'));
+    } else if (mg.id === 'trabalenguas') {
+      big('«' + mg.text + '»', 'tp-mg__question');
+      line('Lo dicen los dos, uno después del otro. El grupo elige quién lo dijo mejor.');
+    }
+    root.appendChild(panel);
+
+    // ---------- barra de acción del minijuego
+    var key = 'mgdock:' + JSON.stringify([mg.id, mg.step, mg.players, mg.basta, mg.voted, mg.go, mg.tapped, mg.seen, mg.timed, myTeam, host, L.reveal, L.cronoWho, L.best, priv && priv.word ? 1 : 0, mg.step === 'play' && mg.id === 'tutifruti' ? 'x' : mg.remaining]);
+    dock.appendChild(stable(kept, key, function () {
+      var w = el('div', 'tp-dock__inner');
+      var row = function () { var r = el('div', 'tp-dock__row'); w.appendChild(r); return r; };
+      var wait = function (t) { w.appendChild(el('p', 'tp-dock__wait', t)); };
+      var chooser = function (label, names, onPick, extra) {
+        w.appendChild(el('p', 'tp-dock__ask', label));
+        var g = el('div', 'tp-targets');
+        names.forEach(function (n) {
+          var b = el('button', 'tp-target');
+          b.type = 'button';
+          b.appendChild(tokenImg(tokenOf(n), 'tp-target__token'));
+          b.appendChild(el('span', 'tp-target__name', n));
+          b.addEventListener('click', function () { onPick(n); });
+          g.appendChild(b);
+        });
+        w.appendChild(g);
+        if (extra) w.appendChild(extra);
+      };
+
+      if (mg.step === 'intro') {
+        if (boss) w.appendChild(btn('Empezar', 'btn-primary btn-large', function () { send('mg-start'); }));
+        else wait('Esperando a que empiece.');
+        return w;
+      }
+      if (mg.step === 'result') {
+        if (boss) w.appendChild(btn(mg.duel ? 'Seguir' : 'Siguiente ronda', 'btn-primary btn-large', function () { send('mg-continue'); }));
+        else wait('Esperando al anfitrión.');
+        return w;
+      }
+
+      if (mg.id === 'tutifruti') {
+        if (pub.offline) {
+          if (mg.step === 'pick') {
+            if (!L.best) chooser('¿Quién fue el mejor?', mg.players, function (n) { L.best = n; renderHost(); }, btn('Nadie destacó', 'btn-secondary tp-btn-small', function () { L.best = '-'; renderHost(); }));
+            else chooser('¿Quién fue el peor? Ese toma.', mg.players, function (n) { send('mg-pick', { winner: L.best === '-' ? null : L.best, loser: n }); });
+          } else wait('Digan sus palabras en voz alta.');
+          return w;
+        }
+        var done = mg.done.indexOf(myTeam) !== -1;
+        if (!inGame) { wait('Están jugando.'); return w; }
+        if (done) { wait('Listo. Esperando a los demás.'); return w; }
+        var form = el('form', 'tp-tuti');
+        mg.cats.forEach(function (c) {
+          var lab = el('label', 'tp-tuti__row');
+          lab.appendChild(el('span', '', c));
+          var inp = el('input');
+          inp.type = 'text'; inp.maxLength = 30; inp.autocomplete = 'off'; inp.autocapitalize = 'words';
+          inp.placeholder = mg.letter + '…';
+          lab.appendChild(inp);
+          form.appendChild(lab);
+        });
+        var submit = function () {
+          if (L.sentTuti) return;
+          L.sentTuti = true;
+          send('tuti-answers', Array.prototype.map.call(form.querySelectorAll('input'), function (i) { return i.value; }));
+        };
+        form.addEventListener('submit', function (e) { e.preventDefault(); submit(); });
+        form.appendChild(btn(mg.basta ? 'Enviar mis palabras' : '¡Basta!', 'btn-primary btn-large', submit));
+        w.appendChild(form);
+        w._tutiSubmit = submit;
+        return w;
+      }
+      if (mg.id === 'carta') { wait(mg.cards ? '' : 'Mira las cartas…'); return w; }
+      if (mg.id === 'papa') {
+        if (mg.step === 'pick') {
+          if (host) chooser('¿Quién tenía la papa cuando explotó?', mg.players, function (n) { send('mg-pick', n); });
+          else wait('El anfitrión marca a quién le explotó.');
+        } else wait(host ? 'Pasa el celular rápido.' : 'Cuando te llegue el celular, di una palabra.');
+        return w;
+      }
+      if (mg.id === 'elegido') {
+        var others = mg.players;
+        if (pub.offline) chooser('Señalen todos a la vez. ¿A quién eligió el grupo?', others, function (n) { send('mg-vote', n); });
+        else if (mg.voted.indexOf(me) === -1) chooser('¿Quién es el más probable?', others, function (n) { send('mg-vote', n); });
+        else wait('Ya votaste.');
+        if (host && !pub.offline) w.appendChild(btn('Cerrar votación', 'btn-secondary tp-btn-small', function () { send('mg-close'); }));
+        return w;
+      }
+      if (mg.id === 'dedo') { wait(inGame ? 'Toca el cuadro cuando se ponga dorado.' : 'Mira la pantalla.'); return w; }
+      if (mg.id === 'mimica') {
+        var actorMe = mg.actor === myTeam;
+        if (mg.step === 'pick') {
+          if (host) chooser('¿Quién adivinó?', mg.players.filter(function (n) { return n !== mg.actor; }), function (n) { send('mg-pick', n); }, btn('Nadie adivinó', 'btn-secondary', function () { send('mg-pick', null); }));
+          else wait('El anfitrión marca quién adivinó.');
+          return w;
+        }
+        if (!mg.seen) {
+          if (pub.offline) {
+            if (!L.reveal) { w.appendChild(el('p', 'tp-dock__ask', 'Pasa el celular a ' + mg.actor + ' y que nadie más mire.')); w.appendChild(btn('Ver la palabra', 'btn-primary btn-large', function () { L.reveal = true; renderHost(); }, 'eye')); }
+            else w.appendChild(btn('Empezar 60 segundos', 'btn-primary btn-large', function () { L.reveal = false; send('mimica-seen'); }));
+          } else if (actorMe) w.appendChild(btn('Ya la vi: empezar 60 segundos', 'btn-primary btn-large', function () { send('mimica-seen'); }));
+          else wait(mg.actor + ' está viendo su palabra.');
+          return w;
+        }
+        if (host) w.appendChild(btn('¡Adivinaron!', 'btn-primary btn-large', function () { send('mimica-guessed'); }));
+        else wait(actorMe ? '¡Actúa!' : 'Adivina y grítalo.');
+        return w;
+      }
+      if (mg.id === 'cronometro') {
+        var pending = mg.players.filter(function (n) { return mg.timed.indexOf(n) === -1; });
+        var mineCan = pub.offline ? pending : pending.filter(function (n) { return n === myTeam || (host && !pub.players.filter(function (x) { return x.name === n; })[0].online); });
+        if (!mineCan.length) { wait('Esperando al otro.'); return w; }
+        var who = L.cronoWho && mineCan.indexOf(L.cronoWho) !== -1 ? L.cronoWho : mineCan[0];
+        if (L.cronoStart && L.cronoWho === who) {
+          w.appendChild(el('p', 'tp-dock__ask', who + ': cuenta en tu cabeza…'));
+          w.appendChild(btn('Parar', 'btn-danger btn-large tp-crono', function () {
+            var ms = Math.round(performance.now() - L.cronoStart);
+            L.cronoStart = null; L.cronoWho = null;
+            send('crono-time', ms);
+          }));
+        } else {
+          w.appendChild(el('p', 'tp-dock__ask', pub.offline || who !== myTeam ? 'Turno de ' + who : 'Tu turno'));
+          w.appendChild(btn('Iniciar cronómetro', 'btn-primary btn-large tp-crono', function () { L.cronoStart = performance.now(); L.cronoWho = who; if (host || pub.offline) renderHost(); else { var r = document.getElementById('g-game'); if (r) render(r, pub, me, priv, send, {}); } }));
+        }
+        return w;
+      }
+      if (mg.id === 'trabalenguas') {
+        if (host) chooser('¿Quién lo dijo mejor?', mg.players, function (n) { send('mg-winner', n); });
+        else wait('El grupo decide y el anfitrión lo marca.');
+        return w;
+      }
+      return w;
+    }));
+    root.appendChild(dock);
+
+    // Tutifruti: si se acaba el tiempo, se mandan las palabras escritas
+    if (mg.id === 'tutifruti' && mg.step === 'play' && mg.basta && mg.remaining === 0 && !pub.offline && inGame && mg.done.indexOf(myTeam) === -1) {
+      var inner = dock.querySelector('.tp-dock__inner');
+      if (inner && inner._tutiSubmit) inner._tutiSubmit();
+    }
+  }
+
   function render(root, pub, me, priv, send, opts) {
     opts = opts || {};
+    var myTeam = pub ? teamFor(pub, me) : null;
     var kept = collectKept(root);
     root.innerHTML = '';
     root.classList.add('tp-root');
@@ -1068,17 +1668,18 @@
     /* ---------------- Sala de espera ---------------- */
     if (pub.phase === 'lobby') {
       root.appendChild(el('h2', 'tp-title', 'Elige tu ficha'));
-      root.appendChild(el('p', 'tp-lead', host ? 'Toca una ficha para cambiarla.' : 'Toca tu ficha para cambiarla.'));
+      root.appendChild(el('p', 'tp-lead', (pub.pairs ? 'Son muchos: se juega en parejas, una ficha por pareja. ' : '') + (host ? 'Toca una ficha para cambiarla.' : 'Toca tu ficha para cambiarla.')));
       root.appendChild(stable(kept, 'lobby:' + pub.players.map(function (p) { return p.name + p.token; }).join(',') + '|' + host, function () {
         var grid = el('div', 'tp-lobby');
         pub.players.forEach(function (p) {
-          var mine = p.name === me || host;
-          var b = el('button', 'tp-lobby__card' + (p.name === me && !pub.offline ? ' is-me' : ''));
+          var isMine = p.name === myTeam;
+          var mine = isMine || host;
+          var b = el('button', 'tp-lobby__card' + (isMine && !pub.offline ? ' is-me' : ''));
           b.type = 'button';
           b.disabled = !mine;
           b.style.setProperty('--tc', TOKENS[p.token].color);
           b.appendChild(tokenImg(p.token));
-          b.appendChild(el('span', 'tp-lobby__name', p.name + (p.name === me && !pub.offline ? ' (tú)' : '')));
+          b.appendChild(el('span', 'tp-lobby__name', p.name + (isMine && !pub.offline ? ' (tú)' : '')));
           b.appendChild(el('span', 'tp-lobby__token', TOKENS[p.token].name));
           if (mine) b.appendChild(el('span', 'tp-lobby__swap', 'Cambiar'));
           b.setAttribute('aria-label', p.name + ', ficha ' + TOKENS[p.token].name + (mine ? '. Toca para cambiarla' : ''));
@@ -1121,7 +1722,7 @@
 
     /* ---------------- Partida ---------------- */
     var curr = pub.players.filter(function (p) { return p.name === pub.current; })[0];
-    var mine = pub.offline || pub.current === me || (host && curr && !curr.online);
+    var mine = pub.offline || pub.current === myTeam || (host && curr && !curr.online);
 
     // Barra de ronda
     var bar = el('div', 'tp-bar');
@@ -1136,7 +1737,11 @@
     root.appendChild(bar);
 
     if (pub.phase !== 'over') {
-      root.appendChild(renderHud(pub, me));
+      root.appendChild(renderHud(pub, myTeam));
+      if (pub.phase === 'mg' && pub.mg) {
+        renderMinigame(root, dock, pub, me, myTeam, priv, send, host, kept);
+        return;
+      }
       root.appendChild(renderBoard(pub));
     }
 
@@ -1154,7 +1759,7 @@
     if (pub.phase !== 'roll' || pub.deltas.length || /Fin de ronda|Empieza|Votación|decidió|guarda|usa|Pepera|Colectivo|Nueva Ley/.test(pub.log)) {
       stage.appendChild(el('p', 'tp-stage__text', pub.log));
     } else {
-      var meTurn = pub.offline || pub.current === me;
+      var meTurn = pub.offline || pub.current === myTeam;
       stage.appendChild(el('p', 'tp-stage__text', !meTurn ? 'Le toca tirar a ' + pub.current + '.' : curr && curr.double ? 'Este turno tiras dos dados.' : (pub.offline ? 'Pasa el celular a ' + pub.current + '.' : 'Cuando estés listo, tira el dado.')));
     }
     if (pub.deltas.length && pub.phase !== 'over') stage.appendChild(deltaChips(pub.deltas));
@@ -1226,7 +1831,7 @@
             var r1 = row();
             r1.appendChild(btn('No le creo', 'btn-secondary', function () { send('vote', false); }));
             r1.appendChild(btn('Le creo', 'btn-primary', function () { send('vote', true); }, 'check'));
-          } else if (me === pub.vote.name) waitMsg('Los demás están votando.');
+          } else if (myTeam === pub.vote.name) waitMsg('Los demás están votando.');
           else waitMsg('Ya votaste. Esperando al resto.');
           if (host) w.appendChild(btn('Cerrar votación', 'btn-secondary tp-btn-small', function () { send('close-vote'); }));
         }
@@ -1239,10 +1844,10 @@
           var pl = pub.players.filter(function (q) { return q.name === n; })[0];
           var side = el('div', 'tp-duel__side');
           side.appendChild(tokenImg(pl.token, 'tp-duel__token'));
-          side.appendChild(el('span', 'tp-duel__name', n === me && !pub.offline ? 'Tú' : n));
+          side.appendChild(el('span', 'tp-duel__name', n === myTeam && !pub.offline ? 'Tú' : n));
           var r = pub.duel.rolls[n];
           if (r) side.appendChild(dieFace(r));
-          else if (pub.offline || n === me || (host && !pl.online)) side.appendChild(btn(pub.offline || n !== me ? 'Tira ' + n : 'Tirar', 'btn-primary', function () { send('duel-roll', n); }));
+          else if (pub.offline || n === myTeam || (host && !pl.online)) side.appendChild(btn(pub.offline || n !== myTeam ? 'Tira ' + n : 'Tirar', 'btn-primary', function () { send('duel-roll', n); }));
           else side.appendChild(el('span', 'tp-die tp-die--wait', '?'));
           duel.appendChild(side);
           if (i === 0) duel.appendChild(el('span', 'tp-duel__vs', 'VS'));
@@ -1254,7 +1859,7 @@
         waitMsg(['rolling', 'moving', 'spinning'].indexOf(pub.phase) !== -1 ? 'Mira el tablero.' : 'Le toca a ' + pub.current + '. Espera tu turno.');
         return w;
       }
-      var who = pub.offline || pub.current !== me ? pub.current : '';
+      var who = pub.offline || pub.current !== myTeam ? pub.current : '';
       if (pub.phase === 'roll') {
         var usable = (curr ? curr.items : []).filter(function (id, i, a) { return id !== 'estampita' && a.indexOf(id) === i; });
         if (usable.length) {
@@ -1350,7 +1955,12 @@
     if (!root || !game) return;
     var me = mp() && mp().isHost() ? mp().myName() : null;
     var actor = function (a, v) { handle(isOffline() ? (game.players[game.turn || 0] || {}).name : me, a, v); };
-    var priv = isOffline() ? (game.phase === 'mission' ? privateFor(current().name) : null) : (me ? privateFor(me) : null);
+    var priv;
+    if (isOffline()) {
+      if (game.phase === 'mission') priv = privateFor(current().name);
+      else if (game.phase === 'mg' && game.mg && game.mg.id === 'mimica') priv = { word: game.mg.data.word };
+      else priv = null;
+    } else priv = me ? privateFor(me) : null;
     render(root, publicState(), me, priv, actor, { isHost: true });
   }
 
@@ -1386,13 +1996,13 @@
       showNotice('Faltan jugadores', 'Tinki Party se juega con 2 a 8 jugadores. Agrega más en la pantalla de jugadores.', 'Ver jugadores');
       return;
     }
-    if (names.length > MAX_PLAYERS) {
+    if (names.length > MAX_PEOPLE) {
       clearTimers(); game = null;
-      showNotice('Máximo 8 fichas', 'Por ahora Tinki Party es para 2 a 8 jugadores. El modo parejas para grupos grandes llega en la próxima versión.', 'Ver jugadores');
+      showNotice('Máximo 16 personas', 'Tinki Party es para 2 a 16 personas: hasta 8 se juega solo y de 9 a 16 en parejas, una ficha por pareja.', 'Ver jugadores');
       return;
     }
-    // Si ya hay una partida con los mismos jugadores, se retoma
-    if (!game || game.players.map(function (p) { return p.name; }).join('|') !== names.join('|')) newLobby(names);
+    // Si ya hay una partida con las mismas personas, se retoma
+    if (!game || (game.people || []).join('|') !== names.join('|')) newLobby(names);
     changed();
   }
 

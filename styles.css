@@ -1459,3 +1459,30 @@ body:has(#rg-fab:not(.hidden)) #screen-statement .app-header{ padding-right:72px
 .tp-board{ isolation:isolate; z-index:0; }
 
 .tp-mission--dock{ text-align:left; }
+
+/* Tinki Party fase 3: minijuegos */
+.tp-mg{ background:var(--panel); border-radius:20px; padding:16px; display:flex; flex-direction:column; gap:10px; border-top:4px solid var(--gold); }
+.tp-mg__kind{ font-size:0.8rem; font-weight:700; color:var(--gold-soft, #ffd27a); }
+.tp-mg__name{ font-family:var(--font-display); font-size:1.5rem; font-weight:700; }
+.tp-mg__vs{ display:flex; align-items:center; justify-content:center; gap:14px; }
+.tp-mg__duelist{ display:flex; flex-direction:column; align-items:center; gap:4px; font-weight:800; }
+.tp-mg__vs-token{ width:56px; height:56px; }
+.tp-mg__body{ display:flex; flex-direction:column; gap:8px; align-items:center; text-align:center; }
+.tp-mg__text{ color:#e6def5; line-height:1.4; }
+.tp-mg__big{ font-family:var(--font-display); font-weight:700; font-size:1.4rem; line-height:1.25; }
+.tp-mg__letter{ font-size:4.5rem; color:var(--gold); line-height:1; }
+.tp-mg__boom{ color:var(--ember); font-size:2rem; }
+.tp-mg__timer{ font-weight:800; font-size:1.6rem; font-variant-numeric:tabular-nums; color:var(--gold-soft, #ffd27a); }
+.tp-mg__timer.is-low{ color:var(--ember); }
+.tp-mg__result{ font-size:1rem; line-height:1.4; }
+.tp-cards{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+.tp-card{ width:64px; height:88px; border-radius:10px; background:var(--paper, #f6f0e4); color:#241a3d; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+.tp-card__v{ font-family:var(--font-display); font-weight:800; font-size:1.6rem; }
+.tp-card__n{ font-size:0.7rem; font-weight:700; max-width:58px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tp-tap{ width:100%; height:180px; border-radius:20px; border:0; background:#271a42; color:var(--text-muted); font-family:var(--font-display); font-size:2rem; font-weight:800; touch-action:manipulation; }
+.tp-tap.is-go{ background:var(--gold); color:#241a3d; }
+.tp-tuti{ display:flex; flex-direction:column; gap:8px; }
+.tp-tuti__row{ display:flex; flex-direction:column; gap:3px; font-size:0.82rem; color:var(--text-muted); }
+.tp-tuti__row input{ min-height:44px; border-radius:12px; border:1px solid #3a2a5c; background:#1c1030; color:var(--text-primary); padding:0 12px; font:inherit; font-size:1rem; }
+.tp-tuti-res{ font-size:0.82rem; color:var(--text-muted); text-align:left; width:100%; }
+.tp-crono{ min-height:64px; }
