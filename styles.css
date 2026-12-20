@@ -1063,3 +1063,38 @@ body.room-online .instructions--online{ display:block; }
 .cp-card--mini{ width:34px; border-radius:5px; }
 .cp-table--many .cp-card--mini{ width:28px; border-radius:4px; }
 .cp-gone{ gap:4px; }
+
+/* Carta mayor 1–100: fichas numéricas, racha y tres botones */
+.num-row{ display:flex; justify-content:center; gap:22px; margin:18px 0 10px; }
+.num-slot{ margin:0; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.num-slot figcaption{ color:var(--text-muted); font-size:0.85rem; }
+.num-card{
+  width:112px; aspect-ratio:120 / 168; border-radius:14px;
+  display:grid; place-items:center;
+  background:var(--paper, #f6f0e4); color:var(--ink, #241a3d);
+  font-family:'Bricolage Grotesque', system-ui, sans-serif; font-weight:800;
+  font-size:2.9rem; letter-spacing:-0.03em; font-variant-numeric:tabular-nums;
+  box-shadow:0 10px 24px rgba(0,0,0,0.35), inset 0 0 0 3px #f4b93f;
+  animation:cardFlip 0.35s ease;
+}
+.num-slot:first-child .num-card{ transform:rotate(-4deg); }
+.num-slot:last-child .num-card{ transform:rotate(3deg); }
+.num-card.is-back{
+  animation:none; color:transparent;
+  background:
+    repeating-linear-gradient(45deg, rgba(244,185,63,0.16) 0 6px, transparent 6px 14px),
+    linear-gradient(160deg, #3a2a5c, #1c1030);
+  box-shadow:0 10px 24px rgba(0,0,0,0.35), inset 0 0 0 3px #a86a00;
+}
+.num-card.is-back::after{ content:'?'; color:#ffd27a; font-size:2.6rem; }
+.cm-streak{ display:flex; justify-content:center; gap:8px; margin:4px 0 6px; }
+.cm-streak span{ width:28px; height:8px; border-radius:4px; background:#3a2a5c; transition:background .25s; }
+.cm-streak span.is-on{ background:#f4b93f; }
+.cm-guess{ display:flex; gap:10px; flex:1; }
+.cm-guess .btn{ flex:1; padding-left:8px; padding-right:8px; }
+.cm-guess .cm-equal{ flex:0.8; }
+#cm-give{ margin-top:12px; }
+@media (prefers-reduced-motion: reduce){ .num-card{ animation:none; } }
+#cm-decide-buttons{ display:flex; gap:12px; flex:1; }
+#cm-decide-buttons .btn{ flex:1; }
+#g-cards .num-card{ animation:none; }
