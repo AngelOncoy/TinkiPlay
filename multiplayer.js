@@ -405,7 +405,14 @@
       if (players[st.cartaMayor.currentIndex] !== name) return;
       if (action === 'lower' && !isHidden('cm-guess-buttons')) $('btn-cm-lower').click();
       else if (action === 'higher' && !isHidden('cm-guess-buttons')) $('btn-cm-higher').click();
-      else if (action === 'next') clickIfVisible('btn-cm-next');
+      else if (action === 'equal' && !isHidden('cm-guess-buttons')) $('btn-cm-equal').click();
+      else if (action === 'pass' && !isHidden('cm-decide-buttons')) $('btn-cm-pass').click();
+      else if (action === 'continue' && !isHidden('cm-decide-buttons')) $('btn-cm-continue').click();
+      else if (action === 'give' && st.cartaMayor.phase === 'give') {
+        var gi = players.indexOf(String(value));
+        var gb = gi < 0 ? null : Array.prototype.find.call($('cm-give').querySelectorAll('.chip'), function (b) { return b.textContent === players[gi]; });
+        if (gb) gb.click();
+      } else if (action === 'next') clickIfVisible('btn-cm-next');
 
     } else if (onlineGame(screen)) {
       onlineGame(screen).handle(name, action, value);
@@ -584,12 +591,15 @@
       s.title = 'Carta mayor';
       s.turn = st.players[cm.currentIndex];
       s.status = txt('cm-status');
+      var waiting = $('cm-num-next-wrapper').classList.contains('is-waiting');
       s.cards = [
-        { src: $('cm-card-current').getAttribute('src'), alt: $('cm-card-current').alt, label: 'Actual' },
-        { src: $('cm-card-next').getAttribute('src'), alt: $('cm-card-next').alt, label: 'Siguiente', waiting: $('cm-card-next-wrapper').classList.contains('is-waiting') }
+        { num: String(cm.current === undefined ? '' : $('cm-num-current').textContent), label: 'Actual' },
+        { num: waiting ? '' : $('cm-num-next').textContent, label: 'Siguiente', waiting: waiting }
       ];
       s.result = resultOf('cm-result');
-      s.phase = cm.awaitingGuess ? 'guess' : 'next';
+      s.phase = cm.phase === 'done' ? 'next' : cm.phase;
+      s.streak = cm.streak;
+      s.others = cm.phase === 'give' ? st.players.filter(function (p, i) { return i !== cm.currentIndex; }) : [];
 
     } else if (onlineGame(screen)) {
       s.title = onlineGame(screen).title;
@@ -988,7 +998,26 @@
             key: 'guess',
             build: function (el) {
               el.appendChild(actionButton('Menor', 'btn-secondary', function () { sendAction('lower'); }, 'down'));
+              el.appendChild(actionButton('Igual', 'btn-secondary', function () { sendAction('equal'); }));
               el.appendChild(actionButton('Mayor', 'btn-primary', function () { sendAction('higher'); }, 'up'));
+            }
+          };
+        } else if (myTurn && s.phase === 'decide') {
+          actions = {
+            key: 'decide',
+            build: function (el) {
+              el.appendChild(actionButton('Pasar turno', 'btn-secondary', function () { sendAction('pass'); }));
+              el.appendChild(actionButton('Seguir racha', 'btn-primary', function () { sendAction('continue'); }));
+            }
+          };
+        } else if (myTurn && s.phase === 'give') {
+          extra = {
+            key: 'give|' + s.others.join(','),
+            build: function (el) {
+              var wrap = document.createElement('div');
+              wrap.className = 'choose-drinker';
+              s.others.forEach(function (n) { wrap.appendChild(chip(n, false, function () { sendAction('give', n); })); });
+              el.appendChild(wrap);
             }
           };
         } else if (myTurn && s.phase === 'next') actions = btnAction('next', 'Siguiente', 'btn-primary');
@@ -1089,6 +1118,17 @@
     el.innerHTML = '';
     if (!cards || !cards.length) return;
     cards.forEach(function (c) {
+      if (c.num !== undefined) {
+        var ns = document.createElement('figure');
+        ns.className = 'num-slot' + (c.waiting ? ' is-waiting' : '');
+        var nc = document.createElement('div');
+        nc.className = 'num-card' + (c.num ? '' : ' is-back');
+        nc.textContent = c.num;
+        ns.appendChild(nc);
+        if (c.label) { var nl = document.createElement('figcaption'); nl.textContent = c.label; ns.appendChild(nl); }
+        el.appendChild(ns);
+        return;
+      }
       var slot = document.createElement('figure');
       slot.className = 'deck-slot' + (c.waiting ? ' is-waiting' : '');
       var img = document.createElement('img');
@@ -1104,6 +1144,7 @@
       el.appendChild(slot);
     });
     el.classList.toggle('cards-row--single', cards.length === 1);
+    el.classList.toggle('num-row', cards[0].num !== undefined);
     show(el, true);
   }
 

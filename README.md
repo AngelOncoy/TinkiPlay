@@ -66,7 +66,7 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 | **Todito Party** | 8 cartas: suma 2 (mujeres), 3 (hombres), 4 (todos) y 5 (pones una regla hasta tu próximo turno). |
 | **Yo nunca nunca** | 55 frases sin repetir hasta agotarlas; confiesa o toma. |
 | **Quién es más probable** | 51 frases; el grupo apunta y toma el elegido. |
-| **Carta mayor** | ¿La siguiente carta es mayor o menor? Si fallas o hay empate, tomas. |
+| **Carta mayor** | Números del 1 al 100: ¿el siguiente es mayor, menor o igual? Fallar es 1 sorbo. Si aciertas, pasas turno o sigues la racha: fallar en racha son 2 sorbos y 3 aciertos seguidos te dejan mandar 2 sorbos. Atinarle al Igual también manda 2. |
 | **Carta mayor party** | Con sala: cada uno recibe una carta tapada, puede cambiarla a ciegas 2 veces y toca Listo. Cuenta 3, 2, 1: la más baja toma; si hay empate, desempate. |
 | **Ocho Locos** | Con sala: cada uno ve su mano en su celular. Mismo palo o número; el 8 es comodín, el 2 suma, J salta, Q cambia el sentido. El último con cartas toma. |
 
@@ -85,7 +85,7 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 
 1. **Crear sala**: en la pantalla de jugadores, el anfitrión toca "Crear sala" y pone su nombre.
 2. **Escanear el QR**: cada amigo lo escanea con la cámara o toca "Unirme" y escribe el código de 5 letras.
-3. **Jugar tu turno**: en Todito sacas carta, eliges quién toma o pones la regla; en Carta mayor adivinas mayor o menor.
+3. **Jugar tu turno**: en Todito sacas carta, eliges quién toma o pones la regla; en Carta mayor adivinas mayor, menor o igual y decides si sigues la racha.
 4. **Votar en vivo**: en "Quién es más probable" todos votan y se revela quién toma; en "Yo nunca nunca" marcas "Yo sí lo hice".
 
 </details>
@@ -183,7 +183,7 @@ Abre `http://localhost:8000`. No hay dependencias que instalar ni paso de build.
 | Frases de "Yo nunca nunca" | `yo-nunca-nunca.js` (`YO_NUNCA_STATEMENTS`) |
 | Frases de "Quién es más probable" | `mas-probable.js` (`MAS_PROBABLE_STATEMENTS`) |
 | Cartas y su significado en Todito | `script.js` (`TODITO_CARDS`, `TODITO_PARTY_CARDS`, `CARD_MEANINGS`) |
-| Mazo de Carta mayor | `script.js` (`CARTA_MAYOR_VALUES`) |
+| Reglas de Carta mayor (rango, racha) | `script.js` (`CM_STREAK_GOAL`, `randomNumber`) |
 | Colores | `styles.css` (`:root`) y `manifest.webmanifest` |
 | Íconos de la app | `icons/` |
 

@@ -38,7 +38,6 @@
   // yo-nunca-nunca.js y mas-probable.js (se cargan antes que este archivo,
   // por eso YO_NUNCA_STATEMENTS y MAS_PROBABLE_STATEMENTS ya existen aqui).
 
-  var CARTA_MAYOR_VALUES = ['A','2','3','4','6','7','8','9','10','J','Q','K'];
 
   // Cartas de la baraja de marca (cards/): el palo es solo visual en estos juegos
   var SUITS = ['corazon', 'oro', 'trebol', 'pica'];
@@ -513,81 +512,172 @@
      ======================================================================== */
   var cmRingEl = document.getElementById('cm-ring');
   var cmCurrentPlayerEl = document.getElementById('cm-current-player');
-  var cmCardCurrentEl = document.getElementById('cm-card-current');
-  var cmCardNextEl = document.getElementById('cm-card-next');
-  var cmCardNextWrapperEl = document.getElementById('cm-card-next-wrapper');
+  var cmNumCurrentEl = document.getElementById('cm-num-current');
+  var cmNumNextEl = document.getElementById('cm-num-next');
+  var cmNumNextWrapperEl = document.getElementById('cm-num-next-wrapper');
+  var cmStreakEl = document.getElementById('cm-streak');
   var cmStatusEl = document.getElementById('cm-status');
   var cmResultEl = document.getElementById('cm-result');
+  var cmGiveEl = document.getElementById('cm-give');
   var cmGuessButtonsEl = document.getElementById('cm-guess-buttons');
-  var btnCmLower = document.getElementById('btn-cm-lower');
-  var btnCmHigher = document.getElementById('btn-cm-higher');
+  var cmDecideButtonsEl = document.getElementById('cm-decide-buttons');
   var btnCmNext = document.getElementById('btn-cm-next');
+
+  // Reglas: números del 1 al 100. Fallar en el primer intento = 1 sorbo.
+  // Tras acertar se puede pasar el turno (a salvo) o seguir la racha:
+  // fallar en racha = 2 sorbos; 3 aciertos seguidos = mandas 2 sorbos.
+  // Adivinar "Igual" y acertar = mandas 2 sorbos al toque.
+  var CM_STREAK_GOAL = 3;
+  function randomNumber(){ return 1 + Math.floor(Math.random() * 100); }
 
   function initCartaMayor(){
     state.cartaMayor = {
       currentIndex: 0,
-      currentCardIdx: Math.floor(Math.random() * CARTA_MAYOR_VALUES.length),
-      currentSuit: randomSuit(),
+      current: randomNumber(),
+      streak: 0,
+      phase: 'guess',          // guess | decide | give | done
       awaitingGuess: true
     };
     renderCartaMayorTurn();
   }
 
-  function renderCartaMayorTurn(){
+  function setNumber(el, n){
+    el.classList.remove('is-back');
+    el.textContent = String(n);
+    el.removeAttribute('aria-label');
+  }
+
+  function renderStreak(){
+    var dots = cmStreakEl.children;
+    for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('is-on', i < state.cartaMayor.streak);
+  }
+
+  function showCmPhase(phase){
     var cm = state.cartaMayor;
-    cmCurrentPlayerEl.textContent = state.players[cm.currentIndex];
+    cm.phase = phase;
+    cm.awaitingGuess = phase === 'guess';
+    cmGuessButtonsEl.classList.toggle('hidden', phase !== 'guess');
+    cmDecideButtonsEl.classList.toggle('hidden', phase !== 'decide');
+    cmGiveEl.classList.toggle('hidden', phase !== 'give');
+    btnCmNext.classList.toggle('hidden', phase !== 'done');
+  }
+
+  // Nueva adivinanza del mismo jugador (inicio de turno o seguir la racha)
+  function renderCmGuess(){
+    var cm = state.cartaMayor;
+    var name = state.players[cm.currentIndex];
+    cmCurrentPlayerEl.textContent = name;
     renderTurnRing(cmRingEl, state.players.length, cm.currentIndex);
-    setCard(cmCardCurrentEl, CARTA_MAYOR_VALUES[cm.currentCardIdx], cm.currentSuit);
-
-    cmCardNextEl.src = '/cards/dorso.svg';
-    cmCardNextEl.alt = 'Carta tapada';
-    cmCardNextWrapperEl.classList.add('is-waiting');
-    cmStatusEl.textContent = state.players[cm.currentIndex] + ', ¿la siguiente carta será mayor o menor?';
+    setNumber(cmNumCurrentEl, cm.current);
+    cmNumNextEl.textContent = '';
+    cmNumNextEl.classList.add('is-back');
+    cmNumNextEl.setAttribute('aria-label', 'Número tapado');
+    cmNumNextWrapperEl.classList.add('is-waiting');
+    renderStreak();
+    cmStatusEl.textContent = cm.streak > 0
+      ? name + ', vas ' + cm.streak + ' de ' + CM_STREAK_GOAL + '. Si fallas ahora, son 2 sorbos.'
+      : name + ', ¿el siguiente número será mayor o menor que ' + cm.current + '?';
     cmResultEl.classList.add('hidden');
+    showCmPhase('guess');
+  }
 
-    cmGuessButtonsEl.classList.remove('hidden');
-    btnCmNext.classList.add('hidden');
-    cm.awaitingGuess = true;
+  function renderCartaMayorTurn(){
+    state.cartaMayor.streak = 0;
+    renderCmGuess();
+  }
+
+  function cmResult(text, drink){
+    cmResultEl.textContent = text;
+    cmResultEl.classList.remove('hidden');
+    cmResultEl.classList.toggle('result-box--drink', !!drink);
+  }
+
+  function openCmGive(){
+    var cm = state.cartaMayor;
+    var name = state.players[cm.currentIndex];
+    cmGiveEl.innerHTML = '';
+    state.players.forEach(function(p, idx){
+      if (idx === cm.currentIndex) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = p;
+      b.addEventListener('click', function(){ giveCm(idx); });
+      cmGiveEl.appendChild(b);
+    });
+    cmStatusEl.textContent = name + ', elige a quién le mandas 2 sorbos.';
+    showCmPhase('give');
+  }
+
+  function giveCm(idx){
+    var cm = state.cartaMayor;
+    if (cm.phase !== 'give' || idx === cm.currentIndex || !state.players[idx]) return;
+    var name = state.players[cm.currentIndex];
+    cmResult(name + ' le manda 2 sorbos a ' + state.players[idx] + '.', true);
+    cmStatusEl.textContent = '¡Racha cumplida!';
+    cm.streak = 0;
+    renderStreak();
+    showCmPhase('done');
   }
 
   function guessCartaMayor(direction){
     var cm = state.cartaMayor;
-    if (!cm.awaitingGuess) return;
-    cm.awaitingGuess = false;
-
-    var nextIdx = Math.floor(Math.random() * CARTA_MAYOR_VALUES.length);
-    var nextSuit = randomSuit();
-    setCard(cmCardNextEl, CARTA_MAYOR_VALUES[nextIdx], nextSuit);
-    cmCardNextWrapperEl.classList.remove('is-waiting');
+    if (cm.phase !== 'guess') return;
+    var next = randomNumber();
+    setNumber(cmNumNextEl, next);
+    cmNumNextWrapperEl.classList.remove('is-waiting');
 
     var name = state.players[cm.currentIndex];
-    var correct;
-    if (nextIdx === cm.currentCardIdx){
-      // Empate: no hubo ni mayor ni menor, la casa dicta que toma quien adivinó
-      correct = false;
-      cmResultEl.textContent = '¡Empate! ' + name + ' toma.';
-    } else {
-      correct = direction === 'higher' ? nextIdx > cm.currentCardIdx : nextIdx < cm.currentCardIdx;
-      cmResultEl.textContent = correct
-        ? '¡Acertaste! ' + name + ' se salva.'
-        : '¡Fallaste! ' + name + ' toma.';
-    }
-    cmResultEl.classList.remove('hidden');
-    cmResultEl.classList.toggle('result-box--drink', !correct);
+    var correct = direction === 'equal' ? next === cm.current
+      : next === cm.current ? false
+      : direction === 'higher' ? next > cm.current : next < cm.current;
+    var prev = cm.current;
+    cm.current = next; // el número revelado pasa a ser el actual
 
-    cm.currentCardIdx = nextIdx; // la carta revelada pasa a ser la nueva carta "actual"
-    cm.currentSuit = nextSuit;
-    cmGuessButtonsEl.classList.add('hidden');
-    btnCmNext.classList.remove('hidden');
+    if (!correct){
+      var sips = cm.streak > 0 ? 2 : 1;
+      cmResult((next === prev ? '¡Salió igual! ' : '¡Fallaste! ') + name + ' toma ' + sips + (sips === 1 ? ' sorbo.' : ' sorbos.'), true);
+      cmStatusEl.textContent = 'Salió ' + next + '.';
+      cm.streak = 0;
+      renderStreak();
+      showCmPhase('done');
+      return;
+    }
+
+    if (direction === 'equal'){
+      cmResult('¡Le atinaste al ' + next + '! ' + name + ' manda 2 sorbos.', false);
+      openCmGive();
+      return;
+    }
+
+    cm.streak++;
+    renderStreak();
+    if (cm.streak >= CM_STREAK_GOAL){
+      cmResult('¡' + CM_STREAK_GOAL + ' seguidas! Salió ' + next + '.', false);
+      openCmGive();
+      return;
+    }
+    cmResult('¡Acertaste! Salió ' + next + '. Racha ' + cm.streak + ' de ' + CM_STREAK_GOAL + '.', false);
+    cmStatusEl.textContent = name + ', ¿te salvas o sigues? Si sigues y fallas, son 2 sorbos.';
+    showCmPhase('decide');
   }
 
-  btnCmLower.addEventListener('click', function(){ guessCartaMayor('lower'); });
-  btnCmHigher.addEventListener('click', function(){ guessCartaMayor('higher'); });
-  btnCmNext.addEventListener('click', function(){
+  function nextCmPlayer(){
     var cm = state.cartaMayor;
     cm.currentIndex = leftOf(cm.currentIndex);
     renderCartaMayorTurn();
+  }
+
+  document.getElementById('btn-cm-lower').addEventListener('click', function(){ guessCartaMayor('lower'); });
+  document.getElementById('btn-cm-higher').addEventListener('click', function(){ guessCartaMayor('higher'); });
+  document.getElementById('btn-cm-equal').addEventListener('click', function(){ guessCartaMayor('equal'); });
+  document.getElementById('btn-cm-pass').addEventListener('click', function(){
+    if (state.cartaMayor.phase === 'decide') nextCmPlayer();
   });
+  document.getElementById('btn-cm-continue').addEventListener('click', function(){
+    if (state.cartaMayor.phase === 'decide') renderCmGuess();
+  });
+  btnCmNext.addEventListener('click', nextCmPlayer);
 
   /* ========================================================================
      INICIO

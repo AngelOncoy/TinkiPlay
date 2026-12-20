@@ -179,7 +179,7 @@
           <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9.5 10L12 7.5l2.5 2.5M9.5 14l2.5 2.5 2.5-2.5"/></svg></span>
           <span class="game-card__text">
             <span class="game-card__title">Carta mayor</span>
-            <span class="game-card__subtitle">¿Sube o baja? Adivina y sigue</span>
+            <span class="game-card__subtitle">Números del 1 al 100: ¿mayor o menor? Racha de 3 y mandas tragos</span>
           </span>
           <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
@@ -279,25 +279,32 @@
       <p class="turn-label">Turno de</p>
       <h2 id="cm-current-player" class="current-player-name">—</h2>
 
-      <div class="cards-row">
-        <figure class="deck-slot">
-          <img id="cm-card-current" class="deck-card" src="/cards/dorso.svg" alt="" />
+      <div class="num-row">
+        <figure class="num-slot">
+          <div id="cm-num-current" class="num-card">50</div>
           <figcaption>Actual</figcaption>
         </figure>
-        <figure class="deck-slot is-waiting" id="cm-card-next-wrapper">
-          <img id="cm-card-next" class="deck-card" src="/cards/dorso.svg" alt="Carta tapada" />
+        <figure class="num-slot is-waiting" id="cm-num-next-wrapper">
+          <div id="cm-num-next" class="num-card is-back" aria-label="Número tapado"></div>
           <figcaption>Siguiente</figcaption>
         </figure>
       </div>
 
-      <p id="cm-status" class="status-text" aria-live="polite">¿La siguiente carta será mayor o menor?</p>
+      <div id="cm-streak" class="cm-streak" aria-label="Racha"><span></span><span></span><span></span></div>
+      <p id="cm-status" class="status-text" aria-live="polite">¿El siguiente número será mayor o menor?</p>
       <div id="cm-result" class="result-box hidden" aria-live="polite"></div>
+      <div id="cm-give" class="choose-drinker hidden"></div>
     </div>
 
     <footer class="app-footer">
-      <div class="footer-dual" id="cm-guess-buttons" style="display:flex; gap:12px; flex:1;">
+      <div class="footer-dual cm-guess" id="cm-guess-buttons">
         <button id="btn-cm-lower" class="btn btn-secondary btn-large" type="button"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Menor</button>
+        <button id="btn-cm-equal" class="btn btn-secondary btn-large cm-equal" type="button">Igual</button>
         <button id="btn-cm-higher" class="btn btn-primary btn-large" type="button"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>Mayor</button>
+      </div>
+      <div class="footer-dual hidden" id="cm-decide-buttons">
+        <button id="btn-cm-pass" class="btn btn-secondary btn-large" type="button">Pasar turno</button>
+        <button id="btn-cm-continue" class="btn btn-primary btn-large" type="button">Seguir racha</button>
       </div>
       <button id="btn-cm-next" class="btn btn-primary btn-large hidden" type="button">Siguiente</button>
     </footer>
