@@ -140,6 +140,14 @@
 
     <div class="content">
       <div class="game-grid" id="game-grid">
+        <button class="game-card game-card--featured" data-game="tinki-party" style="--card-accent:var(--gold)">
+          <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg></span>
+          <span class="game-card__text">
+            <span class="game-card__title">Tinki Party</span>
+            <span class="game-card__subtitle">El tablero de la previa: dado, soles y vasos, como Mario Party</span>
+          </span>
+          <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
         <button class="game-card" data-game="todito" style="--card-accent:var(--gold)">
           <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2"/><rect x="9" y="6" width="11" height="15" rx="2"/><path d="M11.8 16.5v-4.2l1.6 1.3 1.1-2.4 1.1 2.4 1.6-1.3v4.2z"/></svg></span>
           <span class="game-card__text">
@@ -352,6 +360,19 @@
       </div>
       <button id="btn-cm-next" class="btn btn-primary btn-large hidden" type="button">Siguiente</button>
     </footer>
+  </section>
+
+  <!-- ==================================================================
+       PANTALLA · Tinki Party (tablero)
+       ================================================================== -->
+  <section id="screen-tinki" class="screen">
+    <header class="app-header">
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <h1>Tinki Party</h1>
+    </header>
+    <div class="content tp-content">
+      <div id="tp-root"></div>
+    </div>
   </section>
 
   <!-- ==================================================================
@@ -615,6 +636,8 @@
 <script src="picante.js"></script>
 <script src="party-decks.js"></script>
 <script src="party-games.js"></script>
+<script src="tablero-data.js"></script>
+<script src="tablero.js"></script>
 <script src="pwa.js"></script>
 </body>
 </html>

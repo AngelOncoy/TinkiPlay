@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -30 240 240" width="240" height="240"><defs><filter id="sticker2" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="7" result="d"/><feFlood flood-color="#f6f0e4"/><feComposite in2="d" operator="in" result="o"/><feOffset in="o" dy="6" result="s"/><feFlood flood-color="#0c0616" flood-opacity=".55"/><feComposite in2="s" operator="in" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#sticker2)">
+<path d="M14,70 q0,-22 22,-22 h104 q30,0 44,44 v52 q0,8 -8,8 h-154 q-8,0 -8,-8z" fill="#f6f0e4" stroke="#241a3d" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M14,118 h170 v12 h-170z" fill="#ff4d6d"/>
+<path d="M14,130 h170 v8 h-170z" fill="#f4b93f"/>
+<path d="M100,96 l40,-30 h14 l-40,30z M120,96 l40,-30 h8 l-36,30z" fill="#38d996"/>
+<path d="M14,70 q0,-22 22,-22 h104 q30,0 44,44 v52 q0,8 -8,8 h-154 q-8,0 -8,-8z" fill="none" stroke="#241a3d" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="24" y="60" width="30" height="26" rx="5" fill="#cfe6ff" stroke="#241a3d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M146,58 q22,6 30,34 h-30z" fill="#cfe6ff" stroke="#241a3d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="150" y="76" width="18" height="10" rx="2" fill="#f4b93f" stroke="#241a3d" stroke-width="2.5"/>
+<path d="M62,56 h48 v88 h-48z" fill="#1c1030" stroke="#241a3d" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M112,56 h28 v62 h-28z" fill="#cfe6ff" stroke="#241a3d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M66,140 l-2,-34 q2,-12 14,-14 l14,4 l2,44z" fill="#38d996" stroke="#241a3d" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M74,98 l-30,-30" fill="none" stroke="#241a3d" stroke-width="12" stroke-linecap="round"/>
+<path d="M74,98 l-30,-30" fill="none" stroke="#d79a6a" stroke-width="6" stroke-linecap="round"/>
+<circle cx="40" cy="64" r="8" fill="#d79a6a" stroke="#241a3d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M32,56 l-6,-6 M40,52 v-8 M48,56 l6,-6" stroke="#f4b93f" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M90,96 l16,-8 v-4" fill="none" stroke="#241a3d" stroke-width="10" stroke-linecap="round"/>
+<path d="M90,96 l16,-8 v-4" fill="none" stroke="#d79a6a" stroke-width="5" stroke-linecap="round"/>
+<circle cx="80" cy="78" r="13" fill="#d79a6a" stroke="#241a3d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M66,74 q12,-18 28,-6 l10,2 q-4,6 -12,4 z" fill="#ff4d6d" stroke="#241a3d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="76" cy="80" r="2.5" fill="#241a3d"/>
+<path d="M70,86 q6,6 12,0 z" fill="#f6f0e4" stroke="#241a3d" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M10,140 h18 M170,140 h20" stroke="#a8a1b8" stroke-width="8" stroke-linecap="round"/>
+<circle cx="44" cy="152" r="20" fill="#241a3d"/><circle cx="44" cy="152" r="9" fill="#a8a1b8" stroke="#241a3d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="150" cy="152" r="20" fill="#241a3d"/><circle cx="150" cy="152" r="9" fill="#a8a1b8" stroke="#241a3d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g></svg>
