@@ -478,9 +478,13 @@
 
   function initStatement(category){
     var pool = category === 'yoNunca' ? YO_NUNCA_STATEMENTS : MAS_PROBABLE_STATEMENTS;
+    // Modo picante +18: suma sus frases y lleva su propio registro de vistas
+    var picante = window.TinkiPicante ? window.TinkiPicante.extra(category) : [];
+    if (picante.length) pool = pool.concat(picante);
     state.statement.category = category;
+    state.statement.storeKey = picante.length ? category + '-picante' : category;
     state.statement.pool = pool;
-    state.statement.shownIndices = loadShown(category);
+    state.statement.shownIndices = loadShown(state.statement.storeKey);
     statementTitleEl.textContent = category === 'yoNunca' ? 'Yo nunca nunca' : 'Quién es más probable';
     document.getElementById('statement-card').setAttribute('data-category', category);
     pickNextStatement();
@@ -501,7 +505,7 @@
     var pick = remaining[Math.floor(Math.random() * remaining.length)];
     s.currentIndex = pick;
     s.shownIndices.push(pick);
-    saveShown(s.category, s.shownIndices);
+    saveShown(s.storeKey || s.category, s.shownIndices);
 
     statementTextEl.textContent = s.pool[pick];
     statementProgressEl.textContent = (reset ? 'Nueva ronda de frases. ' : '') +

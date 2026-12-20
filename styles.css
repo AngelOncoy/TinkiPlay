@@ -1192,3 +1192,19 @@ body.room-online .instructions--online{ display:block; }
 /* El botón de regla va en la cabecera para no tapar los botones del juego */
 .rg-fab{ top:calc(10px + env(safe-area-inset-top)); bottom:auto; right:14px; width:42px; height:42px; }
 .rg-fab svg{ width:20px; height:20px; }
+
+/* Modo picante +18 */
+.badge-18{
+  display:inline-block; vertical-align:middle; margin-left:4px;
+  padding:1px 7px; border-radius:999px; font-size:0.72rem; font-weight:800;
+  background:var(--ember); color:#2b0410; letter-spacing:0.02em;
+}
+.pic-card .rg-modal__title{ color:#b3203d; }
+body.picante-on .app-header h1::after{
+  content:'+18'; display:inline-block; vertical-align:middle; margin-left:8px;
+  padding:1px 7px; border-radius:999px; font-size:0.7rem; font-weight:800;
+  background:var(--ember); color:#2b0410; font-family:var(--font-body, system-ui);
+}
+body.picante-on #screen-players .app-header h1::after,
+body.picante-on #screen-guest .app-header h1::after,
+body.picante-on #screen-join .app-header h1::after{ content:none; }

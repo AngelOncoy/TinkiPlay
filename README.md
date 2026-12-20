@@ -74,6 +74,7 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 | **Ocho Locos** | Con sala: cada uno ve su mano en su celular. Mismo palo o número; el 8 es comodín, el 2 suma, J salta, Q cambia el sentido. El último con cartas toma. |
 
 - **Modo Regla global**: se activa en el menú. Cada 5 turnos, en cualquier juego, sale una regla para todos ("Prohibido decir sí o no", "Solo se toma con la izquierda"). Dura 10 minutos o hasta la siguiente; el botón de la estrella la muestra o saca otra.
+- **Modo picante +18**: interruptor en el menú que siempre pide confirmar la edad. Suma cartas sobre ex, ligues e intimidad con doble sentido (nada explícito) a Yo nunca nunca, Más probable, Reto/Verdad/Shot, Toman los que, Papa Caliente y las reglas. Los retos con contacto son solo si la otra persona acepta, y siempre se puede pasar con un shot. Se apaga al cerrar el navegador.
 - **Jugadores en orden de asiento**: se guardan en el navegador, se reordenan y el turno pasa a la izquierda.
 - **Multijugador con QR**: el celular del anfitrión es la sala; los amigos escanean el QR o escriben un código de 5 letras. Cada uno juega su turno, **vota en vivo** en "Quién es más probable" y marca "Yo sí lo hice" en "Yo nunca nunca". Se reconecta solo si alguien recarga.
 - **PWA instalable**: ícono en la pantalla de inicio, pantalla completa, modo sin conexión y aviso de nueva versión.
@@ -131,6 +132,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── multiplayer.js         # Salas, QR, sincronización y votos en vivo
 ├── ocho-locos.js          # Ocho Locos: reglas, mano privada y mesa
 ├── carta-party.js         # Carta mayor party: cartas tapadas, cuenta y desempate
+├── picante.js             # Modo picante +18: cartas extra y aviso de edad
 ├── party-decks.js         # Mazos de Papa Caliente, Reto/Verdad/Shot, Toman los que y reglas
 ├── party-games.js         # Papa Caliente, Reto/Verdad/Shot, Toman los que y modo Regla global
 ├── yo-nunca-nunca.js      # Frases de "Yo nunca nunca"

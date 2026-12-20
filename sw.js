@@ -6,7 +6,7 @@
 // - CSS/JS/íconos: caché primero y se actualiza en segundo plano.
 // Al publicar cambios, sube CACHE_VERSION para limpiar cachés viejas.
 // ============================================================
-const CACHE_VERSION = 'v12';
+const CACHE_VERSION = 'v13';
 const CACHE_NAME = 'tinkiplay-' + CACHE_VERSION;
 
 const APP_SHELL = [
@@ -18,6 +18,7 @@ const APP_SHELL = [
   '/multiplayer.js',
   '/ocho-locos.js',
   '/carta-party.js',
+  '/picante.js',
   '/party-decks.js',
   '/party-games.js',
   '/icons/icono-ocho-locos.svg',
