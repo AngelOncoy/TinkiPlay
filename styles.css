@@ -1260,6 +1260,8 @@ body:has(#rg-fab:not(.hidden)) #screen-statement .app-header{ padding-right:72px
 .g-fire .i{ width:17px; height:17px; }
 @media (prefers-reduced-motion: reduce){
   .btn-fueguito[aria-pressed="true"] .i{ animation:none; }
+}
+
 /* ==========================================================================
    TINKI PARTY (tablero)
    ========================================================================== */

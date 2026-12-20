@@ -178,7 +178,7 @@
     if (sc !== -1 && game.asked !== p.node && p.soles >= SHORTCUT_PRICE) {
       game.phase = 'choose';
       game.choice = sc;
-      game.log = p.name + ', ¿tomas el atajo por ' + soles(SHORTCUT_PRICE) + '? Te quedan ' + game.steps + (game.steps === 1 ? ' paso.' : ' pasos.');
+      game.log = p.name + ', ¿tomas el atajo por ' + soles(SHORTCUT_PRICE) + '?' + (game.steps === 1 ? ' Te queda 1 paso.' : ' Te quedan ' + game.steps + ' pasos.');
       changed();
       return;
     }
