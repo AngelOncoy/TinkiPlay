@@ -405,7 +405,14 @@
       if (players[st.cartaMayor.currentIndex] !== name) return;
       if (action === 'lower' && !isHidden('cm-guess-buttons')) $('btn-cm-lower').click();
       else if (action === 'higher' && !isHidden('cm-guess-buttons')) $('btn-cm-higher').click();
-      else if (action === 'next') clickIfVisible('btn-cm-next');
+      else if (action === 'equal' && !isHidden('cm-guess-buttons')) $('btn-cm-equal').click();
+      else if (action === 'pass' && !isHidden('cm-decide-buttons')) $('btn-cm-pass').click();
+      else if (action === 'continue' && !isHidden('cm-decide-buttons')) $('btn-cm-continue').click();
+      else if (action === 'give' && st.cartaMayor.phase === 'give') {
+        var gi = players.indexOf(String(value));
+        var gb = gi < 0 ? null : Array.prototype.find.call($('cm-give').querySelectorAll('.chip'), function (b) { return b.textContent === players[gi]; });
+        if (gb) gb.click();
+      } else if (action === 'next') clickIfVisible('btn-cm-next');
 
     } else if (onlineGame(screen)) {
       onlineGame(screen).handle(name, action, value);
@@ -561,6 +568,7 @@
     var st = R.state;
     var screen = activeScreen();
     var s = { screen: screen, players: st.players.slice(), online: Object.keys(mp.conns), host: mp.myName };
+    s.grule = R.globalRule ? R.globalRule() : null;
 
     if (screen === 'screen-todito') {
       var t = st.todito;
@@ -584,12 +592,32 @@
       s.title = 'Carta mayor';
       s.turn = st.players[cm.currentIndex];
       s.status = txt('cm-status');
+      var waiting = $('cm-num-next-wrapper').classList.contains('is-waiting');
       s.cards = [
-        { src: $('cm-card-current').getAttribute('src'), alt: $('cm-card-current').alt, label: 'Actual' },
-        { src: $('cm-card-next').getAttribute('src'), alt: $('cm-card-next').alt, label: 'Siguiente', waiting: $('cm-card-next-wrapper').classList.contains('is-waiting') }
+        { num: String(cm.current === undefined ? '' : $('cm-num-current').textContent), label: 'Actual' },
+        { num: waiting ? '' : $('cm-num-next').textContent, label: 'Siguiente', waiting: waiting }
       ];
       s.result = resultOf('cm-result');
-      s.phase = cm.awaitingGuess ? 'guess' : 'next';
+      s.phase = cm.phase === 'done' ? 'next' : cm.phase;
+      s.streak = cm.streak;
+      s.others = cm.phase === 'give' ? st.players.filter(function (p, i) { return i !== cm.currentIndex; }) : [];
+
+    } else if ($(screen) && $(screen).hasAttribute('data-mirror')) {
+      // Juegos de un celular: los invitados ven la carta en vivo
+      var root = $(screen);
+      var q = function (sel) { return root.querySelector(sel); };
+      var card = q('[data-mirror-card]');
+      var turnEl = q('[data-mirror-turn]');
+      var res = q('[data-mirror-result]');
+      s.title = q('h1').textContent;
+      s.turn = turnEl ? turnEl.textContent : null;
+      s.status = (q('[data-mirror-status]') || {}).textContent || '';
+      s.mirror = card && !card.classList.contains('hidden') ? {
+        label: card.querySelector('.statement-card__label').textContent,
+        text: card.querySelector('p').textContent,
+        category: card.getAttribute('data-category')
+      } : null;
+      s.result = res && !res.classList.contains('hidden') ? { text: res.textContent, drink: res.classList.contains('result-box--drink') } : null;
 
     } else if (onlineGame(screen)) {
       s.title = onlineGame(screen).title;
@@ -933,6 +961,14 @@
     var ruleEl = $('g-rule');
     show(turnWrap, false); show(cardsEl, false); show(stmtEl, false);
     show(resultEl, false); show(ruleEl, false); show('g-game', false);
+    var gr = $('g-grule');
+    show(gr, !!(s && s.grule && !mp.guestMsg));
+    if (s && s.grule) {
+      gr.textContent = '';
+      var grl = document.createElement('strong'); grl.textContent = 'Regla global: ';
+      gr.appendChild(grl);
+      gr.appendChild(document.createTextNode(s.grule.text + ' (' + s.grule.min + ' min)'));
+    }
 
     var extra = { key: 'none', build: null };
     var actions = { key: 'none', build: null };
@@ -988,7 +1024,26 @@
             key: 'guess',
             build: function (el) {
               el.appendChild(actionButton('Menor', 'btn-secondary', function () { sendAction('lower'); }, 'down'));
+              el.appendChild(actionButton('Igual', 'btn-secondary', function () { sendAction('equal'); }));
               el.appendChild(actionButton('Mayor', 'btn-primary', function () { sendAction('higher'); }, 'up'));
+            }
+          };
+        } else if (myTurn && s.phase === 'decide') {
+          actions = {
+            key: 'decide',
+            build: function (el) {
+              el.appendChild(actionButton('Pasar turno', 'btn-secondary', function () { sendAction('pass'); }));
+              el.appendChild(actionButton('Seguir racha', 'btn-primary', function () { sendAction('continue'); }));
+            }
+          };
+        } else if (myTurn && s.phase === 'give') {
+          extra = {
+            key: 'give|' + s.others.join(','),
+            build: function (el) {
+              var wrap = document.createElement('div');
+              wrap.className = 'choose-drinker';
+              s.others.forEach(function (n) { wrap.appendChild(chip(n, false, function () { sendAction('give', n); })); });
+              el.appendChild(wrap);
             }
           };
         } else if (myTurn && s.phase === 'next') actions = btnAction('next', 'Siguiente', 'btn-primary');
@@ -1000,6 +1055,31 @@
       statusEl.textContent = '';
       show('g-game', true);
       onlineGame(s.screen).render($('g-game'), s.game, me, s.priv, sendAction, {});
+
+    } else if (s.mirror !== undefined) {
+      $('g-title').textContent = s.title || '';
+      if (s.turn) {
+        show(turnWrap, true);
+        $('g-turn').textContent = s.turn === me ? '¡Tú!' : s.turn;
+        turnWrap.classList.toggle('g-my-turn', s.turn === me);
+      }
+      statusEl.textContent = s.status || '';
+      renderResult(s.result);
+      if (s.mirror) {
+        extra = {
+          key: 'mirror|' + s.mirror.category + '|' + s.mirror.text,
+          build: function (el) {
+            var c = document.createElement('div');
+            c.className = 'statement-card';
+            c.setAttribute('data-category', s.mirror.category);
+            var l = document.createElement('span'); l.className = 'statement-card__label'; l.textContent = s.mirror.label;
+            var t = document.createElement('p'); t.textContent = s.mirror.text;
+            c.appendChild(l); c.appendChild(t); el.appendChild(c);
+            var h = document.createElement('p'); h.className = 'hint'; h.textContent = 'Lo maneja el celular de ' + (s.host || 'el anfitrión') + '.';
+            el.appendChild(h);
+          }
+        };
+      }
 
     } else if (s.screen === 'screen-statement') {
       $('g-title').textContent = s.title || '';
@@ -1089,6 +1169,17 @@
     el.innerHTML = '';
     if (!cards || !cards.length) return;
     cards.forEach(function (c) {
+      if (c.num !== undefined) {
+        var ns = document.createElement('figure');
+        ns.className = 'num-slot' + (c.waiting ? ' is-waiting' : '');
+        var nc = document.createElement('div');
+        nc.className = 'num-card' + (c.num ? '' : ' is-back');
+        nc.textContent = c.num;
+        ns.appendChild(nc);
+        if (c.label) { var nl = document.createElement('figcaption'); nl.textContent = c.label; ns.appendChild(nl); }
+        el.appendChild(ns);
+        return;
+      }
       var slot = document.createElement('figure');
       slot.className = 'deck-slot' + (c.waiting ? ' is-waiting' : '');
       var img = document.createElement('img');
@@ -1104,6 +1195,7 @@
       el.appendChild(slot);
     });
     el.classList.toggle('cards-row--single', cards.length === 1);
+    el.classList.toggle('num-row', cards[0].num !== undefined);
     show(el, true);
   }
 
