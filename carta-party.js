@@ -105,6 +105,7 @@
 
   function reveal() {
     game.phase = 'reveal';
+    if (window.TinkiPlay.turnTick) window.TinkiPlay.turnTick();
     game.count = 0;
     var min = Math.min.apply(null, game.inRound.map(function (p) { return value(game.cards[p]); }));
     game.lowest = game.inRound.filter(function (p) { return value(game.cards[p]) === min; });

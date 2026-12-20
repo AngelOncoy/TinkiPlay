@@ -183,6 +183,30 @@
           </span>
           <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
+        <button class="game-card" data-game="papa" style="--card-accent:var(--ember)">
+          <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 13c0-4 3.2-7 7-7s7 3 7 6.8-3.3 7.2-7.4 7.2S4.5 17 4.5 13z"/><path d="M9 12h.01M12.5 15.5h.01M14 10.5h.01"/><path d="M15.5 6.6c.6-1.6 1.9-2.5 3.4-2.4"/><path d="M20.6 2.4l.6-.9M21.3 4.6h1.2"/></svg></span>
+          <span class="game-card__text">
+            <span class="game-card__title">Papa Caliente</span>
+            <span class="game-card__subtitle">Di algo de la categoría y pasa el celular antes de que explote</span>
+          </span>
+          <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <button class="game-card" data-game="rvs" style="--card-accent:var(--gold)">
+          <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h10l-1.5 14a1.5 1.5 0 0 1-1.5 1.3H7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M4.6 10h8.8"/><path d="M17.2 8.3a2.3 2.3 0 1 1 3 2.2c-.7.3-1.1.8-1.1 1.6"/><path d="M19.1 15h.01"/></svg></span>
+          <span class="game-card__text">
+            <span class="game-card__title">Reto, Verdad o Shot</span>
+            <span class="game-card__subtitle">Cumple o te tomas el shot</span>
+          </span>
+          <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <button class="game-card" data-game="toman" style="--card-accent:var(--mint)">
+          <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h5l-.6 10a1 1 0 0 1-1 1H4.6a1 1 0 0 1-1-1z"/><path d="M9.5 6h5l-.6 13a1 1 0 0 1-1 1h-1.8a1 1 0 0 1-1-1z"/><path d="M16 9h5l-.6 10a1 1 0 0 1-1 1h-1.8a1 1 0 0 1-1-1z"/><path d="M3.3 13h4.4M9.8 11h4.4M16.3 13h4.4"/></svg></span>
+          <span class="game-card__text">
+            <span class="game-card__title">Toman los que…</span>
+            <span class="game-card__subtitle">Un toque, una condición: toman los que cumplan</span>
+          </span>
+          <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
         <button class="game-card" data-game="carta-party" style="--card-accent:var(--gold-soft)">
           <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="10" height="15" rx="2"/><path d="M9 3.5h8a2 2 0 0 1 2 2v11"/><path d="M15.5 2h4.5v4.5"/><path d="M6.5 11l1.5-1.5 1.5 1.5M6.5 14l1.5 1.5 1.5-1.5"/></svg></span>
           <span class="game-card__text">
@@ -198,6 +222,16 @@
             <span class="game-card__subtitle">Cada uno con su mano en el celular. Necesita sala.</span>
           </span>
           <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <div class="modes">
+        <h2 class="modes__title">Modos</h2>
+        <button id="mode-regla" class="mode-row" type="button" role="switch" aria-checked="false">
+          <span class="mode-row__text">
+            <span class="mode-row__title">Regla global</span>
+            <span class="mode-row__desc">Cada 5 turnos sale una regla para todos, en cualquier juego. Dura 10 minutos o hasta la siguiente.</span>
+          </span>
+          <span class="switch" aria-hidden="true"><span></span></span>
         </button>
       </div>
     </div>
@@ -311,6 +345,122 @@
   </section>
 
   <!-- ==================================================================
+       PANTALLA · Papa Caliente
+       ================================================================== -->
+  <section id="screen-papa" class="screen" data-mirror>
+    <header class="app-header">
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <h1>Papa Caliente</h1>
+    </header>
+
+    <div class="content papa-content">
+      <div class="statement-card" data-category="papa" data-mirror-card>
+        <span class="statement-card__label">Categoría</span>
+        <p id="papa-category">—</p>
+      </div>
+
+      <div id="papa-stage" class="papa-stage" aria-hidden="true">
+        <svg class="papa-art" viewBox="0 0 160 140">
+          <path class="papa-fuse" d="M112 38c6-16 18-24 32-22"/>
+          <g class="papa-spark"><circle cx="146" cy="16" r="5"/><path d="M146 2v6M146 24v6M132 16h6M154 16h6M136 6l4 4M152 22l4 4M156 6l-4 4M140 22l-4 4"/></g>
+          <path class="papa-body" d="M22 82c0-30 24-50 54-50s56 18 56 46-26 54-58 54S22 112 22 82z"/>
+          <g class="papa-eyes"><circle cx="40" cy="78" r="4"/><circle cx="96" cy="64" r="4"/><circle cx="70" cy="106" r="4"/><circle cx="104" cy="98" r="3"/></g>
+        </svg>
+      </div>
+
+      <p id="papa-status" class="status-text" aria-live="polite" data-mirror-status></p>
+      <div id="papa-result" class="result-box hidden" aria-live="polite" data-mirror-result></div>
+    </div>
+
+    <footer class="app-footer">
+      <div class="footer-dual" id="papa-idle-buttons">
+        <button id="btn-papa-other" class="btn btn-secondary btn-large" type="button">Otra categoría</button>
+        <button id="btn-papa-start" class="btn btn-primary btn-large" type="button">Encender</button>
+      </div>
+      <button id="btn-papa-again" class="btn btn-primary btn-large hidden" type="button">Otra ronda</button>
+    </footer>
+  </section>
+
+  <!-- ==================================================================
+       PANTALLA · Reto, Verdad o Shot
+       ================================================================== -->
+  <section id="screen-rvs" class="screen" data-mirror>
+    <header class="app-header">
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <h1>Reto, Verdad o Shot</h1>
+    </header>
+
+    <div class="content rvs-content">
+      <div id="rvs-ring" class="turn-ring"></div>
+      <p class="turn-label">Turno de</p>
+      <h2 id="rvs-player" class="current-player-name" data-mirror-turn>—</h2>
+
+      <div id="rvs-card" class="statement-card hidden" data-category="verdad" data-mirror-card>
+        <span id="rvs-label" class="statement-card__label">Verdad</span>
+        <p id="rvs-text">—</p>
+      </div>
+
+      <p id="rvs-status" class="status-text" aria-live="polite" data-mirror-status></p>
+      <div id="rvs-result" class="result-box hidden" aria-live="polite" data-mirror-result></div>
+    </div>
+
+    <footer class="app-footer">
+      <div class="footer-dual" id="rvs-choose">
+        <button id="btn-rvs-verdad" class="btn btn-secondary btn-large" type="button">Verdad</button>
+        <button id="btn-rvs-reto" class="btn btn-primary btn-large" type="button">Reto</button>
+      </div>
+      <div class="footer-dual hidden" id="rvs-answer">
+        <button id="btn-rvs-shot" class="btn btn-danger btn-large" type="button"><svg class="i" aria-hidden="true"><use href="#i-glass"/></svg>Shot</button>
+        <button id="btn-rvs-done" class="btn btn-primary btn-large" type="button">Lo hizo</button>
+      </div>
+      <button id="btn-rvs-next" class="btn btn-primary btn-large hidden" type="button">Siguiente</button>
+    </footer>
+  </section>
+
+  <!-- ==================================================================
+       PANTALLA · Toman los que…
+       ================================================================== -->
+  <section id="screen-toman" class="screen" data-mirror>
+    <header class="app-header">
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <h1>Toman los que…</h1>
+    </header>
+
+    <div class="content toman-content">
+      <button id="toman-card" class="statement-card toman-card" data-category="toman" type="button" data-mirror-card aria-label="Siguiente carta">
+        <span class="statement-card__label">Al toque</span>
+        <p id="toman-text" aria-live="polite">—</p>
+      </button>
+      <p class="hint">Toca la carta para sacar otra.</p>
+    </div>
+
+    <footer class="app-footer">
+      <button id="btn-toman-next" class="btn btn-primary btn-large" type="button">Siguiente</button>
+    </footer>
+  </section>
+
+  <!-- Regla global: botón flotante, aviso dentro del juego y carta -->
+  <button id="rg-fab" class="rg-fab hidden" type="button" aria-label="Regla global">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/></svg>
+  </button>
+  <div id="rg-banner" class="rg-banner hidden" role="status">
+    <span class="rg-banner__label">Regla</span>
+    <span id="rg-banner-text" class="rg-banner__text"></span>
+    <span id="rg-banner-time" class="rg-banner__time"></span>
+  </div>
+  <div id="rg-modal" class="rg-modal hidden" role="dialog" aria-modal="true" aria-labelledby="rg-modal-title">
+    <div class="rg-modal__card">
+      <p id="rg-modal-title" class="rg-modal__title">Regla global</p>
+      <p id="rg-modal-text" class="rg-modal__text"></p>
+      <p id="rg-modal-time" class="rg-modal__time"></p>
+      <div class="rg-modal__actions">
+        <button id="btn-rg-new" class="btn btn-secondary" type="button">Otra regla</button>
+        <button id="btn-rg-ok" class="btn btn-primary" type="button">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================
        PANTALLA · Carta mayor party (mesa del anfitrión)
        ================================================================== -->
   <section id="screen-cmp" class="screen">
@@ -405,6 +555,7 @@
       <div id="g-body" class="g-body hidden">
       <p id="g-me" class="turn-label"></p>
       <p id="g-link" class="g-link hidden"></p>
+      <div id="g-grule" class="rule-banner hidden" role="status"></div>
       <div id="g-rule" class="rule-banner hidden"></div>
       <div id="g-turn-wrap" class="hidden">
         <p class="turn-label">Turno de</p>
@@ -439,6 +590,8 @@
 <script src="multiplayer.js"></script>
 <script src="ocho-locos.js"></script>
 <script src="carta-party.js"></script>
+<script src="party-decks.js"></script>
+<script src="party-games.js"></script>
 <script src="pwa.js"></script>
 </body>
 </html>

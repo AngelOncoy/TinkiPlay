@@ -127,11 +127,14 @@
     for (var i = 0; i < screens.length; i++){ screens[i].classList.remove('active'); }
     document.getElementById(id).classList.add('active');
     window.scrollTo(0, 0);
+    document.dispatchEvent(new CustomEvent('tinki:screen', { detail: id }));
   }
 
   /* ========================================================================
      UTILIDADES DE JUGADORES (posiciones en círculo horario)
      ======================================================================== */
+  // Contador de turnos para el modo Regla global (lo define party-games.js)
+  function turnTick(){ if (window.TinkiPlay && window.TinkiPlay.turnTick) window.TinkiPlay.turnTick(); }
   function leftOf(index){ return (index + 1) % state.players.length; }
   function rightOf(index){ return (index - 1 + state.players.length) % state.players.length; }
 
@@ -452,6 +455,7 @@
   btnNextTurn.addEventListener('click', function(){
     var t = state.todito;
     t.currentIndex = leftOf(t.currentIndex); // el turno pasa a la izquierda (sentido horario)
+    turnTick();
     t.hasDrawn = false;
     t.currentCard = null;
     t.selectedDrinker = null;
@@ -504,7 +508,7 @@
       s.shownIndices.length + ' de ' + s.pool.length + ' mostradas';
   }
 
-  btnStatementNext.addEventListener('click', pickNextStatement);
+  btnStatementNext.addEventListener('click', function(){ pickNextStatement(); turnTick(); });
   btnStatementExit.addEventListener('click', function(){ showScreen('screen-menu'); });
 
   /* ========================================================================
@@ -665,6 +669,7 @@
   function nextCmPlayer(){
     var cm = state.cartaMayor;
     cm.currentIndex = leftOf(cm.currentIndex);
+    turnTick();
     renderCartaMayorTurn();
   }
 
@@ -698,4 +703,5 @@
   window.TinkiPlay.renderPlayers = renderPlayers;
   window.TinkiPlay.showScreen = showScreen;
   window.TinkiPlay.icon = icon;
+  window.TinkiPlay.renderTurnRing = renderTurnRing;
 })();

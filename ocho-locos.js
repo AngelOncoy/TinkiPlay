@@ -138,6 +138,7 @@
   function endTurn(steps) {
     game.turn = nextIndex(game.turn, steps || 1);
     game.hasDrawn = false;
+    if (window.TinkiPlay.turnTick) window.TinkiPlay.turnTick();
   }
 
   function finishIfNeeded(name) {
