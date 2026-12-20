@@ -1208,3 +1208,56 @@ body.picante-on .app-header h1::after{
 body.picante-on #screen-players .app-header h1::after,
 body.picante-on #screen-guest .app-header h1::after,
 body.picante-on #screen-join .app-header h1::after{ content:none; }
+
+/* Fueguito: modo picante dentro de Yo nunca nunca y Más probable */
+.btn-fueguito{
+  flex:none; width:44px; height:44px; margin-right:-6px;
+  display:grid; place-items:center; border-radius:14px; cursor:pointer;
+  background:transparent; border:1px solid var(--panel-line); color:var(--text-muted);
+  transition:background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.btn-fueguito .i{ width:24px; height:24px; }
+.btn-fueguito:hover{ color:var(--text-primary); border-color:#5a4585; }
+.btn-fueguito:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+.btn-fueguito[aria-pressed="true"]{
+  color:var(--ember); border-color:rgba(255,77,109,0.55);
+  background:rgba(255,77,109,0.14);
+  box-shadow:0 0 18px -2px rgba(255,77,109,0.55);
+  --fire-fill:var(--ember); --fire-core:#ffd27a;
+}
+.btn-fueguito[aria-pressed="true"] .i{ transform-origin:50% 90%; animation:fireFlicker 2.4s ease-in-out infinite; }
+@keyframes fireFlicker{
+  0%, 100%{ transform:scale(1) rotate(0); filter:drop-shadow(0 0 3px rgba(255,77,109,0.7)); }
+  30%{ transform:scale(1.05, 0.97) rotate(-2deg); filter:drop-shadow(0 0 6px rgba(255,77,109,0.9)); }
+  60%{ transform:scale(0.97, 1.04) rotate(1.5deg); filter:drop-shadow(0 0 4px rgba(255,77,109,0.75)); }
+}
+/* Con el Fueguito a la vista, el +18 de la cabecera sobra */
+body.picante-on #screen-statement .app-header h1::after{ content:none; }
+/* Si está el botón de Regla global, se corre para no taparlo */
+body:has(#rg-fab:not(.hidden)) #screen-statement .app-header{ padding-right:72px; }
+
+#statement-card, #g-statement{ position:relative; }
+.statement-card__hot{
+  position:absolute; top:19px; right:18px;
+  display:none; align-items:center; gap:5px;
+  padding:3px 10px 3px 7px; border-radius:999px;
+  background:rgba(255,77,109,0.14); color:#b3203d;
+  font-family:var(--font-display); font-weight:700; font-size:0.78rem;
+  --fire-fill:var(--ember); --fire-core:#ffd27a;
+}
+.statement-card__hot .i{ width:15px; height:15px; }
+.statement-card.is-hot .statement-card__hot{ display:inline-flex; }
+.statement-card.is-hot{ box-shadow:0 18px 40px -16px rgba(0,0,0,0.6), 0 0 0 2px rgba(255,77,109,0.55); }
+
+.g-fire{
+  flex:none; display:inline-grid; place-items:center;
+  width:32px; height:32px; border-radius:50%;
+  box-shadow:0 0 14px -3px rgba(255,77,109,0.6);
+  background:rgba(255,77,109,0.14); border:1px solid rgba(255,77,109,0.5);
+  color:var(--ember); font-weight:700; font-size:0.78rem;
+  --fire-fill:var(--ember); --fire-core:#ffd27a;
+}
+.g-fire .i{ width:17px; height:17px; }
+@media (prefers-reduced-motion: reduce){
+  .btn-fueguito[aria-pressed="true"] .i{ animation:none; }
+}
