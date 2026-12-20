@@ -233,6 +233,13 @@
           </span>
           <span class="switch" aria-hidden="true"><span></span></span>
         </button>
+        <button id="mode-picante" class="mode-row mode-row--hot" type="button" role="switch" aria-checked="false">
+          <span class="mode-row__text">
+            <span class="mode-row__title">Modo picante <span class="badge-18">+18</span></span>
+            <span class="mode-row__desc">Suma preguntas y retos sobre ex, ligues e intimidad con doble sentido a Yo nunca nunca, Más probable, Reto/Verdad/Shot, Toman los que, Papa Caliente y las reglas.</span>
+          </span>
+          <span class="switch" aria-hidden="true"><span></span></span>
+        </button>
       </div>
     </div>
   </section>
@@ -439,6 +446,17 @@
     </footer>
   </section>
 
+  <div id="pic-modal" class="rg-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pic-modal-title">
+    <div class="rg-modal__card pic-card">
+      <p id="pic-modal-title" class="rg-modal__title">Modo picante <span class="badge-18">+18</span></p>
+      <p class="rg-modal__text">Solo para mayores de 18.</p>
+      <p class="rg-modal__time">Trae preguntas directas y retos atrevidos sobre ex, ligues e intimidad, con doble sentido. Nadie está obligado: cualquiera puede pasar con un shot, y los retos con contacto son solo si la otra persona acepta. Tomen con medida.</p>
+      <div class="rg-modal__actions">
+        <button id="btn-pic-cancel" class="btn btn-secondary" type="button">Cancelar</button>
+        <button id="btn-pic-ok" class="btn btn-danger" type="button">Soy +18, activar</button>
+      </div>
+    </div>
+  </div>
   <!-- Regla global: botón flotante, aviso dentro del juego y carta -->
   <button id="rg-fab" class="rg-fab hidden" type="button" aria-label="Regla global">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/></svg>
@@ -590,6 +608,7 @@
 <script src="multiplayer.js"></script>
 <script src="ocho-locos.js"></script>
 <script src="carta-party.js"></script>
+<script src="picante.js"></script>
 <script src="party-decks.js"></script>
 <script src="party-games.js"></script>
 <script src="pwa.js"></script>
