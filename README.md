@@ -62,6 +62,7 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 
 | Juego | Cómo se juega |
 |---|---|
+| **Tinki Party** | El tablero de la previa, como Mario Party: de 2 a 8 fichas peruanas (huaco erótico, cabeza clava, mototaxi, combi, llama, carretilla, rata con terno y cuy) recorren la Ruta Tinki con dado. Las azules dan soles, las rojas quitan soles y te hacen tomar, y hay eventos (Temblor, Huaico, Pollada…), la rata con terno, la ruleta loca, atajos de 5 soles y las últimas 5 rondas. Con 20 soles compras el vaso; gana quien junte más vasos en 12 rondas (o 6). Con sala cada uno tira desde su celular; sin sala se pasa el celular. |
 | **Todito** | Cartas J · Q · K · A: toma el de tu izquierda, el de tu derecha, tú, o eliges a quién. |
 | **Todito Party** | 8 cartas: suma 2 (mujeres), 3 (hombres), 4 (todos) y 5 (pones una regla hasta tu próximo turno). |
 | **Yo nunca nunca** | 55 frases sin repetir hasta agotarlas; confiesa o toma. |
@@ -133,6 +134,9 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── ocho-locos.js          # Ocho Locos: reglas, mano privada y mesa
 ├── carta-party.js         # Carta mayor party: cartas tapadas, cuenta y desempate
 ├── picante.js             # Modo picante +18: cartas extra y aviso de edad
+├── tablero.js             # Tinki Party: motor del tablero, turnos, casillas y vista
+├── tablero-data.js        # Posiciones de las casillas de la Ruta Tinki (generado)
+├── tablero/               # Tablero SVG, vaso y las 8 fichas peruanas
 ├── party-decks.js         # Mazos de Papa Caliente, Reto/Verdad/Shot, Toman los que y reglas
 ├── party-games.js         # Papa Caliente, Reto/Verdad/Shot, Toman los que y modo Regla global
 ├── yo-nunca-nunca.js      # Frases de "Yo nunca nunca"

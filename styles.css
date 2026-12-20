@@ -1260,4 +1260,77 @@ body:has(#rg-fab:not(.hidden)) #screen-statement .app-header{ padding-right:72px
 .g-fire .i{ width:17px; height:17px; }
 @media (prefers-reduced-motion: reduce){
   .btn-fueguito[aria-pressed="true"] .i{ animation:none; }
+/* ==========================================================================
+   TINKI PARTY (tablero)
+   ========================================================================== */
+.game-card--featured{ border-color:rgba(244,185,63,0.55); background:linear-gradient(135deg, rgba(244,185,63,0.16), var(--panel) 60%); }
+.tp-content{ padding-top:10px; }
+.tp-root{ display:flex; flex-direction:column; gap:12px; width:100%; }
+.tp-lead{ color:var(--text-muted); text-align:center; }
+.tp-lobby{ display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; width:100%; }
+.tp-lobby__card{
+  display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 8px 12px;
+  background:var(--panel); border:1px solid var(--panel-line); border-radius:var(--radius-md);
+  color:var(--text-primary); font:inherit; cursor:pointer;
+}
+.tp-lobby__card:disabled{ cursor:default; opacity:1; }
+.tp-lobby__card:not(:disabled):active{ transform:scale(0.97); }
+.tp-lobby__card .tp-token-img{ width:84px; height:84px; }
+.tp-lobby__name{ font-family:var(--font-display); font-weight:700; }
+.tp-lobby__token{ font-size:0.8rem; color:var(--text-muted); }
+.tp-rounds{ display:flex; align-items:center; gap:8px; margin:14px 0; }
+.tp-rounds__label{ color:var(--text-muted); margin-right:4px; }
+.tp-rounds__opt{ flex:1; }
+.tp-rounds__opt.is-on{ background:var(--gold); color:#241a3d; border-color:var(--gold); }
+
+.tp-chips{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+.tp-chip--hot{ background:rgba(255,77,109,0.18); color:#ff8fa4; }
+
+.tp-board{ position:relative; width:100%; aspect-ratio:920 / 1110; border-radius:22px; overflow:hidden; box-shadow:0 18px 40px -18px rgba(0,0,0,0.8); }
+.tp-board__bg{ position:absolute; inset:0; width:100%; height:100%; display:block; user-select:none; }
+.tp-vaso{ position:absolute; width:11.5%; transform:translate(-50%, -50%); filter:drop-shadow(0 0 10px rgba(244,185,63,0.7)); animation:tpGlow 2.4s ease-in-out infinite; pointer-events:none; }
+.tp-piece{ position:absolute; width:15.5%; transform:translate(-50%, -86%); transition:left .26s ease, top .26s ease; pointer-events:none; }
+.tp-piece .tp-token-img{ width:100%; display:block; }
+.tp-piece__tag{
+  position:absolute; right:4%; bottom:6%; min-width:18px; height:18px; padding:0 4px; border-radius:9px;
+  font-size:11px; font-weight:800; line-height:18px; text-align:center; color:#241a3d; box-shadow:0 0 0 2px #241a3d;
+}
+.tp-piece.is-turn{ animation:tpBounce 0.9s ease-in-out infinite; }
+@keyframes tpBounce{ 0%,100%{ transform:translate(-50%, -86%); } 50%{ transform:translate(-50%, -100%); } }
+@keyframes tpGlow{ 0%,100%{ filter:drop-shadow(0 0 6px rgba(244,185,63,0.5)); } 50%{ filter:drop-shadow(0 0 16px rgba(244,185,63,0.95)); } }
+
+.tp-dice{ display:flex; justify-content:center; gap:12px; }
+.tp-die{
+  width:58px; height:58px; padding:8px; border-radius:14px; background:var(--paper, #f6f0e4);
+  display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; box-shadow:0 6px 0 #a86a00, 0 10px 20px rgba(0,0,0,0.4);
+}
+.tp-die i{ border-radius:50%; }
+.tp-die i.on{ background:#241a3d; }
+.tp-dice.is-rolling .tp-die{ animation:tpRoll .18s linear infinite; }
+@keyframes tpRoll{ 0%{ transform:rotate(-12deg); } 50%{ transform:rotate(12deg); } 100%{ transform:rotate(-12deg); } }
+
+.tp-log{ display:flex; flex-direction:column; gap:4px; }
+.tp-log__title{ font-family:var(--font-display); color:var(--gold); }
+.tp-actions{ display:flex; gap:10px; flex-wrap:wrap; }
+.tp-actions .btn{ flex:1; }
+.tp-pass{ width:100%; text-align:center; color:var(--gold-soft, #ffd27a); font-weight:700; }
+
+.tp-rank{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.tp-rank__row{
+  display:flex; align-items:center; gap:10px; padding:6px 12px 6px 6px;
+  background:var(--panel); border:1px solid var(--panel-line); border-radius:var(--radius-md);
+}
+.tp-rank__row.is-turn{ border-color:var(--gold); }
+.tp-rank__token{ width:40px; height:40px; }
+.tp-rank__name{ flex:1; font-weight:700; display:flex; align-items:center; gap:6px; }
+.tp-rank__stat{ font-variant-numeric:tabular-nums; color:var(--text-muted); min-width:44px; text-align:right; }
+.tp-rank__stat--vaso{ color:var(--gold); display:flex; align-items:center; justify-content:flex-end; gap:4px; font-weight:800; }
+.tp-rank__stat--vaso .i{ width:16px; height:16px; }
+
+.tp-over{ background:var(--panel); border:1px solid rgba(244,185,63,0.5); border-radius:var(--radius-md); padding:14px 16px; display:flex; flex-direction:column; gap:8px; }
+.tp-over__title{ font-family:var(--font-display); font-weight:700; color:var(--gold); font-size:1.1rem; }
+.tp-over__row{ color:var(--text-primary); }
+
+@media (prefers-reduced-motion: reduce){
+  .tp-piece, .tp-piece.is-turn, .tp-vaso, .tp-dice.is-rolling .tp-die{ animation:none; transition:none; }
 }
