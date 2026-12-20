@@ -111,7 +111,11 @@
   function savePlayers(){ safeSet(STORAGE_KEYS.players, state.players); }
 
   function shownKeyFor(category){
-    return category === 'yoNunca' ? STORAGE_KEYS.yoNuncaShown : STORAGE_KEYS.masProbableShown;
+    // 'yoNunca-picante' / 'masProbable-picante' llevan su propio registro
+    var hot = /-picante$/.test(category);
+    var base = hot ? category.replace(/-picante$/, '') : category;
+    var key = base === 'yoNunca' ? STORAGE_KEYS.yoNuncaShown : STORAGE_KEYS.masProbableShown;
+    return hot ? key + '_picante' : key;
   }
   function loadShown(category){
     var saved = safeGet(shownKeyFor(category));
@@ -476,41 +480,71 @@
   var btnStatementNext = document.getElementById('btn-statement-next');
   var btnStatementExit = document.getElementById('btn-statement-exit');
 
+  var statementCardEl = document.getElementById('statement-card');
+
+  // Modo picante: las frases picantes van al final del pool (índice >= baseLen)
+  // y se intercalan para que salga más o menos una de cada dos.
   function initStatement(category){
     var pool = category === 'yoNunca' ? YO_NUNCA_STATEMENTS : MAS_PROBABLE_STATEMENTS;
-    // Modo picante +18: suma sus frases y lleva su propio registro de vistas
     var picante = window.TinkiPicante ? window.TinkiPicante.extra(category) : [];
-    if (picante.length) pool = pool.concat(picante);
-    state.statement.category = category;
-    state.statement.storeKey = picante.length ? category + '-picante' : category;
-    state.statement.pool = pool;
-    state.statement.shownIndices = loadShown(state.statement.storeKey);
+    var s = state.statement;
+    s.category = category;
+    s.baseLen = pool.length;
+    s.storeKey = picante.length ? category + '-picante' : category;
+    s.pool = picante.length ? pool.concat(picante) : pool;
+    s.shownIndices = loadShown(s.storeKey);
+    s.lastHot = false;
     statementTitleEl.textContent = category === 'yoNunca' ? 'Yo nunca nunca' : 'Quién es más probable';
-    document.getElementById('statement-card').setAttribute('data-category', category);
-    pickNextStatement();
+    statementCardEl.setAttribute('data-category', category);
+    // Recién encendido el Fueguito, la primera carta ya es picante
+    pickNextStatement(picante.length > 0);
   }
 
-  function pickNextStatement(){
+  function pickNextStatement(forceHot){
     var s = state.statement;
-    var remaining = [];
+    var base = s.baseLen || s.pool.length;
+    var normal = [], hot = [];
     for (var i = 0; i < s.pool.length; i++){
-      if (s.shownIndices.indexOf(i) === -1) remaining.push(i);
+      if (s.shownIndices.indexOf(i) === -1) (i < base ? normal : hot).push(i);
     }
     var reset = false;
-    if (remaining.length === 0){
+    if (!normal.length && !hot.length){
       s.shownIndices = [];
       reset = true;
-      for (var j = 0; j < s.pool.length; j++){ remaining.push(j); }
+      for (var j = 0; j < s.pool.length; j++){ (j < base ? normal : hot).push(j); }
     }
-    var pick = remaining[Math.floor(Math.random() * remaining.length)];
+    var wantHot = false;
+    if (s.pool.length > base){
+      // Después de una normal casi siempre toca picante; dos picantes seguidas, de vez en cuando
+      wantHot = forceHot === true || Math.random() < (s.lastHot ? 0.2 : 0.85);
+    }
+    // Si se acabó un mazo, se rebaraja solo ese para mantener la mezcla
+    var bucket = wantHot ? hot : normal;
+    if (!bucket.length){
+      s.shownIndices = s.shownIndices.filter(function(k){ return wantHot ? k < base : k >= base; });
+      for (var m = wantHot ? base : 0; m < (wantHot ? s.pool.length : base); m++){ bucket.push(m); }
+      reset = true;
+    }
+    var pick = bucket[Math.floor(Math.random() * bucket.length)];
     s.currentIndex = pick;
+    s.lastHot = pick >= base;
     s.shownIndices.push(pick);
     saveShown(s.storeKey || s.category, s.shownIndices);
 
     statementTextEl.textContent = s.pool[pick];
+    statementCardEl.classList.toggle('is-hot', s.lastHot);
+    statementCardEl.classList.remove('is-dealt'); void statementCardEl.offsetWidth; statementCardEl.classList.add('is-dealt');
     statementProgressEl.textContent = (reset ? 'Nueva ronda de frases. ' : '') +
       s.shownIndices.length + ' de ' + s.pool.length + ' mostradas';
   }
+
+  // Fueguito o interruptor del menú: si se está jugando, cambia el mazo al toque
+  document.addEventListener('tinki:picante', function(){
+    var active = document.querySelector('.screen.active');
+    if (active && active.id === 'screen-statement' && state.statement.category){
+      initStatement(state.statement.category);
+    }
+  });
 
   btnStatementNext.addEventListener('click', function(){ pickNextStatement(); turnTick(); });
   btnStatementExit.addEventListener('click', function(){ showScreen('screen-menu'); });

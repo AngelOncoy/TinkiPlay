@@ -3,62 +3,104 @@
    Suma cartas atrevidas (ex, ligues, intimidad con doble sentido) a
    Yo nunca nunca, Más probable, Reto/Verdad/Shot, Toman los que…,
    Papa Caliente y las Reglas globales. Nada explícito: preguntas
-   directas y retos que siempre se pueden cambiar por un shot.
-   Se activa desde el menú y siempre pide confirmar que son +18.
+   directas para conocerse mejor y retos que siempre se pueden
+   cambiar por un shot. Se activa desde el menú o con el Fueguito
+   de Yo nunca nunca y Más probable, y siempre pide confirmar +18.
    Dura lo que dura la sesión del navegador.
    ========================================================================== */
 (function () {
   'use strict';
 
   var PACKS = {
+    // Para conocerse de verdad: honestas, reveladoras y con coqueteo
     yoNunca: [
+      'Yo nunca nunca he tenido un crush con alguien de este grupo',
       'Yo nunca nunca he besado a alguien de este grupo',
+      'Yo nunca nunca he pensado en cómo besaría alguien de esta mesa',
       'Yo nunca nunca he tenido un amigo con derechos',
       'Yo nunca nunca he vuelto con mi ex después de jurar que no',
-      'Yo nunca nunca le he escrito a mi ex estando borracho/a',
-      'Yo nunca nunca he mandado una foto atrevida',
+      'Yo nunca nunca le he escrito a mi ex con unos tragos encima',
+      'Yo nunca nunca he stalkeado a mi ex hasta las fotos de hace años',
+      'Yo nunca nunca he seguido enamorado/a de alguien que ya tenía pareja',
+      'Yo nunca nunca me he enamorado de un amigo o amiga',
+      'Yo nunca nunca me he declarado y me dejaron en visto',
       'Yo nunca nunca he besado a dos personas en la misma noche',
       'Yo nunca nunca he tenido algo con alguien del trabajo o de la universidad',
-      'Yo nunca nunca me he despertado sin saber dónde estaba',
-      'Yo nunca nunca he tenido una cita por una app y me arrepentí',
+      'Yo nunca nunca he tenido una cita por app que terminó mejor de lo que esperaba',
       'Yo nunca nunca he fingido que me gustaba un beso',
-      'Yo nunca nunca he estado con alguien mucho mayor que yo',
-      'Yo nunca nunca he tenido algo con el ex de un amigo o amiga',
-      'Yo nunca nunca me he escapado de casa de alguien a escondidas en la mañana',
+      'Yo nunca nunca he mandado una foto atrevida',
+      'Yo nunca nunca he hecho una videollamada que se puso subida de tono',
       'Yo nunca nunca he tenido un ligue de una sola noche',
       'Yo nunca nunca he besado a alguien sin saber su nombre',
-      'Yo nunca nunca me han encontrado en una situación comprometedora',
-      'Yo nunca nunca he hecho una videollamada atrevida',
+      'Yo nunca nunca me he escapado de una casa a escondidas en la mañana',
       'Yo nunca nunca he soñado algo atrevido con alguien de este grupo',
+      'Yo nunca nunca he tenido una relación a escondidas',
+      'Yo nunca nunca he sido el chape de alguien que tenía pareja',
       'Yo nunca nunca le he puesto los cuernos a alguien',
-      'Yo nunca nunca he tenido algo en un carro',
+      'Yo nunca nunca he revisado el celular de mi pareja',
+      'Yo nunca nunca he dicho "te amo" sin sentirlo',
+      'Yo nunca nunca he terminado con alguien por mensaje',
       'Yo nunca nunca he usado una app de citas estando en una relación',
-      'Yo nunca nunca he dicho "te amo" solo para quedar bien',
-      'Yo nunca nunca he stalkeado a la nueva pareja de mi ex',
-      'Yo nunca nunca he tenido un crush con el papá o la mamá de un amigo',
-      'Yo nunca nunca me he quedado a dormir en la primera cita'
+      'Yo nunca nunca me he quedado a dormir en la primera cita',
+      'Yo nunca nunca he tenido algo con el ex de un amigo o amiga',
+      'Yo nunca nunca he coqueteado con alguien solo para darle celos a otra persona',
+      'Yo nunca nunca he mentido sobre cuántas personas he besado',
+      'Yo nunca nunca he tenido un crush con un profe o un jefe',
+      'Yo nunca nunca he escrito "estás despierto/a?" después de medianoche',
+      'Yo nunca nunca he guardado un chat para releerlo cuando extraño a alguien',
+      'Yo nunca nunca he tenido algo en un carro',
+      'Yo nunca nunca me han encontrado en una situación comprometedora',
+      'Yo nunca nunca he besado a alguien solo por un reto',
+      'Yo nunca nunca he estado con alguien mucho mayor que yo',
+      'Yo nunca nunca me ha gustado la pareja de un amigo o amiga',
+      'Yo nunca nunca he tenido un "casi algo" que me dolió más que una relación',
+      'Yo nunca nunca he borrado chats para que nadie los vea',
+      'Yo nunca nunca he dado el primer beso yo, sin esperar a la otra persona',
+      'Yo nunca nunca he tenido una noche que todavía no le cuento a nadie',
+      'Yo nunca nunca he pensado que alguien de este grupo me tiene ganas',
+      'Yo nunca nunca he aceptado una cita solo porque me invitaban la cuenta'
     ],
     masProbable: [
-      '¿Quién es más probable que vuelva con su ex esta noche?',
-      '¿Quién es más probable que tenga un amigo con derechos?',
-      '¿Quién es más probable que ligue en esta fiesta?',
-      '¿Quién es más probable que mande una foto atrevida por error al grupo de la familia?',
+      '¿Quién es más probable que tenga un crush secreto en este grupo?',
+      '¿Quién es más probable que se lance primero a dar el beso?',
+      '¿Quién es más probable que vuelva con su ex esta semana?',
+      '¿Quién es más probable que tenga un amigo con derechos ahora mismo?',
+      '¿Quién es más probable que le escriba a su ex al salir de aquí?',
+      '¿Quién es más probable que ligue en esta reunión?',
       '¿Quién es más probable que tenga más matches en Tinder?',
-      '¿Quién es más probable que se case con alguien que conoció en una noche de fiesta?',
-      '¿Quién es más probable que tenga un pasado secreto de ligues?',
-      '¿Quién es más probable que bese a un desconocido esta noche?',
-      '¿Quién es más probable que le escriba "estás despierto?" a su ex hoy?',
-      '¿Quién es más probable que tenga una lista de contactos con apodos raros?',
       '¿Quién es más probable que se enamore en una semana?',
-      '¿Quién es más probable que haya tenido la cita más desastrosa?',
-      '¿Quién es más probable que coquetee para que le inviten un trago?',
+      '¿Quién es más probable que se case con alguien que conoció de fiesta?',
+      '¿Quién es más probable que tenga un pasado de ligues que no conocemos?',
+      '¿Quién es más probable que bese a un desconocido esta noche?',
+      '¿Quién es más probable que tenga a su ex guardado con otro nombre?',
       '¿Quién es más probable que tenga dos crushes a la vez?',
-      '¿Quién es más probable que tenga algo con alguien del grupo?',
+      '¿Quién es más probable que termine saliendo con alguien del grupo?',
       '¿Quién es más probable que sea el más intenso en una relación?',
       '¿Quién es más probable que borre los chats antes de que su pareja los vea?',
-      '¿Quién es más probable que tenga la mejor técnica para besar?',
-      '¿Quién es más probable que termine con alguien por mensaje?',
-      '¿Quién es más probable que tenga una cita a ciegas este mes?'
+      '¿Quién es más probable que bese mejor?',
+      '¿Quién es más probable que sea más romántico de lo que aparenta?',
+      '¿Quién es más probable que coquetee para que le inviten un trago?',
+      '¿Quién es más probable que tenga una relación a escondidas?',
+      '¿Quién es más probable que se haya enamorado de un amigo o amiga?',
+      '¿Quién es más probable que sea el que se queda pensando en el chat toda la noche?',
+      '¿Quién es más probable que mande una foto atrevida al chat equivocado?',
+      '¿Quién es más probable que tenga la cita más desastrosa?',
+      '¿Quién es más probable que deje en visto a alguien que le gusta solo para hacerse el difícil?',
+      '¿Quién es más probable que tenga un "casi algo" eterno?',
+      '¿Quién es más probable que conquiste a alguien solo con la mirada?',
+      '¿Quién es más probable que se quede a dormir en la primera cita?',
+      '¿Quién es más probable que haya stalkeado a alguien de este grupo?',
+      '¿Quién es más probable que tenga más ex de los que admite?',
+      '¿Quién es más probable que haga una videollamada atrevida?',
+      '¿Quién es más probable que se ponga celoso por un like?',
+      '¿Quién es más probable que tenga un tipo ideal y nunca lo cumpla?',
+      '¿Quién es más probable que se declare con unos tragos encima?',
+      '¿Quién es más probable que tenga algo con alguien del trabajo?',
+      '¿Quién es más probable que sea el más pegado en una relación?',
+      '¿Quién es más probable que tenga un secreto amoroso que nos sorprendería?',
+      '¿Quién es más probable que se escape de la reunión con alguien?',
+      '¿Quién es más probable que perdone una infidelidad?',
+      '¿Quién es más probable que tenga la mejor técnica para chapar?'
     ],
     verdad: [
       '¿Con quién de este grupo tendrías una cita?',
@@ -180,6 +222,11 @@
   function render() {
     var row = $('mode-picante');
     if (row) row.setAttribute('aria-checked', on ? 'true' : 'false');
+    var fire = $('btn-fueguito');
+    if (fire) {
+      fire.setAttribute('aria-pressed', on ? 'true' : 'false');
+      fire.title = on ? 'Apagar modo picante' : 'Modo picante';
+    }
     document.body.classList.toggle('picante-on', on);
   }
 
@@ -190,16 +237,29 @@
     document.dispatchEvent(new CustomEvent('tinki:picante', { detail: on }));
   }
 
+  // Encendido: siempre pide confirmar +18. Apagado: al toque.
+  var opener = null;
+  function closeModal() {
+    $('pic-modal').classList.add('hidden');
+    if (opener && opener.focus) opener.focus();
+    opener = null;
+  }
+  function request(from) {
+    if (on) { set(false); return; }
+    opener = from || null;
+    $('pic-modal').classList.remove('hidden');
+    $('btn-pic-cancel').focus();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     var modal = $('pic-modal');
-    $('mode-picante').addEventListener('click', function () {
-      if (on) { set(false); return; }
-      modal.classList.remove('hidden');
-      $('btn-pic-cancel').focus();
-    });
-    $('btn-pic-cancel').addEventListener('click', function () { modal.classList.add('hidden'); });
-    $('btn-pic-ok').addEventListener('click', function () { modal.classList.add('hidden'); set(true); });
-    modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.add('hidden'); });
+    $('mode-picante').addEventListener('click', function () { request(this); });
+    var fire = $('btn-fueguito');
+    if (fire) fire.addEventListener('click', function () { request(this); });
+    $('btn-pic-cancel').addEventListener('click', closeModal);
+    $('btn-pic-ok').addEventListener('click', function () { closeModal(); set(true); });
+    modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+    modal.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
     render();
   });
 })();

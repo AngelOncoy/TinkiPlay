@@ -629,6 +629,9 @@
       s.category = ss.category;
       s.text = txt('statement-text');
       s.progress = txt('statement-progress');
+      // Fueguito: solo el anfitrión lo prende; los invitados ven si está activo
+      s.picante = !!(window.TinkiPicante && TinkiPicante.isOn());
+      s.hot = !!(ss.baseLen && ss.currentIndex >= ss.baseLen);
       if (ss.category === 'masProbable') {
         s.votes = mp.votes;
         s.voters = voters();
@@ -961,6 +964,7 @@
     var ruleEl = $('g-rule');
     show(turnWrap, false); show(cardsEl, false); show(stmtEl, false);
     show(resultEl, false); show(ruleEl, false); show('g-game', false);
+    show('g-fire', false);
     var gr = $('g-grule');
     show(gr, !!(s && s.grule && !mp.guestMsg));
     if (s && s.grule) {
@@ -1086,6 +1090,8 @@
       show(stmtEl, true);
       $('g-statement-text').textContent = s.text || '—';
       stmtEl.setAttribute('data-category', s.category || 'yoNunca');
+      stmtEl.classList.toggle('is-hot', !!s.hot);
+      show('g-fire', !!s.picante);
       statusEl.textContent = '';
 
       if (s.category === 'masProbable') {
