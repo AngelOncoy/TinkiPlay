@@ -1027,9 +1027,9 @@ body.room-online .instructions--online{ display:block; }
 .cp-seat__state{ display:inline-flex; align-items:center; gap:4px; color:var(--text-muted); font-size:0.78rem; min-height:18px; }
 .cp-seat__state .i{ width:14px; height:14px; }
 .cp-seat.is-ready .cp-seat__state{ color:var(--mint); font-weight:600; }
-.cp-seat.is-ready .cp-card{ transform:translateY(-4px); }
+.cp-seat.is-ready .cp-card:not(.cp-card--mini){ transform:translateY(-4px); }
 .cp-seat.is-out{ opacity:0.4; }
-.cp-seat.is-low .cp-card{ outline:3px solid var(--ember); outline-offset:2px; transform:scale(1.05) rotate(-3deg); }
+.cp-seat.is-low .cp-card:not(.cp-card--mini){ outline:3px solid var(--ember); outline-offset:2px; transform:scale(1.05) rotate(-3deg); }
 .cp-seat.is-low .cp-seat__state{ color:#ff8fa3; font-weight:700; }
 .cp-card.is-shaking{ animation:cp-shake 0.45s ease-in-out infinite; }
 @keyframes cp-shake{ 25%{ transform:rotate(-3deg); } 75%{ transform:rotate(3deg); } }
@@ -1048,3 +1048,18 @@ body.room-online .instructions--online{ display:block; }
 @media (prefers-reduced-motion: reduce){
   .cp-card.is-shaking, .cp-count__num{ animation:none; }
 }
+
+/* Carta mayor party: cartas que se soltaron y mesa compacta para grupos grandes */
+.cp-gone{ display:flex; align-items:center; justify-content:center; gap:3px; flex-wrap:wrap; }
+.cp-gone__label{ width:100%; color:var(--text-muted); font-size:0.7rem; }
+.cp-card--mini{ width:26px; border-radius:4px; filter:none; opacity:0.85; }
+.cp-table--many{ grid-template-columns:repeat(auto-fill, minmax(68px, 1fr)); gap:12px 6px; padding:12px 8px; }
+.cp-table--many .cp-card{ width:54px; border-radius:8px; }
+.cp-table--many .cp-seat__name{ font-size:0.8rem; }
+.cp-table--many .cp-seat__state{ font-size:0.7rem; }
+.cp-table--many .cp-card--mini{ width:20px; border-radius:3px; }
+/* Las cartas reservan su tamaño antes de cargar (sin saltos ni huecos) */
+.ol-card, .deck-card, .cp-card{ aspect-ratio:120 / 168; }
+.cp-card--mini{ width:34px; border-radius:5px; }
+.cp-table--many .cp-card--mini{ width:28px; border-radius:4px; }
+.cp-gone{ gap:4px; }
