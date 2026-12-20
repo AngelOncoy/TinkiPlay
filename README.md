@@ -67,9 +67,13 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 | **Yo nunca nunca** | 55 frases sin repetir hasta agotarlas; confiesa o toma. |
 | **Quién es más probable** | 51 frases; el grupo apunta y toma el elegido. |
 | **Carta mayor** | Números del 1 al 100: ¿el siguiente es mayor, menor o igual? Fallar es 1 sorbo. Si aciertas, pasas turno o sigues la racha: fallar en racha son 2 sorbos y 3 aciertos seguidos te dejan mandar 2 sorbos. Atinarle al Igual también manda 2. |
+| **Papa Caliente** | Sale una categoría y se enciende la papa: di algo de la categoría y pasa el celular. Explota entre 15 y 45 segundos (no se sabe cuándo; el tic-tac se acelera). Quien la tiene toma un fondito o un shot. |
+| **Reto, Verdad o Shot** | Por turnos: eliges verdad (pregunta incómoda) o reto (acción rápida). Si no quieres, botón rojo: shot. |
+| **Toman los que…** | Un toque, una condición al toque: "Toman los que tengan iPhone", "Toma el último en tocarse la nariz". |
 | **Carta mayor party** | Con sala: cada uno recibe una carta tapada, puede cambiarla a ciegas 2 veces y toca Listo. Cuenta 3, 2, 1: la más baja toma; si hay empate, desempate. |
 | **Ocho Locos** | Con sala: cada uno ve su mano en su celular. Mismo palo o número; el 8 es comodín, el 2 suma, J salta, Q cambia el sentido. El último con cartas toma. |
 
+- **Modo Regla global**: se activa en el menú. Cada 5 turnos, en cualquier juego, sale una regla para todos ("Prohibido decir sí o no", "Solo se toma con la izquierda"). Dura 10 minutos o hasta la siguiente; el botón de la estrella la muestra o saca otra.
 - **Jugadores en orden de asiento**: se guardan en el navegador, se reordenan y el turno pasa a la izquierda.
 - **Multijugador con QR**: el celular del anfitrión es la sala; los amigos escanean el QR o escriben un código de 5 letras. Cada uno juega su turno, **vota en vivo** en "Quién es más probable" y marca "Yo sí lo hice" en "Yo nunca nunca". Se reconecta solo si alguien recarga.
 - **PWA instalable**: ícono en la pantalla de inicio, pantalla completa, modo sin conexión y aviso de nueva versión.
@@ -127,6 +131,8 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── multiplayer.js         # Salas, QR, sincronización y votos en vivo
 ├── ocho-locos.js          # Ocho Locos: reglas, mano privada y mesa
 ├── carta-party.js         # Carta mayor party: cartas tapadas, cuenta y desempate
+├── party-decks.js         # Mazos de Papa Caliente, Reto/Verdad/Shot, Toman los que y reglas
+├── party-games.js         # Papa Caliente, Reto/Verdad/Shot, Toman los que y modo Regla global
 ├── yo-nunca-nunca.js      # Frases de "Yo nunca nunca"
 ├── mas-probable.js        # Frases de "Quién es más probable"
 ├── pwa.js                 # Registro del service worker, instalar y actualizar

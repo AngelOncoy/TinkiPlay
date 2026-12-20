@@ -1098,3 +1098,97 @@ body.room-online .instructions--online{ display:block; }
 #cm-decide-buttons{ display:flex; gap:12px; flex:1; }
 #cm-decide-buttons .btn{ flex:1; }
 #g-cards .num-card{ animation:none; }
+
+/* ==========================================================================
+   MODOS DEL MENÚ (interruptores)
+   ========================================================================== */
+.modes{ width:100%; margin-top:22px; display:flex; flex-direction:column; gap:10px; }
+.modes__title{ font-family:var(--font-display); font-size:1.05rem; color:var(--text-muted); font-weight:700; }
+.mode-row{
+  width:100%; display:flex; align-items:center; gap:14px; text-align:left;
+  background:var(--panel); border:1px solid var(--panel-line); border-radius:var(--radius-md);
+  padding:14px 16px; color:var(--text-primary); font:inherit; cursor:pointer;
+}
+.mode-row:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+.mode-row__text{ flex:1; display:flex; flex-direction:column; gap:3px; }
+.mode-row__title{ font-family:var(--font-display); font-weight:700; font-size:1.02rem; }
+.mode-row__desc{ color:var(--text-muted); font-size:0.85rem; line-height:1.35; }
+.switch{ flex:none; width:46px; height:28px; border-radius:14px; background:#3a2a5c; position:relative; transition:background .2s; }
+.switch span{ position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#f6f0e4; transition:transform .2s; }
+.mode-row[aria-checked="true"] .switch{ background:var(--gold); }
+.mode-row[aria-checked="true"] .switch span{ transform:translateX(18px); background:#241a3d; }
+.mode-row--hot[aria-checked="true"] .switch{ background:var(--ember); }
+
+/* Tarjetas de los juegos nuevos */
+.statement-card[data-category="papa"]{ --label:#b3203d; transform:rotate(-1deg); width:100%; min-height:0; padding-bottom:22px; }
+.statement-card[data-category="verdad"]{ --label:#0b7346; width:100%; }
+.statement-card[data-category="reto"]{ --label:#b3203d; transform:rotate(1deg); width:100%; }
+.statement-card[data-category="toman"]{ --label:var(--gold-deep); width:100%; min-height:260px; cursor:pointer; font:inherit; border:0; }
+.statement-card.is-dealt{ animation:dealIn .32s ease-out; }
+@keyframes dealIn{ from{ opacity:0; transform:translateY(14px) rotate(0); } }
+
+.rvs-content, .papa-content{ align-items:center; text-align:center; }
+.rvs-content .statement-card{ margin-top:14px; }
+.toman-content{ justify-content:center; flex:1; }
+
+/* Papa Caliente */
+.papa-stage{ width:180px; margin:18px auto 8px; --heat:var(--papa-heat, 0); }
+.papa-art{ width:100%; overflow:visible; }
+.papa-body{ fill:#c98b3c; stroke:#241a3d; stroke-width:4; transition:fill .4s; }
+.papa-eyes circle{ fill:#8a5a22; }
+.papa-fuse{ fill:none; stroke:#f6f0e4; stroke-width:5; stroke-linecap:round; }
+.papa-spark{ stroke:#ffd27a; stroke-width:3; stroke-linecap:round; fill:#f4b93f; opacity:0; transform-origin:146px 16px; }
+.is-burning .papa-spark{ opacity:1; animation:spark .18s linear infinite alternate; }
+.is-burning .papa-body{ fill:color-mix(in srgb, #ff4d6d calc(var(--heat) * 100%), #c98b3c); }
+.papa-stage.is-beat .papa-art{ animation:papaBeat var(--papa-beat, 600ms) ease-out; }
+.is-boom .papa-art{ animation:papaBoom .5s ease-out forwards; }
+.is-boom .papa-body{ fill:#ff4d6d; }
+.screen.is-boom{ animation:boomFlash .6s ease-out; }
+@keyframes spark{ to{ transform:scale(1.35) rotate(25deg); } }
+@keyframes papaBeat{ 0%{ transform:scale(1.07) rotate(-2deg); } 100%{ transform:scale(1); } }
+@keyframes papaBoom{ 0%{ transform:scale(1); } 30%{ transform:scale(1.35); } 100%{ transform:scale(0.92) rotate(6deg); opacity:.85; } }
+@keyframes boomFlash{ 0%{ box-shadow:inset 0 0 0 100vmax rgba(255,77,109,0.55); } 100%{ box-shadow:inset 0 0 0 100vmax rgba(255,77,109,0); } }
+
+/* Regla global */
+.rg-fab{
+  position:fixed; right:16px; bottom:calc(96px + env(safe-area-inset-bottom)); z-index:40;
+  width:52px; height:52px; border-radius:50%; border:0; cursor:pointer;
+  display:grid; place-items:center; background:var(--panel); color:var(--gold);
+  box-shadow:0 10px 24px rgba(0,0,0,0.45), inset 0 0 0 2px var(--gold-deep);
+}
+.rg-fab svg{ width:24px; height:24px; }
+.rg-fab.has-rule{ background:var(--gold); color:#241a3d; box-shadow:0 10px 24px rgba(0,0,0,0.45); }
+.rg-fab:focus-visible{ outline:2px solid var(--gold-soft); outline-offset:3px; }
+.rg-banner{
+  width:100%; display:flex; align-items:center; gap:10px; text-align:left;
+  background:rgba(244,185,63,0.12); border:1px solid rgba(244,185,63,0.5);
+  border-radius:var(--radius-md); padding:9px 12px; margin-bottom:10px;
+  font-size:0.86rem; color:var(--gold-soft);
+}
+.rg-banner__label{ flex:none; font-weight:700; color:var(--gold); }
+.rg-banner__text{ flex:1; }
+.rg-banner__time{ flex:none; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+.rg-modal{
+  position:fixed; inset:0; z-index:60; display:grid; place-items:center; padding:24px;
+  background:rgba(12,6,22,0.72); backdrop-filter:blur(3px);
+}
+.rg-modal__card{
+  width:100%; max-width:380px; background:var(--paper); color:var(--ink);
+  border-radius:var(--radius-lg); padding:22px 22px 18px; transform:rotate(-1deg);
+  box-shadow:0 24px 50px -16px rgba(0,0,0,0.7); animation:dealIn .3s ease-out;
+}
+.rg-modal__title{ font-family:var(--font-display); font-weight:700; color:var(--gold-deep); font-size:0.95rem; }
+.rg-modal__text{ font-family:var(--font-display); font-weight:700; font-size:1.45rem; line-height:1.28; margin:10px 0 8px; }
+.rg-modal__time{ color:#5b4d78; font-size:0.86rem; }
+.rg-modal__actions{ display:flex; gap:10px; margin-top:18px; }
+.rg-modal__actions .btn{ flex:1; }
+.rg-modal .btn-secondary{ background:#ebe2d0; color:var(--ink); border-color:#d9ccb2; }
+@media (prefers-reduced-motion: reduce){
+  .papa-stage.is-beat .papa-art, .is-boom .papa-art, .is-burning .papa-spark,
+  .statement-card.is-dealt, .rg-modal__card, .screen.is-boom{ animation:none; }
+}
+.app-footer > .footer-dual{ display:flex; gap:12px; flex:1; }
+.app-footer > .footer-dual > .btn{ flex:1; }
+/* El botón de regla va en la cabecera para no tapar los botones del juego */
+.rg-fab{ top:calc(10px + env(safe-area-inset-top)); bottom:auto; right:14px; width:42px; height:42px; }
+.rg-fab svg{ width:20px; height:20px; }
