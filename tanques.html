@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1030">
+<title>Tanques Tinki · Prototipo</title>
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/BricolageGrotesque-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  /* Misma "mesa de cartas nocturna" de styles.css */
+  @font-face { font-family:"Bricolage Grotesque"; src:url("/fonts/BricolageGrotesque-Bold.woff2") format("woff2"); font-weight:700 800; font-display:swap; }
+  :root {
+    --felt-deep:#140a24; --felt:#1c1030; --panel:#271a42; --line:#3a2a5c;
+    --gold:#f4b93f; --gold-soft:#ffd27a; --ember:#ff4d6d; --paper:#f6f0e4; --ink:#241a3d;
+    --text:#f7f3ff; --muted:#ab9fce;
+    --display:"Bricolage Grotesque", -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+  }
+  * { box-sizing:border-box; margin:0; }
+  body {
+    font-family:-apple-system, "Segoe UI", Roboto, system-ui, sans-serif; color:var(--text); min-height:100dvh;
+    background:radial-gradient(circle at 50% -10%, rgba(244,185,63,.12), transparent 55%), linear-gradient(180deg, var(--felt-deep), var(--felt) 35%, var(--felt-deep));
+    -webkit-tap-highlight-color:transparent;
+  }
+  .view { display:none; min-height:100dvh; padding:20px 18px; gap:20px; }
+  .view.on { display:flex; }
+  h1, h2 { font-family:var(--display); font-weight:800; letter-spacing:-.02em; text-wrap:balance; }
+  h1 { font-size:2rem; line-height:1.05; }
+  h1 span { color:var(--gold); }
+  .muted, #status { color:var(--muted); }
+  button, input { font:inherit; }
+  button { min-height:54px; padding:0 22px; border:0; border-radius:16px; background:var(--gold); color:var(--ink); font-weight:700; cursor:pointer; transition:transform .12s ease, filter .12s ease; }
+  button:active { transform:scale(.96); }
+  input { min-height:54px; padding:0 16px; border-radius:16px; border:1px solid var(--line); background:var(--panel); color:var(--text); }
+  input::placeholder { color:var(--muted); }
+  :focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration:.001ms !important; } }
+
+  #menu, #join { flex-direction:column; justify-content:center; align-items:center; text-align:center; }
+  .logo { width:96px; height:96px; }
+  .opts { display:grid; gap:14px; width:min(380px,100%); }
+  .opt { display:grid; grid-template-columns:52px 1fr; gap:14px; align-items:center; padding:16px; text-align:left; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:22px; }
+  .opt:hover { border-color:var(--gold); }
+  .opt svg { width:52px; height:52px; padding:11px; border-radius:14px; background:var(--felt-deep); color:var(--gold); }
+  .opt:last-child svg { color:var(--ember); }
+  .opt strong { display:block; font-family:var(--display); font-size:1.2rem; }
+  .opt small { display:block; margin-top:2px; font-size:.875rem; font-weight:400; line-height:1.35; color:var(--muted); }
+  #join form { display:grid; gap:12px; width:min(320px,100%); }
+
+  #screen { flex-wrap:wrap; align-items:center; justify-content:center; }
+  #arena { flex:1 1 640px; min-width:0; max-width:min(100%, calc((100dvh - 40px) * 16 / 9)); aspect-ratio:16/9; border-radius:22px; border:6px solid var(--gold); box-shadow:0 0 0 4px var(--ink), 0 18px 40px rgba(0,0,0,.45); background:var(--felt); }
+  aside { flex:0 0 260px; display:grid; gap:12px; justify-items:center; text-align:center; }
+  .qr { position:relative; width:220px; padding:10px; background:var(--paper); border-radius:22px; }
+  .qr div svg { display:block; width:100%; height:auto; }
+  .qr img { position:absolute; left:50%; top:50%; width:46px; height:46px; transform:translate(-50%,-50%); padding:3px; border-radius:10px; background:var(--paper); }
+  .code { color:var(--muted); }
+  .code strong { display:block; font-family:var(--display); font-size:2.2rem; letter-spacing:.18em; color:var(--gold); }
+  ul { list-style:none; padding:0; width:100%; display:grid; gap:8px; }
+  li { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-radius:16px; background:var(--panel); border:1px solid var(--line); }
+  li span { display:flex; align-items:center; gap:10px; }
+  li span::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--chip); border:2px dashed var(--ink); box-shadow:0 0 0 2px var(--chip); }
+  li strong { font-family:var(--display); font-size:1.3rem; color:var(--gold-soft); font-variant-numeric:tabular-nums; }
+
+  #pad { flex-direction:column; touch-action:none; user-select:none; -webkit-user-select:none; }
+  #pad header { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  #me, #ping:not(:empty) { padding:6px 14px; border-radius:999px; background:rgba(20,10,36,.82); border:1px solid var(--line); }
+  #me { font-family:var(--display); }
+  #ping { font-size:.8rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+  #pad .controls { flex:1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-around; gap:24px; }
+  #stick { width:200px; height:200px; border-radius:50%; background:radial-gradient(circle, var(--felt-deep) 55%, var(--panel) 56%); border:4px solid var(--line); position:relative; touch-action:none; }
+  #knob { position:absolute; left:calc(50% - 36px); top:calc(50% - 36px); width:72px; height:72px; border-radius:50%; background:var(--gold); border:6px dashed var(--ink); box-shadow:0 0 0 4px var(--gold), 0 8px 16px rgba(0,0,0,.45); pointer-events:none; }
+  #fire { width:160px; height:160px; border-radius:50%; background:var(--ember); color:#2b0410; font-family:var(--display); font-size:1.35rem; border:6px solid var(--paper); box-shadow:0 0 0 4px var(--ink), 0 10px 0 4px rgba(0,0,0,.35); touch-action:none; }
+
+  #view, #invite-open, #invite { display:none; }
+  .personal #view { display:block; position:fixed; inset:0; width:100%; height:100%; }
+  .personal header { position:relative; }
+  .personal .controls { position:fixed; left:0; right:0; bottom:0; padding:16px 20px calc(24px + env(safe-area-inset-bottom)); justify-content:space-between; align-items:flex-end; flex-wrap:nowrap; }
+  .personal #stick { width:150px; height:150px; opacity:.9; }
+  .personal #fire { width:112px; height:112px; font-size:1.05rem; padding:0; opacity:.92; }
+  .personal.owner #invite-open { display:block; position:relative; align-self:flex-start; min-height:44px; background:var(--panel); color:var(--text); border:1px solid var(--line); }
+  .personal.owner #invite.on { display:grid; position:fixed; inset:0; z-index:2; align-content:center; justify-items:center; gap:16px; background:var(--felt-deep); padding:20px; text-align:center; overflow:auto; }
+  #invite .qr { width:250px; }
+
+  /* Se juega con el celular horizontal */
+  #rotate { display:none; }
+  @media (orientation:portrait) {
+    #rotate { display:grid; position:fixed; inset:0; z-index:1; align-content:center; justify-items:center; gap:16px; padding:24px; text-align:center; background:var(--felt-deep); }
+    #rotate svg { width:96px; height:96px; color:var(--gold); }
+  }
+  @media (orientation:landscape) {
+    #pad { padding:12px max(20px, env(safe-area-inset-right)) 12px max(20px, env(safe-area-inset-left)); gap:8px; }
+    #pad .controls { flex-wrap:nowrap; justify-content:space-between; }
+    .personal .controls { padding:12px max(24px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+    #invite .qr { width:min(230px, 46dvh); }
+    .personal.owner #invite.on { gap:8px; padding:8px; }
+    #invite h2 { font-size:1.2rem; }
+    #invite .code strong { font-size:1.5rem; }
+    #invite button { min-height:44px; }
+  }
+</style>
+</head>
+<body>
+  <main id="screen" class="view">
+    <canvas id="arena" width="1280" height="720" aria-label="Campo de batalla"></canvas>
+    <aside>
+      <h1>Tanques <span>Tinki</span></h1>
+      <div class="qr"><div id="qr"></div><img src="/icons/isotipo.svg" alt=""></div>
+      <p class="code">Código <strong id="code">·····</strong></p>
+      <p id="status" role="status">Creando sala…</p>
+      <ul id="scores"></ul>
+    </aside>
+  </main>
+
+  <main id="menu" class="view">
+    <img class="logo" src="/icons/isotipo.svg" alt="TinkiPlay">
+    <h1>Tanques <span>Tinki</span></h1>
+    <p class="muted">¿Dónde van a ver la partida?</p>
+    <div class="opts">
+      <button class="opt" type="button" data-mode="monitor">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <span><strong>Monitor general</strong><small>Esta pantalla muestra el mapa; los celulares son controles</small></span>
+      </button>
+      <button class="opt" type="button" data-mode="personal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
+        <span><strong>Personal</strong><small>Cada uno ve el juego en su celular</small></span>
+      </button>
+    </div>
+  </main>
+
+  <main id="join" class="view">
+    <img class="logo" src="/icons/isotipo.svg" alt="TinkiPlay">
+    <h1>Tanques <span>Tinki</span></h1>
+    <p class="muted">¿Cómo te llamas?</p>
+    <form id="join-form">
+      <input id="name" maxlength="12" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="nickname" required>
+      <button>Entrar</button>
+    </form>
+  </main>
+
+  <main id="pad" class="view">
+    <canvas id="view" aria-label="Tu vista del campo"></canvas>
+    <div id="rotate" role="alert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="11" rx="2.5"/><path d="M17 14.5h.01M7 5.5a9 9 0 0 1 9-1.5M16 1.5V4h-2.8"/></svg>
+      <h2>Gira tu celular</h2>
+      <p class="muted">Se juega en horizontal. Si no gira, activa la rotación automática.</p>
+    </div>
+    <header><strong id="me">Conectando…</strong><span id="ping" role="status"></span></header>
+    <button id="invite-open" type="button">Invitar</button>
+    <div id="invite">
+      <h2>Escaneen para entrar</h2>
+      <div class="qr"><div id="invite-qr"></div><img src="/icons/isotipo.svg" alt=""></div>
+      <p class="code">Código <strong id="invite-code"></strong></p>
+      <button id="invite-close" type="button">Jugar</button>
+    </div>
+    <div class="controls">
+      <div id="stick" aria-label="Joystick para moverte"><div id="knob"></div></div>
+      <button id="fire" type="button">Disparar</button>
+    </div>
+  </main>
+
+<script src="/supabase-config.js"></script>
+<script src="/supabase-transport.js"></script>
+<script src="/vendor/qrcode.js"></script>
+<script>
+(function () {
+  'use strict';
+  var PREFIX = 'tinkiplay-tanques-';
+  var COLORS = ['#f4b93f', '#38d996', '#ff4d6d', '#6ec6ff'];
+  var SEND_EVERY = 125; // máximo 8 envíos por segundo por celular: cuida la cuota de Supabase
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var room = (params.get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  var W = 1280, H = 720, R = 26, SPEED = 210;
+  var WALLS = [[300, 150, 60, 200], [920, 370, 60, 200], [540, 330, 200, 60], [540, 100, 200, 40], [540, 580, 200, 40]];
+  var SNAP_EVERY = 170; // fotos del juego a los celulares (modo personal), unas 6 por segundo
+
+  if (room) controller(room);
+  else {
+    show('menu');
+    document.querySelectorAll('[data-mode]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        hide('menu');
+        if (b.dataset.mode === 'monitor') { show('screen'); screenHost(false); }
+        else askName(function (name) { screenHost(true, name); });
+      });
+    });
+  }
+
+  function show(id) { $(id).classList.add('on'); }
+  function hide(id) { $(id).classList.remove('on'); }
+
+  // Android deja fijar la orientación en pantalla completa; iPhone no, y ahí queda el aviso de girar
+  function landscape() {
+    var root = document.documentElement;
+    if (!root.requestFullscreen || !matchMedia('(pointer:coarse)').matches) return;
+    root.requestFullscreen().then(function () {
+      if (screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape');
+    }).catch(function () {});
+  }
+
+  function askName(done) {
+    show('join');
+    $('name').value = localStorage.getItem('tanques_name') || '';
+    $('join-form').onsubmit = function (e) {
+      e.preventDefault();
+      var name = $('name').value.trim();
+      if (!name) return;
+      localStorage.setItem('tanques_name', name);
+      hide('join');
+      landscape();
+      if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {});
+      done(name);
+    };
+  }
+
+  function vec(d) { var a = d * Math.PI / 4; return [Math.cos(a), Math.sin(a)]; }
+  function hitsWall(x, y, r) {
+    if (x < r || y < r || x > W - r || y > H - r) return true;
+    return WALLS.some(function (w) {
+      var dx = x - Math.max(w[0], Math.min(x, w[0] + w[2]));
+      var dy = y - Math.max(w[1], Math.min(y, w[1] + w[3]));
+      return dx * dx + dy * dy < r * r;
+    });
+  }
+  function drive(t, dt) {
+    var v = vec(t.dir), nx = t.x + v[0] * SPEED * dt, ny = t.y + v[1] * SPEED * dt;
+    if (!hitsWall(nx, t.y, R)) t.x = nx; // por ejes, para deslizarse contra los muros
+    if (!hitsWall(t.x, ny, R)) t.y = ny;
+  }
+
+  var INK = '#241a3d', PAPER = '#f6f0e4', GOLD = '#f4b93f';
+  var DISPLAY = '"Bricolage Grotesque", system-ui, sans-serif';
+
+  function box(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+  function disc(g, x, y, r, fill) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); }
+  // Texto con borde oscuro: se lee sobre el fieltro, las cartas y los tanques
+  function label(g, text, x, y, size, color) {
+    g.font = '800 ' + size + 'px ' + DISPLAY;
+    g.lineJoin = 'round'; g.lineWidth = Math.max(4, size / 7); g.strokeStyle = INK;
+    g.strokeText(text, x, y);
+    g.fillStyle = color; g.fillText(text, x, y);
+  }
+
+  // Dibuja el mundo; en modo personal ya viene con la cámara aplicada
+  function paint(g, tanks, bullets) {
+    var felt = g.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, W * 0.62);
+    felt.addColorStop(0, '#3a2666'); felt.addColorStop(1, '#1c1030');
+    g.fillStyle = felt; g.fillRect(0, 0, W, H);
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.strokeStyle = 'rgba(244,185,63,.22)'; g.lineWidth = 3; box(g, 24, 24, W - 48, H - 48, 36); g.stroke();
+    g.fillStyle = 'rgba(246,240,228,.07)'; g.font = '800 96px ' + DISPLAY;
+    g.fillText('TinkiPlay', W / 2, 245);
+
+    WALLS.forEach(function (w, i) { // los muros son cartas sobre la mesa
+      g.fillStyle = 'rgba(0,0,0,.38)'; box(g, w[0] + 5, w[1] + 9, w[2], w[3], 12); g.fill();
+      g.fillStyle = PAPER; box(g, w[0], w[1], w[2], w[3], 12); g.fill();
+      g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+      g.lineWidth = 2; g.strokeStyle = GOLD; box(g, w[0] + 7, w[1] + 7, w[2] - 14, w[3] - 14, 7); g.stroke();
+      g.fillStyle = i % 2 ? '#ff4d6d' : INK;
+      g.font = '26px system-ui';
+      g.fillText('♠♥♣♦♠'.charAt(i % 5), w[0] + w[2] / 2, w[1] + w[3] / 2 + 9);
+    });
+
+    Object.keys(tanks).forEach(function (id) {
+      var t = tanks[id];
+      if (t.dead > 0) return;
+      g.save();
+      g.globalAlpha = t.shield > 0 ? 0.55 : 1;
+      disc(g, t.x + 4, t.y + 8, R + 3, 'rgba(0,0,0,.35)');
+      g.translate(t.x, t.y);
+      g.rotate(t.face * Math.PI / 4);
+      g.fillStyle = INK; box(g, -R - 2, -R - 1, R * 2 + 4, 14, 6); g.fill(); box(g, -R - 2, R - 13, R * 2 + 4, 14, 6); g.fill();
+      g.fillStyle = COLORS[id]; box(g, -R + 1, -R + 7, R * 2 - 2, R * 2 - 14, 9); g.fill();
+      g.lineWidth = 3; g.strokeStyle = INK; g.stroke();
+      g.fillStyle = PAPER; box(g, 0, -7, R + 18, 14, 5); g.fill(); g.stroke();
+      disc(g, 0, 0, 15, PAPER); g.stroke();
+      disc(g, 0, 0, 7, COLORS[id]);
+      g.restore();
+      label(g, t.name, t.x, t.y - R - 14, 24, PAPER);
+    });
+
+    bullets.forEach(function (b) {
+      disc(g, b.x, b.y, 9, GOLD); g.lineWidth = 3; g.strokeStyle = INK; g.stroke();
+      disc(g, b.x - 2, b.y - 2, 3, '#ffd27a');
+    });
+  }
+
+  // Aviso de ganador: una carta que cae al centro
+  function banner(g, winner, cx, cy, size) {
+    g.font = '800 ' + size + 'px ' + DISPLAY;
+    var w = g.measureText('¡Gana ' + winner + '!').width + size * 1.4, h = size * 2;
+    g.fillStyle = 'rgba(0,0,0,.4)'; box(g, cx - w / 2 + 6, cy - h / 2 + 10, w, h, 22); g.fill();
+    g.fillStyle = PAPER; box(g, cx - w / 2, cy - h / 2, w, h, 22); g.fill();
+    g.lineWidth = 5; g.strokeStyle = GOLD; g.stroke();
+    g.fillStyle = INK; g.textBaseline = 'middle'; g.fillText('¡Gana ' + winner + '!', cx, cy); g.textBaseline = 'alphabetic';
+  }
+
+  // Vista del celular: la cámara sigue a tu tanque
+  function paintPersonal(tanks, bullets, mine, scores, winner) {
+    var c = $('view'), g = c.getContext('2d');
+    var ratio = window.devicePixelRatio || 1;
+    var cw = Math.round(c.clientWidth * ratio), ch = Math.round(c.clientHeight * ratio);
+    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+    if (!cw || !ch) return;
+    var k = Math.max(cw, ch) / 1050; // se ven unas 1050 unidades de ancho
+    var vw = cw / k, vh = ch / k, me = tanks[mine] || { x: W / 2, y: H / 2 };
+    // La cámara centra tu tanque para que los controles nunca lo tapen
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = '#140a24'; g.fillRect(0, 0, cw, ch); // fuera de la mesa
+    g.setTransform(k, 0, 0, k, (vw / 2 - me.x) * k, (vh / 2 - me.y) * k);
+    paint(g, tanks, bullets);
+    g.strokeStyle = GOLD; g.lineWidth = 10; g.strokeRect(0, 0, W, H);
+    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    g.textAlign = 'center';
+    scores.forEach(function (sc, i) {
+      label(g, sc[1] + '  ' + sc[2], c.clientWidth / 2, 74 + i * 22, 17, COLORS[sc[0]]);
+    });
+    if (winner) banner(g, winner, c.clientWidth / 2, c.clientHeight / 2 - 60, 28);
+  }
+
+  // Joystick y botón: sirven igual para el anfitrión y para los invitados
+  function setupPad(onDir, onFire) {
+    var dir = -1, sentDir = -1, timer = null, lastSend = 0, lastFire = 0;
+    // Solo se envía cuando cambia la dirección, y nunca más seguido que SEND_EVERY
+    function flush() {
+      if (timer || dir === sentDir) return;
+      timer = setTimeout(function () {
+        timer = null;
+        if (dir !== sentDir) { sentDir = dir; lastSend = Date.now(); onDir(dir); flush(); }
+      }, Math.max(0, lastSend + SEND_EVERY - Date.now()));
+    }
+    var stick = $('stick'), knob = $('knob'), pointer = null;
+    function move(e) {
+      if (e.pointerId !== pointer) return;
+      var r = stick.getBoundingClientRect(), max = r.width * 0.35;
+      var x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+      var len = Math.hypot(x, y), k = len > max ? max / len : 1;
+      knob.style.transform = 'translate(' + x * k + 'px,' + y * k + 'px)';
+      dir = len < max * 0.3 ? -1 : (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
+      flush();
+    }
+    function release(e) {
+      if (e.pointerId !== pointer) return;
+      pointer = null; dir = -1; knob.style.transform = '';
+      flush();
+    }
+    stick.addEventListener('pointerdown', function (e) { pointer = e.pointerId; stick.setPointerCapture(pointer); move(e); });
+    stick.addEventListener('pointermove', move);
+    stick.addEventListener('pointerup', release);
+    stick.addEventListener('pointercancel', release);
+    function shoot() {
+      if (Date.now() - lastFire < 600) return;
+      lastFire = Date.now();
+      onFire();
+      if (navigator.vibrate) navigator.vibrate(25);
+    }
+    $('fire').addEventListener('pointerdown', shoot);
+    $('fire').addEventListener('click', function (e) { if (e.detail === 0) shoot(); }); // teclado
+    return { resend: function () { sentDir = -1; flush(); } };
+  }
+
+  /* ========================= ANFITRIÓN =========================
+     Corre el juego. Con monitor solo lo muestra; en modo personal
+     además juega y manda fotos del juego a los demás celulares.  */
+  function screenHost(personal, hostName) {
+    var BULLET = 520, GOAL = 5;
+    var SPAWNS = [[90, 90, 1], [W - 90, H - 90, 5], [W - 90, 90, 3], [90, H - 90, 7]];
+    var tanks = {}, bullets = [], scores = {}, winner = null, lastSnap = '';
+
+    var code = sessionStorage.getItem('tanques_code');
+    if (!code) {
+      var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      code = Array.from({ length: 5 }, function () { return chars[Math.floor(Math.random() * chars.length)]; }).join('');
+      sessionStorage.setItem('tanques_code', code);
+    }
+    var qr = window.qrcode(0, 'H');
+    qr.addData(location.origin + location.pathname + '?sala=' + code);
+    qr.make();
+    $(personal ? 'invite-code' : 'code').textContent = code;
+    $(personal ? 'invite-qr' : 'qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+
+    var peer = new window.TinkiSupabasePeer(PREFIX + code);
+    peer.on('open', function () { $('status').textContent = 'Escanea para jugar (de 2 a 4)'; });
+    peer.on('disconnected', function () {
+      $('status').textContent = 'Reconectando…';
+      setTimeout(function () { peer.reconnect(); }, 1500);
+    });
+    peer.on('connection', function (conn) {
+      var id = null;
+      conn.on('data', function (m) {
+        if (!m) return;
+        if (m.t === 'hello' && id === null) {
+          var slot = [0, 1, 2, 3].find(function (i) { return !tanks[i]; });
+          if (slot === undefined) { conn.send({ t: 'full' }); return; }
+          id = slot;
+          var name = String(m.name || 'Jugador').slice(0, 12);
+          tanks[id] = { name: name, conn: conn, dir: -1 };
+          spawn(id);
+          conn.send({ t: 'you', id: id, color: COLORS[id], name: name, personal: personal });
+          lastSnap = ''; // que reciba la foto aunque nada se esté moviendo
+          board();
+        } else if (m.t === 'p') conn.send({ t: 'q', ts: m.ts });
+        else if (id === null) return;
+        else if (m.t === 'd') tanks[id].dir = m.d >= 0 && m.d < 8 ? m.d | 0 : -1;
+        else if (m.t === 'f') fire(id);
+      });
+      conn.on('close', function () {
+        if (id !== null && tanks[id] && tanks[id].conn === conn) { delete tanks[id]; board(); }
+      });
+    });
+
+    function spawn(id) {
+      var t = tanks[id], s = SPAWNS[id];
+      t.x = s[0]; t.y = s[1]; t.face = s[2]; t.dead = 0; t.cool = 0; t.shield = 1.5;
+    }
+    function fire(id) {
+      var t = tanks[id];
+      if (winner || t.dead > 0 || t.cool > 0) return;
+      var v = vec(t.face);
+      t.cool = 0.6;
+      bullets.push({ x: t.x + v[0] * R, y: t.y + v[1] * R, vx: v[0] * BULLET, vy: v[1] * BULLET, owner: id, life: 2, bounces: 1 });
+    }
+    function scoreRows() {
+      return Object.keys(tanks).map(function (id) { return [Number(id), tanks[id].name, scores[tanks[id].name] || 0]; });
+    }
+    function board() {
+      var ul = $('scores');
+      ul.textContent = '';
+      scoreRows().forEach(function (row) {
+        var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('strong');
+        li.style.setProperty('--chip', COLORS[row[0]]);
+        a.textContent = row[1];
+        b.textContent = row[2];
+        li.append(a, b);
+        ul.append(li);
+      });
+    }
+
+    function step(dt) {
+      Object.keys(tanks).forEach(function (id) {
+        var t = tanks[id];
+        if (t.dead > 0) { t.dead -= dt; if (t.dead <= 0) spawn(id); return; }
+        t.cool -= dt; t.shield -= dt;
+        if (t.dir < 0 || winner) return;
+        t.face = t.dir;
+        drive(t, dt);
+      });
+      bullets = bullets.filter(function (b) {
+        b.life -= dt;
+        var nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
+        if (hitsWall(nx, ny, 6)) {
+          if (b.bounces-- <= 0) return false;
+          if (hitsWall(nx, b.y, 6)) b.vx = -b.vx; else b.vy = -b.vy;
+        } else { b.x = nx; b.y = ny; }
+        var hit = Object.keys(tanks).find(function (id) {
+          var t = tanks[id];
+          return Number(id) !== b.owner && t.dead <= 0 && t.shield <= 0 && Math.hypot(t.x - b.x, t.y - b.y) < R + 6;
+        });
+        if (hit === undefined) return b.life > 0;
+        tanks[hit].dead = 2;
+        var shooter = tanks[b.owner];
+        if (shooter && !winner) {
+          scores[shooter.name] = (scores[shooter.name] || 0) + 1;
+          board();
+          if (scores[shooter.name] >= GOAL) {
+            winner = shooter.name;
+            setTimeout(function () {
+              winner = null; scores = {}; bullets = [];
+              Object.keys(tanks).forEach(spawn); board();
+            }, 6000);
+          }
+        }
+        return false;
+      });
+    }
+
+    if (personal) {
+      document.body.classList.add('personal', 'owner');
+      show('pad');
+      tanks[0] = { name: hostName.slice(0, 12), conn: null, dir: -1 };
+      spawn(0);
+      $('me').textContent = tanks[0].name;
+      $('me').style.color = COLORS[0];
+      $('invite').classList.add('on');
+      $('invite-open').onclick = function () { $('invite').classList.add('on'); };
+      $('invite-close').onclick = function () { $('invite').classList.remove('on'); };
+      setupPad(function (d) { tanks[0].dir = d; }, function () { fire(0); });
+      setInterval(function () {
+        var snap = {
+          t: 's', w: winner, sc: scoreRows(),
+          k: Object.keys(tanks).map(function (id) {
+            var t = tanks[id];
+            return [Number(id), t.name, Math.round(t.x), Math.round(t.y), t.face, winner ? -1 : t.dir, t.dead > 0 ? 1 : 0, t.shield > 0 ? 1 : 0];
+          }),
+          b: bullets.map(function (b) { return [Math.round(b.x), Math.round(b.y), Math.round(b.vx), Math.round(b.vy)]; })
+        };
+        var json = JSON.stringify(snap);
+        if (json === lastSnap) return; // nada cambió: no se gasta cuota
+        lastSnap = json;
+        Object.keys(tanks).forEach(function (id) { if (tanks[id].conn) tanks[id].conn.send(snap); });
+      }, SNAP_EVERY);
+    }
+
+    var g = $('arena').getContext('2d');
+    function draw() {
+      if (personal) { paintPersonal(tanks, bullets, 0, scoreRows(), winner); return; }
+      g.clearRect(0, 0, W, H);
+      paint(g, tanks, bullets);
+      if (winner) banner(g, winner, W / 2, H / 2 - 60, 60);
+    }
+
+    var last = 0;
+    requestAnimationFrame(function loop(now) {
+      var dt = Math.min(0.05, (now - last) / 1000 || 0);
+      last = now;
+      step(dt);
+      draw();
+      requestAnimationFrame(loop);
+    });
+  }
+
+  /* ========================== INVITADO ========================== */
+  function controller(code) {
+    var conn = null, peer = null, myName = '', full = false, myId = 0;
+    var snap = null, snapAt = 0, shown = {}, pad = null;
+
+    function send(msg) { if (conn && conn.open) conn.send(msg); }
+
+    function connect() {
+      if (full) return;
+      if (peer) peer.destroy();
+      var p = peer = new window.TinkiSupabasePeer();
+      var retry = function (text) {
+        if (peer !== p || full) return;
+        peer = null; conn = null; snap = null;
+        $('me').textContent = text;
+        $('ping').textContent = '';
+        p.destroy();
+        setTimeout(connect, 2000);
+      };
+      p.on('error', function (e) { retry(e.type === 'peer-unavailable' ? 'No encontramos la sala. Reintentando…' : 'Sin conexión. Reintentando…'); });
+      p.on('disconnected', function () { retry('Sin conexión. Reintentando…'); });
+      p.on('open', function () {
+        var c = p.connect(PREFIX + code);
+        c.on('open', function () {
+          if (peer !== p) return;
+          conn = c;
+          c.send({ t: 'hello', name: myName });
+          pad.resend();
+          ping();
+        });
+        c.on('close', function () { retry('Se perdió la sala. Reintentando…'); });
+        c.on('data', function (m) {
+          if (m.t === 'you') {
+            myId = m.id; $('me').textContent = m.name; $('me').style.color = m.color;
+            document.body.classList.toggle('personal', !!m.personal);
+          }
+          else if (m.t === 's') { snap = m; snapAt = performance.now(); }
+          else if (m.t === 'full') { full = true; $('me').textContent = 'La partida está llena (4 jugadores)'; p.destroy(); }
+          else if (m.t === 'q') $('ping').textContent = 'Demora: ' + Math.round(performance.now() - m.ts) + ' ms';
+        });
+      });
+    }
+    function ping() { send({ t: 'p', ts: performance.now() }); }
+    setInterval(ping, 5000);
+
+    // Entre foto y foto el celular calcula el movimiento para que se vea fluido
+    requestAnimationFrame(function loop() {
+      requestAnimationFrame(loop);
+      if (!snap || !document.body.classList.contains('personal')) return;
+      var age = Math.min(0.4, (performance.now() - snapAt) / 1000), tanks = {};
+      snap.k.forEach(function (k) {
+        var t = { name: k[1], x: k[2], y: k[3], face: k[4], dir: k[5], dead: k[6], shield: k[7] };
+        if (t.dir >= 0 && !t.dead) drive(t, age);
+        var old = shown[k[0]];
+        if (old && Math.hypot(old.x - t.x, old.y - t.y) < 120) { t.x = old.x + (t.x - old.x) * 0.35; t.y = old.y + (t.y - old.y) * 0.35; }
+        tanks[k[0]] = shown[k[0]] = t;
+      });
+      var bullets = snap.b.map(function (b) { return { x: b[0] + b[2] * age, y: b[1] + b[3] * age }; });
+      paintPersonal(tanks, bullets, myId, snap.sc, snap.w);
+    });
+
+    askName(function (name) {
+      myName = name;
+      show('pad');
+      pad = setupPad(function (d) { send({ t: 'd', d: d }); }, function () { send({ t: 'f' }); });
+      connect();
+    });
+  }
+})();
+</script>
+</body>
+</html>
