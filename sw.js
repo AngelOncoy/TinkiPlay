@@ -6,7 +6,7 @@
 // - CSS/JS/íconos: caché primero y se actualiza en segundo plano.
 // Al publicar cambios, sube CACHE_VERSION para limpiar cachés viejas.
 // ============================================================
-const CACHE_VERSION = 'v17';
+const CACHE_VERSION = 'v18';
 const CACHE_NAME = 'tinkiplay-' + CACHE_VERSION;
 
 const APP_SHELL = [
@@ -16,6 +16,8 @@ const APP_SHELL = [
   '/script.js',
   '/pwa.js',
   '/multiplayer.js',
+  '/supabase-config.js',
+  '/supabase-transport.js',
   '/ocho-locos.js',
   '/carta-party.js',
   '/picante.js',
