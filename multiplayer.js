@@ -101,7 +101,13 @@
       document.head.appendChild(s);
     });
   }
-  function loadPeer() { return window.Peer ? Promise.resolve() : loadScript('/vendor/peerjs.min.js'); }
+  // Con Supabase configurado las salas pasan por internet; si no, PeerJS
+  function viaSupabase() { var c = window.TINKI_SUPABASE; return !!(c && c.url && c.key); }
+  function PeerClass() { return viaSupabase() ? window.TinkiSupabasePeer : window.Peer; }
+  function loadPeer() {
+    if (PeerClass()) return Promise.resolve();
+    return loadScript(viaSupabase() ? '/supabase-transport.js' : '/vendor/peerjs.min.js');
+  }
   function loadQR() { return window.qrcode ? Promise.resolve() : loadScript('/vendor/qrcode.js'); }
 
   // --- Mantener la pantalla encendida mientras hay sala ---
@@ -143,9 +149,11 @@
   var LINK_TEXT = {
     local: 'Conexión directa por WiFi',
     internet: 'Conexión directa por internet',
-    relay: 'Conexión por servidor, más lenta'
+    relay: 'Conexión por servidor, más lenta',
+    server: 'Conectado por internet'
   };
   function readLink(conn) {
+    if (conn && conn.viaServer) return Promise.resolve({ type: 'server', rtt: null });
     var pc = conn && conn.peerConnection;
     if (!pc || !pc.getStats) return Promise.resolve(null);
     return pc.getStats().then(function (stats) {
@@ -220,7 +228,8 @@
   function startHostPeer(code, attempt) {
     mp.code = code;
     $('mp-room-code').textContent = code;
-    var peer = new window.Peer(PEER_PREFIX + code, PEER_OPTS);
+    var Transport = PeerClass();
+    var peer = new Transport(PEER_PREFIX + code, PEER_OPTS);
     mp.peer = peer;
 
     peer.on('open', function () {
@@ -790,7 +799,8 @@
   function connectGuest() {
     if (mp.role !== 'guest') return;
     if (!mp.peer || mp.peer.destroyed) {
-      var peer = new window.Peer(PEER_OPTS);
+      var Transport = PeerClass();
+      var peer = new Transport(PEER_OPTS);
       mp.peer = peer;
       peer.on('open', function () { if (mp.peer === peer) openHostConn(); });
       peer.on('disconnected', function () {
@@ -824,7 +834,7 @@
     var timeout = setTimeout(function () {
       if (!opened && mp.hostConn === conn) {
         try { conn.close(); } catch (e) {}
-        setGuestConn(mp.everConnected ? 'lost' : 'notfound');
+        setGuestConn(mp.everConnected ? 'lost' : 'blocked');
         scheduleRetry();
       }
     }, 12000);
@@ -909,6 +919,7 @@
       connecting: 'Conectando con la sala…',
       lost: 'Se perdió la conexión con el anfitrión. Reintentando…',
       notfound: 'No encontramos la sala ' + mp.code + '. Revisa el código y que el anfitrión tenga la app abierta. Reintentando…',
+      blocked: 'No pudimos conectar con el anfitrión. Revisa tu internet y que el anfitrión tenga la app abierta. Reintentando…',
       error: msg
     }[kind] || null;
     renderGuest();
@@ -928,7 +939,7 @@
       el.textContent = text;
       el.className = 'g-link link--' + (mp.link ? mp.link.type : 'wait');
     });
-    if (slow) $('g-loading-link').textContent = text + '. Si se siente lento, prueben todos en la misma red WiFi.';
+    if (slow) $('g-loading-link').textContent = text + '. Puedes jugar igual, solo puede tardar un poco más.';
   }
 
   function renderLoading() {
