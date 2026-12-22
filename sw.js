@@ -6,7 +6,7 @@
 // - CSS/JS/íconos: caché primero y se actualiza en segundo plano.
 // Al publicar cambios, sube CACHE_VERSION para limpiar cachés viejas.
 // ============================================================
-const CACHE_VERSION = 'v19';
+const CACHE_VERSION = 'v20';
 const CACHE_NAME = 'tinkiplay-' + CACHE_VERSION;
 
 const APP_SHELL = [
@@ -80,7 +80,7 @@ self.addEventListener('fetch', (event) => {
   // Solo manejamos archivos propios; lo externo (p. ej. PeerJS) va directo a la red.
   if (url.origin !== self.location.origin) return;
 
-  // Solo la app principal; otras páginas (tanques.html) siguen la regla de archivos
+  // Solo la app principal; las demás páginas van aparte, más abajo
   if (req.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
     event.respondWith(
       fetch(req)
@@ -90,6 +90,22 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() => caches.match('/index.html'))
+    );
+    return;
+  }
+
+  // Otras páginas: primero la red, para que los cambios lleguen a la primera
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(url.pathname, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req, { ignoreSearch: true }))
     );
     return;
   }
