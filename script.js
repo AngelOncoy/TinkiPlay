@@ -192,6 +192,7 @@
       li.querySelector('.btn-up').addEventListener('click', function(){ movePlayer(index, -1); });
       li.querySelector('.btn-down').addEventListener('click', function(){ movePlayer(index, 1); });
       li.querySelector('.btn-remove').addEventListener('click', function(){ removePlayer(index); });
+      li.querySelector('.player-row__index').addEventListener('pointerdown', function(e){ startDrag(e, li, index); });
       playersListEl.appendChild(li);
     });
 
@@ -217,8 +218,30 @@
     }
   }
 
+  /* --- Deshacer: devuelve la lista a como estaba antes de quitar a alguien --- */
+  var undoBarEl = document.getElementById('players-undo');
+  var undo = { list: null, timer: null };
+  function hideUndo(){
+    clearTimeout(undo.timer);
+    undo.list = null;
+    undoBarEl.classList.add('hidden');
+  }
+  function offerUndo(previous, text){
+    hideUndo();
+    // En sala no aplica: quitar a alguien también lo desconecta
+    if (document.body.classList.contains('room-online')) return;
+    undo.list = previous;
+    document.getElementById('players-undo-text').textContent = text;
+    undoBarEl.classList.remove('hidden');
+    undo.timer = setTimeout(hideUndo, 8000);
+  }
+  document.getElementById('btn-players-undo').addEventListener('click', function(){
+    if (undo.list) setPlayers(undo.list);
+  });
+
   // Reemplaza la lista completa (lo usa el modo sala online)
   function setPlayers(list){
+    hideUndo();
     state.players = list.slice();
     savePlayers();
     renderPlayers();
@@ -227,23 +250,61 @@
   function addPlayer(rawName){
     var name = rawName.trim();
     if (!name) return;
+    hideUndo();
     state.players.push(name);
     savePlayers();
     renderPlayers();
   }
   function removePlayer(index){
+    var previous = state.players.slice();
     state.players.splice(index, 1);
     savePlayers();
     renderPlayers();
+    offerUndo(previous, 'Quitaste a ' + previous[index]);
   }
   function movePlayer(index, delta){
     var newIndex = index + delta;
     if (newIndex < 0 || newIndex >= state.players.length) return;
-    var tmp = state.players[index];
-    state.players[index] = state.players[newIndex];
-    state.players[newIndex] = tmp;
+    hideUndo();
+    state.players.splice(newIndex, 0, state.players.splice(index, 1)[0]);
     savePlayers();
     renderPlayers();
+  }
+
+  // Arrastrar desde el número. Se mueven las filas vecinas y no la arrastrada,
+  // porque sacarla del DOM cortaría el gesto táctil.
+  function startDrag(e, li, index){
+    if (e.button) return;
+    e.preventDefault();
+    var handle = e.currentTarget;
+    var startY = e.pageY, startTop = li.offsetTop, target = index;
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+    li.classList.add('is-dragging');
+
+    function move(ev){
+      var dragged = startTop + ev.pageY - startY;
+      var prev = li.previousElementSibling, next = li.nextElementSibling;
+      while (prev && dragged < prev.offsetTop + prev.offsetHeight / 2){
+        playersListEl.insertBefore(prev, li.nextSibling);
+        target--; prev = li.previousElementSibling;
+      }
+      while (next && dragged + li.offsetHeight > next.offsetTop + next.offsetHeight / 2){
+        playersListEl.insertBefore(next, li);
+        target++; next = li.nextElementSibling;
+      }
+      li.style.transform = 'translateY(' + (dragged - li.offsetTop) + 'px)';
+    }
+    function end(ev){
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+      if (!li.isConnected) return; // la lista se redibujó (alguien entró a la sala)
+      if (ev.type === 'pointerup' && target !== index) movePlayer(index, target - index);
+      else renderPlayers();
+    }
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
   }
 
   formAddPlayer.addEventListener('submit', function(e){
@@ -254,9 +315,11 @@
   });
   btnClearPlayers.addEventListener('click', function(){
     if (state.players.length === 0) return;
+    var previous = state.players;
     state.players = [];
     savePlayers();
     renderPlayers();
+    offerUndo(previous, 'Vaciaste la lista');
   });
   btnGoMenu.addEventListener('click', function(){ showScreen('screen-menu'); });
 

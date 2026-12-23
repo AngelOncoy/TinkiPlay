@@ -84,6 +84,11 @@
 
       <ul id="players-list" class="players-list"></ul>
 
+      <div id="players-undo" class="undo-bar hidden" role="status">
+        <span id="players-undo-text"></span>
+        <button id="btn-players-undo" class="undo-bar__btn" type="button">Deshacer</button>
+      </div>
+
       <p id="players-hint" class="hint"></p>
       <button id="btn-clear-players" class="link-btn hidden" type="button">Vaciar lista</button>
 
@@ -399,9 +404,9 @@
 
     <footer class="app-footer">
       <div class="footer-dual cm-guess" id="cm-guess-buttons">
-        <button id="btn-cm-lower" class="btn btn-secondary btn-large" type="button"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Menor</button>
-        <button id="btn-cm-equal" class="btn btn-secondary btn-large cm-equal" type="button">Igual</button>
-        <button id="btn-cm-higher" class="btn btn-primary btn-large" type="button"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>Mayor</button>
+        <button id="btn-cm-lower" class="btn btn-choice btn-large" type="button"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Menor</button>
+        <button id="btn-cm-equal" class="btn btn-choice btn-large cm-equal" type="button">Igual</button>
+        <button id="btn-cm-higher" class="btn btn-choice btn-large" type="button"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>Mayor</button>
       </div>
       <div class="footer-dual hidden" id="cm-decide-buttons">
         <button id="btn-cm-pass" class="btn btn-secondary btn-large" type="button">Pasar turno</button>
@@ -486,8 +491,8 @@
 
     <footer class="app-footer">
       <div class="footer-dual" id="rvs-choose">
-        <button id="btn-rvs-verdad" class="btn btn-secondary btn-large" type="button">Verdad</button>
-        <button id="btn-rvs-reto" class="btn btn-primary btn-large" type="button">Reto</button>
+        <button id="btn-rvs-verdad" class="btn btn-choice btn-large" type="button">Verdad</button>
+        <button id="btn-rvs-reto" class="btn btn-choice btn-large" type="button">Reto</button>
       </div>
       <div class="footer-dual hidden" id="rvs-answer">
         <button id="btn-rvs-shot" class="btn btn-danger btn-large" type="button"><svg class="i" aria-hidden="true"><use href="#i-glass"/></svg>Shot</button>
@@ -525,8 +530,20 @@
       <p class="rg-modal__text">Preguntas más picantes para conocerse de verdad.</p>
       <p class="rg-modal__time">Solo para mayores de 18. Salen preguntas sobre crushes, ex, secretos y atracción, con doble sentido y sin nada explícito. Nadie está obligado a responder: cualquiera puede pasar tomando, y los retos con contacto son solo si la otra persona acepta. Tomen con medida.</p>
       <div class="rg-modal__actions">
-        <button id="btn-pic-cancel" class="btn btn-secondary" type="button">Cancelar</button>
+        <button id="btn-pic-cancel" data-dismiss class="btn btn-secondary" type="button">Cancelar</button>
         <button id="btn-pic-ok" class="btn btn-danger" type="button">Soy +18, activar</button>
+      </div>
+    </div>
+  </div>
+  <!-- Aviso al tocar "atrás" dentro de una sala (navegacion.js) -->
+  <div id="leave-modal" class="rg-modal hidden" role="dialog" aria-modal="true" aria-labelledby="leave-modal-title">
+    <div class="rg-modal__card">
+      <p id="leave-modal-title" class="rg-modal__title">Salir de la sala</p>
+      <p class="rg-modal__text">¿Seguro que quieres salir?</p>
+      <p class="rg-modal__time">Los demás siguen jugando. Puedes volver a entrar con el mismo código.</p>
+      <div class="rg-modal__actions">
+        <button id="btn-leave-ok" class="btn btn-secondary" type="button">Salir</button>
+        <button id="btn-leave-cancel" data-dismiss class="btn btn-primary" type="button">Seguir jugando</button>
       </div>
     </div>
   </div>
@@ -546,7 +563,7 @@
       <p id="rg-modal-time" class="rg-modal__time"></p>
       <div class="rg-modal__actions">
         <button id="btn-rg-new" class="btn btn-secondary" type="button">Otra regla</button>
-        <button id="btn-rg-ok" class="btn btn-primary" type="button">Entendido</button>
+        <button id="btn-rg-ok" data-dismiss class="btn btn-primary" type="button">Entendido</button>
       </div>
     </div>
   </div>
@@ -679,6 +696,7 @@
 <script src="yo-nunca-nunca.js"></script>
 <script src="mas-probable.js"></script>
 <script src="script.js"></script>
+<script src="navegacion.js"></script>
 <script src="supabase-config.js"></script>
 <script src="multiplayer.js"></script>
 <script src="ocho-locos.js"></script>
