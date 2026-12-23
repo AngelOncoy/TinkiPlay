@@ -451,38 +451,34 @@
 
     if (meta.effect === 'left'){
       var leftName = state.players[leftOf(t.currentIndex)];
-      showResult(name + ', ' + leftName + ' toma (el de tu izquierda)', true);
+      showResult({ who: leftName, what: 'toma', note: 'A la izquierda de ' + name, drink: true });
       enableNext();
     } else if (meta.effect === 'right'){
       var rightName = state.players[rightOf(t.currentIndex)];
-      showResult(name + ', ' + rightName + ' toma (el de tu derecha)', true);
+      showResult({ who: rightName, what: 'toma', note: 'A la derecha de ' + name, drink: true });
       enableNext();
     } else if (meta.effect === 'self'){
-      showResult(name + ', ¡tú tomas!', true);
+      showResult({ who: name, what: 'toma', note: 'Le salió la K', drink: true });
       enableNext();
     } else if (meta.effect === 'women'){
-      showResult('¡Las mujeres toman!', true);
+      showResult({ who: 'Las mujeres', what: 'toman', drink: true });
       enableNext();
     } else if (meta.effect === 'men'){
-      showResult('¡Los hombres toman!', true);
+      showResult({ who: 'Los hombres', what: 'toman', drink: true });
       enableNext();
     } else if (meta.effect === 'all'){
-      showResult('¡Todos toman!', true);
+      showResult({ who: 'Todos', what: 'toman', drink: true });
       enableNext();
     } else if (meta.effect === 'choose'){
-      showResult(name + ', elige quién toma.', false);
+      showResult({ text: name + ', elige quién toma.' });
       renderChooseDrinker();
     } else if (meta.effect === 'rule'){
-      showResult(name + ' pone una regla nueva.', false);
+      showResult({ text: name + ' pone una regla nueva.' });
       toditoRuleInputEl.classList.remove('hidden');
     }
   }
 
-  function showResult(text, isDrink){
-    toditoResultEl.textContent = text;
-    toditoResultEl.classList.remove('hidden');
-    toditoResultEl.classList.toggle('result-box--drink', !!isDrink);
-  }
+  function showResult(r){ window.TinkiPlay.showResult(toditoResultEl, r); }
 
   function enableNext(){
     btnNextTurn.classList.remove('hidden');
@@ -502,7 +498,7 @@
         var chips = toditoChooseEl.querySelectorAll('.chip');
         chips.forEach(function(c){ c.classList.remove('chip--selected'); });
         btn.classList.add('chip--selected');
-        showResult(state.players[state.todito.currentIndex] + ' elige a ' + name + ' para tomar.', true);
+        showResult({ who: name, what: 'toma', note: 'Lo eligió ' + state.players[state.todito.currentIndex], drink: true });
         enableNext();
       });
       toditoChooseEl.appendChild(btn);
@@ -691,11 +687,7 @@
     renderCmGuess();
   }
 
-  function cmResult(text, drink){
-    cmResultEl.textContent = text;
-    cmResultEl.classList.remove('hidden');
-    cmResultEl.classList.toggle('result-box--drink', !!drink);
-  }
+  function cmResult(r){ window.TinkiPlay.showResult(cmResultEl, r); }
 
   function openCmGive(){
     var cm = state.cartaMayor;
@@ -718,7 +710,7 @@
     var cm = state.cartaMayor;
     if (cm.phase !== 'give' || idx === cm.currentIndex || !state.players[idx]) return;
     var name = state.players[cm.currentIndex];
-    cmResult(name + ' le manda 2 sorbos a ' + state.players[idx] + '.', true);
+    cmResult({ who: state.players[idx], what: 'toma 2 sorbos', note: 'Se los manda ' + name, drink: true });
     cmStatusEl.textContent = '¡Racha cumplida!';
     cm.streak = 0;
     renderStreak();
@@ -741,7 +733,7 @@
 
     if (!correct){
       var sips = cm.streak > 0 ? 2 : 1;
-      cmResult((next === prev ? '¡Salió igual! ' : '¡Fallaste! ') + name + ' toma ' + sips + (sips === 1 ? ' sorbo.' : ' sorbos.'), true);
+      cmResult({ who: name, what: 'toma ' + sips + (sips === 1 ? ' sorbo' : ' sorbos'), note: next === prev ? 'Salió igual' : 'Falló', drink: true });
       cmStatusEl.textContent = 'Salió ' + next + '.';
       cm.streak = 0;
       renderStreak();
@@ -750,7 +742,7 @@
     }
 
     if (direction === 'equal'){
-      cmResult('¡Le atinaste al ' + next + '! ' + name + ' manda 2 sorbos.', false);
+      cmResult({ text: '¡Le atinaste al ' + next + '! ' + name + ' manda 2 sorbos.' });
       openCmGive();
       return;
     }
@@ -758,11 +750,11 @@
     cm.streak++;
     renderStreak();
     if (cm.streak >= CM_STREAK_GOAL){
-      cmResult('¡' + CM_STREAK_GOAL + ' seguidas! Salió ' + next + '.', false);
+      cmResult({ text: '¡' + CM_STREAK_GOAL + ' seguidas! Salió ' + next + '.' });
       openCmGive();
       return;
     }
-    cmResult('¡Acertaste! Salió ' + next + '. Racha ' + cm.streak + ' de ' + CM_STREAK_GOAL + '.', false);
+    cmResult({ text: '¡Acertaste! Salió ' + next + '. Racha ' + cm.streak + ' de ' + CM_STREAK_GOAL + '.' });
     cmStatusEl.textContent = name + ', ¿te salvas o sigues? Si sigues y fallas, son 2 sorbos.';
     showCmPhase('decide');
   }
