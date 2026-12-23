@@ -1610,11 +1610,15 @@ html:has(.screen.active :not(.hidden) > .tu){ overflow:hidden; }
 }
 .tu-card__corner{ top:8cqw; left:10cqw; font-size:27cqw; }
 .tu-card__big{ inset:0; display:grid; place-items:center; padding-top:10cqw; font-size:88cqw; -webkit-text-stroke-width:0.11em; }
-.tu-card__art{ position:absolute; left:5%; top:28%; width:90%; aspect-ratio:1; object-fit:contain; pointer-events:none; }
-.tu-card__name{ left:8cqw; top:9cqw; font-size:21cqw; }
-.tu-card--special:has(.tu-card__corner) .tu-card__name{ display:none; }
-.tu-card--special .tu-card__corner{ font-size:38cqw; top:7cqw; left:9cqw; }
-.tu-card--special:has(.tu-card__corner) .tu-card__art{ top:30%; }
+.tu-card__name{ left:8cqw; top:9cqw; font-size:22cqw; }
+.tu-card__plus{ font-size:40cqw; top:7cqw; }
+.tu-card--x .tu-card__name{ font-size:30cqw; }
+/* Vasos: uno por sorbo */
+.tu-card__art{ position:absolute; inset:36% 6% 6%; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:2cqw 4cqw; pointer-events:none; }
+.tu-card__art svg{ display:block; width:62cqw; height:auto; }
+.tu-card__art--2 svg{ width:41cqw; }
+.tu-card__art--4{ top:33%; bottom:3%; } .tu-card__art--4 svg{ width:33cqw; }
+.tu-card__art--0 svg{ width:72cqw; }
 
 /* Fila de arriba: salir y reglas, rivales, color en juego */
 .tu-exit, .tu-help{ position:absolute; z-index:2; top:4px; width:44px; height:44px; padding:0; border:none; background:none; color:var(--text-primary); display:grid; place-items:center; cursor:pointer; }
@@ -1641,11 +1645,20 @@ html:has(.screen.active :not(.hidden) > .tu){ overflow:hidden; }
 .tu-seat__name{ display:block; margin-top:2px; font-size:0.82rem; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tu-seat.is-turn{ background:var(--gold); color:var(--ink); }
 .tu-seat.is-off{ opacity:0.55; }
+/* Mesa llena: una sola carta por rival con su contador encima */
+.tu-seats--many{ margin:0 96px 0 92px; gap:2px; }
+.tu-seats--many .tu-seat{ flex:1 1 0; max-width:72px; padding:2px 1px 3px; }
+.tu-seats--many .tu-seat__fan{ height:36px; }
+.tu-seats--many .tu-seat__fan img{ transform:none; top:0; }
+.tu-seats--many .tu-seat__fan img:not(:first-child){ display:none; }
+.tu-seats--many .tu-seat__count{ bottom:5px; transform:translateX(-50%); }
+.tu-seats--many .tu-seat__name{ font-size:0.72rem; line-height:1.1; white-space:normal; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
 
 /* Centro: mazo y montón. El aro muestra el color y el sentido */
 .tu-info{ align-self:center; min-width:0; }
 .tu-turn{ font-family:var(--font-display); font-weight:800; font-size:1.2rem; line-height:1.15; overflow-wrap:anywhere; }
 .tu.is-mine .tu-turn{ color:var(--gold); font-size:1.6rem; }
+.tu-log.is-drink{ color:#ffb3c0; font-weight:700; }
 .tu-log{ margin-top:4px; font-size:0.92rem; line-height:1.3; }
 .tu-table{ position:relative; }
 .tu-ring, .tu-pile{ position:absolute; left:calc(50% + 34px); top:50%; }
@@ -1673,6 +1686,7 @@ html:has(.screen.active :not(.hidden) > .tu){ overflow:hidden; }
 .tu-toast .result-box{ width:340px; margin-bottom:calc(var(--u) * 14); padding:10px 16px 14px; text-align:center; box-shadow:0 18px 40px rgba(10,4,20,0.7); animation:tu-toast 2.5s both; }
 .tu-toast .result-box::before{ display:none; }
 .tu-toast .drink__who{ font-size:2.1rem; }
+.tu-toast .result-box.is-me{ animation-duration:4s; }
 .tu-toast.is-final .result-box{ animation:drink-in 0.35s 0.4s both; }
 @keyframes tu-toast{ 0%, 12%{ opacity:0; transform:scale(0.7); } 22%{ opacity:1; transform:scale(1.04); } 28%, 86%{ opacity:1; transform:none; } 100%{ opacity:0; transform:translateY(-16px); } }
 
@@ -1716,5 +1730,15 @@ html:has(.screen.active :not(.hidden) > .tu){ overflow:hidden; }
 .tu-rules.hidden{ display:none; }
 .tu-rules ul{ padding-left:18px; columns:2; column-gap:32px; line-height:1.35; font-size:0.95rem; }
 .tu-rules li{ break-inside:avoid; margin-bottom:8px; }
-.tu-rules .btn{ align-self:center; flex:none; min-height:46px; padding:0 28px; }
+.tu-rules__foot{ display:flex; justify-content:center; gap:10px; }
+.tu-rules .btn{ min-height:46px; padding:0 24px; }
 @media (prefers-reduced-motion: reduce){ .tu-ring svg, .tu-shout{ animation:none; } .tu-hand .tu-card{ transition:none; } }
+
+/* Quiénes juegan (menu.js) */
+.stepper{ display:flex; align-items:center; justify-content:center; gap:14px; margin-top:12px; }
+.stepper.hidden{ display:none; }
+.stepper button{ width:56px; height:56px; border:none; border-radius:50%; background:#eadfc9; color:var(--ink); font:800 1.8rem/1 var(--font-display); cursor:pointer; }
+.stepper button:disabled{ opacity:0.4; cursor:default; }
+.stepper output{ min-width:2ch; text-align:center; font:800 3rem/1 var(--font-display); font-variant-numeric:tabular-nums; }
+.names-actions{ flex-direction:column; }
+.names-actions .link-btn{ align-self:center; color:var(--ink); }
