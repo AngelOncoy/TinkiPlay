@@ -118,8 +118,7 @@
   // Al volver desde minijuegos.html el navegador recarga la página: se regresa al menú
   function cameBackToMenu() {
     var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-    return nav && nav.type === 'back_forward' && entry().id === MENU &&
-      window.TinkiPlay.state.players.length >= 3;
+    return nav && nav.type === 'back_forward' && entry().id === MENU;
   }
 
   document.addEventListener('tinki:screen', function (e) {

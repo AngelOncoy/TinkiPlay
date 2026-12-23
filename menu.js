@@ -3,6 +3,8 @@
 // - Pestañas: "Un celular", "Con sala" y "Minijuegos".
 // - Los juegos que necesitan sala ofrecen crearla ahí mismo y,
 //   cuando entran los amigos, "¡A jugar!" abre ese juego.
+// - Los juegos por turnos piden quiénes juegan solo si faltan; se
+//   puede seguir sin nombres ("Jugador 1", "Jugador 2"…).
 // ============================================================
 (function () {
   'use strict';
@@ -68,12 +70,61 @@
     $('mp-room').scrollIntoView({ block: 'start' });
   });
 
+  /* ------------------------------------------------- quiénes juegan */
+  var MIN_NAMES = 2, MAX_NAMES = 16;
+  var howMany = 4;
+  function showCount() {
+    $('names-count').textContent = howMany;
+    $('btn-names-less').disabled = howMany <= MIN_NAMES;
+    $('btn-names-more').disabled = howMany >= MAX_NAMES;
+  }
+  function askNames(card) {
+    wanted = card;
+    var room = online();
+    $('names-modal-title').textContent = gameTitle(card) + ' va por turnos';
+    $('names-modal-text').textContent = room ? 'Falta que entre alguien a la sala' : '¿Cuántos son?';
+    $('names-modal-note').textContent = room ? 'Que escaneen el QR con su celular.' : 'Sin nombres saldrán como Jugador 1, Jugador 2…';
+    $('names-stepper').classList.toggle('hidden', room);
+    $('btn-names-go').classList.toggle('hidden', room);
+    $('btn-names-write').textContent = room ? 'Ver la sala' : 'Poner nombres';
+    showCount();
+    $('names-modal').classList.remove('hidden');
+    $(room ? 'btn-names-write' : 'btn-names-go').focus();
+  }
+  function closeNames() { $('names-modal').classList.add('hidden'); }
+  function step(delta) { howMany = Math.min(MAX_NAMES, Math.max(MIN_NAMES, howMany + delta)); showCount(); }
+  $('btn-names-less').addEventListener('click', function () { step(-1); });
+  $('btn-names-more').addEventListener('click', function () { step(1); });
+  $('btn-names-cancel').addEventListener('click', function () { wanted = null; closeNames(); });
+  $('names-modal').addEventListener('click', function (e) { if (e.target === this) $('btn-names-cancel').click(); });
+  $('names-modal').addEventListener('keydown', function (e) { if (e.key === 'Escape') $('btn-names-cancel').click(); });
+  $('btn-names-go').addEventListener('click', function () {
+    var list = T.state.players.slice(); // si había un nombre escrito, se respeta
+    for (var n = 1; list.length < howMany; n++) {
+      if (list.indexOf('Jugador ' + n) === -1) list.push('Jugador ' + n);
+    }
+    T.setPlayers(list);
+    var card = wanted;
+    wanted = null;
+    closeNames();
+    card.click();
+  });
+  $('btn-names-write').addEventListener('click', function () {
+    closeNames();
+    T.showScreen('screen-players');
+    $('btn-go-menu').textContent = 'Jugar ' + gameTitle(wanted);
+    if (!online()) $('input-player-name').focus();
+  });
+
   // En captura: llega antes que el clic que abre cada juego
   $('game-grid').addEventListener('click', function (e) {
-    var card = e.target.closest('[data-needs-room]');
-    if (!card || online()) return;
+    var card = e.target.closest('.game-card');
+    if (!card) return;
+    var ask = card.hasAttribute('data-needs-room') && !online() ? askRoom
+      : card.hasAttribute('data-needs-names') && T.state.players.length < MIN_NAMES ? askNames : null;
+    if (!ask) return;
     e.stopImmediatePropagation();
-    askRoom(card);
+    ask(card);
   }, true);
 
   // script.js ya mostró el menú con este mismo clic
@@ -81,7 +132,7 @@
     var card = wanted;
     wanted = null;
     this.textContent = '¡A jugar!';
-    if (card && online()) card.click();
+    if (card) card.click(); // si aún falta sala o gente, lo vuelve a preguntar
   });
 
   /* -------------------------------------------------------------- inicio */

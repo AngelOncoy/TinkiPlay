@@ -31,7 +31,7 @@
   function rankOf(id) { return id.split('-')[0]; }
   function suitOf(id) { return id.split('-')[1]; }
   function value(id) { return RANKS.indexOf(rankOf(id)); }
-  // 2, J, Q y 8 sin la cinta de efecto de Ocho Locos (cards/normal/)
+  // 2, J, Q y 8 sin la cinta de efecto (cards/normal/)
   var PLAIN = ['2', 'J', 'Q', '8'];
   function cardSrc(id) { return '/cards/' + (PLAIN.indexOf(rankOf(id)) !== -1 ? 'normal/' : '') + id + '.svg'; }
   function cardName(id) { return rankOf(id) + ' de ' + SUIT_NAMES[suitOf(id)]; }

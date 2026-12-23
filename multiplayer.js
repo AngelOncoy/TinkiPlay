@@ -53,7 +53,7 @@
   };
 
   function $(id) { return document.getElementById(id); }
-  // Juegos online registrados por pantalla (ocho-locos.js, carta-party.js…)
+  // Juegos online registrados por pantalla (tinkuno.js, carta-party.js…)
   function onlineGame(screen) { return (window.TinkiOnline || {})[screen] || null; }
   function icon(name) { return R.icon ? R.icon(name) : ''; }
   function isHidden(id) { var el = $(id); return !el || el.classList.contains('hidden'); }
@@ -367,7 +367,7 @@
       if (mp.lastJson && typeof mp.lastJson === 'object') delete mp.lastJson[name];
       conn.send({ t: 'snap', s: snapFor(buildSnap(), name) });
       refreshHostCount();
-      refreshOcho();
+      refreshOnline();
       return;
     }
 
@@ -383,7 +383,7 @@
       refreshHostCount();
       checkReveal();
       renderLive();
-      refreshOcho();
+      refreshOnline();
       scheduleSync();
     }
   }
@@ -709,7 +709,7 @@
     });
   }
 
-  // Cada invitado recibe la mesa pública y solo SU mano (Ocho Locos)
+  // Cada invitado recibe la mesa pública y solo SU mano (TinkUNO)
   function snapFor(snap, name) {
     var g = onlineGame(snap.screen);
     if (!g || !snap.game || !g.privateFor) return snap;
@@ -723,7 +723,7 @@
   new MutationObserver(function () { if (mp.role === 'host') scheduleSync(); })
     .observe($('app'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'disabled'] });
 
-  // API para juegos que necesitan sala (ocho-locos.js, carta-party.js)
+  // API para juegos que necesitan sala (tinkuno.js, carta-party.js)
   R.mp = {
     isHost: function () { return mp.role === 'host'; },
     myName: function () { return mp.myName; },
@@ -732,7 +732,7 @@
     create: function (name) { createRoom(name); },
     lastName: function () { return recall('local', NAME_KEY) || ''; }
   };
-  function refreshOcho() {
+  function refreshOnline() {
     var g = onlineGame(activeScreen());
     if (mp.role === 'host' && g && g.isActive()) {
       g.refresh();

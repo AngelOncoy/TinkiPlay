@@ -43,7 +43,7 @@
   var SUITS = ['corazon', 'oro', 'trebol', 'pica'];
   var SUIT_NAMES = { corazon: 'corazón', oro: 'oro', trebol: 'trébol', pica: 'pica' };
   function randomSuit(){ return SUITS[Math.floor(Math.random() * SUITS.length)]; }
-  // 2, J, Q y 8 sin la cinta de efecto de Ocho Locos (cards/normal/)
+  // 2, J, Q y 8 sin la cinta de efecto (cards/normal/)
   var PLAIN = ['2', 'J', 'Q', '8'];
   function cardSrc(rank, suit){ return '/cards/' + (PLAIN.indexOf(rank) !== -1 ? 'normal/' : '') + rank + '-' + suit + '.svg'; }
   function setCard(img, rank, suit){
@@ -198,17 +198,13 @@
 
     var count = state.players.length;
     var online = document.body.classList.contains('room-online');
-    if (count < 3){
-      var missing = 3 - count;
-      playersHintEl.textContent = online
-        ? (missing === 1 ? 'Falta 1 jugador más: que escanee el QR.' : 'Faltan ' + missing + ' jugadores más: que escaneen el QR.')
-        : 'Agrega al menos ' + missing + ' jugador' + (missing === 1 ? '' : 'es') + ' más (mínimo 3)';
-      playersHintEl.classList.remove('hint--ready');
-    } else {
-      playersHintEl.textContent = count + ' jugadores. ¡Listos para jugar!';
-      playersHintEl.classList.add('hint--ready');
-    }
-    btnGoMenu.disabled = count < 3;
+    playersHintEl.textContent = online
+      ? (count < 2 ? 'Que tus amigos escaneen el QR para entrar.' : count + ' jugadores. ¡Listos para jugar!')
+      : count === 0 ? 'Los nombres son opcionales: solo los juegos por turnos los usan.'
+      : count === 1 ? 'Agrega a los demás, o entra a jugar.'
+      : count + ' jugadores. ¡Listos para jugar!';
+    playersHintEl.classList.toggle('hint--ready', count > 1);
+    document.getElementById('menu-players-chip').classList.toggle('hidden', count === 0);
     document.getElementById('menu-players-chip').textContent = count + (count === 1 ? ' jugador' : ' jugadores');
     btnClearPlayers.classList.toggle('hidden', count === 0 || online);
 
@@ -342,8 +338,8 @@
     } else if (game === 'carta-mayor'){
       initCartaMayor();
       showScreen('screen-carta-mayor');
-    } else if (game === 'ocho-locos' && window.OchoLocos){
-      window.OchoLocos.open();
+    } else if (game === 'tinkuno' && window.TinkUno){
+      window.TinkUno.open();
     } else if (game === 'carta-party' && window.CartaParty){
       window.CartaParty.open();
     }

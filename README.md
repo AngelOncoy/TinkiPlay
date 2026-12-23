@@ -72,7 +72,7 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 | **Reto, Verdad o Shot** | Por turnos: eliges verdad (pregunta incómoda) o reto (acción rápida). Si no quieres, botón rojo: shot. |
 | **Toman los que…** | Un toque, una condición al toque: "Toman los que tengan iPhone", "Toma el último en tocarse la nariz". |
 | **Carta mayor party** | Con sala: cada uno recibe una carta tapada, puede cambiarla a ciegas 2 veces y toca Listo. Cuenta 3, 2, 1: la más baja toma; si hay empate, desempate. |
-| **Ocho Locos** | Con sala: cada uno ve su mano en su celular. Mismo palo o número; el 8 es comodín, el 2 suma, J salta, Q cambia el sentido. El último con cartas toma. |
+| **TinkUNO** | Con sala, de 2 a 10: cada uno ve su mano en su celular. Mismo color o número, con Salta, Reversa, Color, +2 y +4; los vasos de la carta son los sorbos. El que se queda con más cartas toma un shot. |
 
 - **Modo Regla global**: se activa en el menú. Cada 5 turnos, en cualquier juego, sale una regla para todos ("Prohibido decir sí o no", "Solo se toma con la izquierda"). Dura 10 minutos o hasta la siguiente; el botón de la estrella la muestra o saca otra.
 - **Modo picante +18 y Fueguito**: se prende desde el menú o con el Fueguito, el botón de llama en la cabecera de Yo nunca nunca y Quién es más probable. Siempre pide confirmar la edad. En esos dos juegos el mazo cambia al toque y sale una carta picante más o menos cada dos, marcada con una llamita: preguntas sobre crushes, ex, secretos y atracción dentro del grupo, pensadas para que los amigos se conozcan mejor, con doble sentido y nada explícito. También suma cartas a Reto/Verdad/Shot, Toman los que, Papa Caliente y las reglas. Nadie está obligado: cualquiera puede pasar tomando y los retos con contacto son solo si la otra persona acepta. En la sala online solo el anfitrión lo prende y los invitados ven la llamita. Se apaga al cerrar el navegador.
@@ -134,7 +134,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── menu.js                # Pestañas del menú y crear sala desde un juego
 ├── navegacion.js          # Botón atrás del celular y pantalla encendida al jugar
 ├── multiplayer.js         # Salas, QR, sincronización y votos en vivo
-├── ocho-locos.js          # Ocho Locos: reglas, mano privada y mesa
+├── tinkuno.js             # TinkUNO: reglas, mano privada y mesa
 ├── carta-party.js         # Carta mayor party: cartas tapadas, cuenta y desempate
 ├── picante.js             # Modo picante +18: cartas extra y aviso de edad
 ├── tablero.js             # Tinki Party: motor del tablero, turnos, casillas y vista
@@ -149,7 +149,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── manifest.webmanifest   # Nombre, colores e íconos de la PWA
 ├── vercel.json            # Cabeceras de sw.js y del manifest
 ├── icons/                 # Íconos de la app, favicon e isotipo
-├── cards/                 # Baraja de marca (SVG); normal/ sin efectos de Ocho Locos
+├── cards/                 # Baraja de marca (SVG); normal/ sin cinta de efecto
 ├── fonts/                 # Bricolage Grotesque (OFL) para los títulos
 ├── vendor/                # PeerJS y qrcode-generator (MIT)
 └── assets/readme/         # Banner y diagramas animados de este README (SVG)
