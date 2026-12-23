@@ -172,6 +172,12 @@ button{ font-family:inherit; }
   color:var(--text-primary);
   border:1px solid var(--panel-line);
 }
+/* Opciones equivalentes: ninguna debe parecer la respuesta correcta */
+.btn-choice{
+  background:var(--panel);
+  color:var(--text-primary);
+  border:2px solid var(--gold);
+}
 .btn-danger{
   background:var(--ember);
   color:#2b0410;
@@ -211,6 +217,7 @@ button{ font-family:inherit; }
 }
 .add-player-form input{
   flex:1;
+  min-width:0;
   min-height:var(--tap);
   border-radius:var(--radius-md);
   border:1px solid var(--panel-line);
@@ -235,18 +242,35 @@ button{ font-family:inherit; }
   background:var(--panel);
   border:1px solid var(--panel-line);
   border-radius:var(--radius-md);
-  padding:10px 10px 10px 4px;
+  padding:5px 6px 5px 0;
   position:relative;
+}
+.player-row.is-dragging{
+  z-index:2;
+  border-color:var(--gold);
+  box-shadow:0 10px 24px rgba(0,0,0,0.45);
 }
 .player-row__index{
   font-family:var(--font-display);
   font-weight:700;
   color:var(--gold);
-  width:28px;
-  text-align:center;
+  width:44px; height:44px;
+  display:flex; align-items:center; justify-content:center;
+  gap:6px;
   flex-shrink:0;
+  cursor:grab;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
   font-variant-numeric:tabular-nums;
 }
+/* Puntos de agarre: se arrastra desde el número */
+.player-row__index::before{
+  content:"";
+  width:6px; height:16px;
+  background:radial-gradient(circle, var(--text-muted) 1.2px, transparent 1.5px) 0 0 / 6px 5.33px;
+}
+.player-row.is-dragging .player-row__index{ cursor:grabbing; }
 .player-row__name{
   flex:1;
   font-weight:600;
@@ -254,9 +278,9 @@ button{ font-family:inherit; }
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-.player-row__actions{ display:flex; gap:4px; }
+.player-row__actions{ display:flex; }
 .player-row__actions button{
-  width:36px; height:36px;
+  width:44px; height:44px;
   border-radius:9px;
   border:none;
   background:transparent;
@@ -265,6 +289,20 @@ button{ font-family:inherit; }
 }
 .player-row__actions button:disabled{ opacity:0.25; }
 .player-row__actions .btn-remove{ color:var(--ember); }
+.undo-bar{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:4px 4px 4px 14px;
+  border:1px solid var(--panel-line);
+  border-radius:var(--radius-md);
+  background:var(--felt);
+  font-size:0.92rem;
+}
+.undo-bar span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.undo-bar__btn{
+  min-height:44px; padding:0 12px; flex:none;
+  border:none; background:transparent; cursor:pointer;
+  color:var(--gold); font-weight:700; font-size:0.92rem;
+}
 
 .hint{
   color:var(--text-muted);
@@ -1092,7 +1130,6 @@ body.room-online .instructions--online{ display:block; }
 .cm-streak span.is-on{ background:#f4b93f; }
 .cm-guess{ display:flex; gap:10px; flex:1; }
 .cm-guess .btn{ flex:1; padding-left:8px; padding-right:8px; }
-.cm-guess .cm-equal{ flex:0.8; }
 #cm-give{ margin-top:12px; }
 @media (prefers-reduced-motion: reduce){ .num-card{ animation:none; } }
 #cm-decide-buttons{ display:flex; gap:12px; flex:1; }

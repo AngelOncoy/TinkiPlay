@@ -88,7 +88,7 @@
     return t;
   }
   function clearUrlParam() {
-    if (location.search.indexOf('sala=') !== -1) history.replaceState(null, '', location.pathname);
+    if (location.search.indexOf('sala=') !== -1) history.replaceState(history.state, '', location.pathname);
   }
 
   // --- Carga diferida de librerías (solo si se usa el multijugador) ---
@@ -1038,9 +1038,9 @@
           actions = {
             key: 'guess',
             build: function (el) {
-              el.appendChild(actionButton('Menor', 'btn-secondary', function () { sendAction('lower'); }, 'down'));
-              el.appendChild(actionButton('Igual', 'btn-secondary', function () { sendAction('equal'); }));
-              el.appendChild(actionButton('Mayor', 'btn-primary', function () { sendAction('higher'); }, 'up'));
+              el.appendChild(actionButton('Menor', 'btn-choice', function () { sendAction('lower'); }, 'down'));
+              el.appendChild(actionButton('Igual', 'btn-choice', function () { sendAction('equal'); }));
+              el.appendChild(actionButton('Mayor', 'btn-choice', function () { sendAction('higher'); }, 'up'));
             }
           };
         } else if (myTurn && s.phase === 'decide') {
