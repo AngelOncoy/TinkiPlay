@@ -5,6 +5,8 @@
 //   cuando entran los amigos, "¡A jugar!" abre ese juego.
 // - Los juegos por turnos piden quiénes juegan solo si faltan; se
 //   puede seguir sin nombres ("Jugador 1", "Jugador 2"…).
+// - Cada tarjeta dice para cuántos es: data-players="3-12" o "3+".
+//   Con data-cap el juego no admite más; sin él, es lo recomendado.
 // ============================================================
 (function () {
   'use strict';
@@ -23,7 +25,32 @@
   function $(id) { return document.getElementById(id); }
   function online() { return document.body.classList.contains('room-online'); }
 
+  /* ------------------------------------------------- para cuántos es */
+  function rangeOf(card) {
+    var p = card.getAttribute('data-players').split(/[-+]/);
+    return { min: +p[0], max: p[1] ? +p[1] : Infinity };
+  }
+  function rangeText(r) { return r.max === Infinity ? r.min + ' o más' : r.min + ' a ' + r.max; }
+  document.querySelectorAll('#game-grid .game-card').forEach(function (card) {
+    var chip = document.createElement('span');
+    chip.className = 'game-card__players';
+    chip.innerHTML = T.icon('people') + '<span></span><span class="visually-hidden"> jugadores</span>';
+    chip.children[1].textContent = rangeText(rangeOf(card));
+    card.insertBefore(chip, card.querySelector('.game-card__chevron'));
+  });
+  // Si el grupo ya está anotado y no calza, la tarjeta lo dice sin bloquear
+  function renderFit() {
+    var count = T.state.players.length;
+    document.querySelectorAll('#game-grid .game-card').forEach(function (card) {
+      var r = rangeOf(card);
+      // Los minijuegos arman su propia sala: esta lista no cuenta ahí
+      var off = count > 1 && card.getAttribute('data-tabs') !== 'mini' && (count < r.min || count > r.max);
+      card.classList.toggle('is-off-range', off);
+    });
+  }
+
   function renderTab() {
+    renderFit();
     document.querySelectorAll('.game-tabs button').forEach(function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-tab') === tab ? 'true' : 'false');
     });
@@ -71,28 +98,28 @@
   });
 
   /* ------------------------------------------------- quiénes juegan */
-  var MIN_NAMES = 2, MAX_NAMES = 16;
+  var MIN_NAMES = 2;
   var howMany = 4;
   function showCount() {
     $('names-count').textContent = howMany;
     $('btn-names-less').disabled = howMany <= MIN_NAMES;
-    $('btn-names-more').disabled = howMany >= MAX_NAMES;
+    $('btn-names-more').disabled = howMany >= rangeOf(wanted).max;
   }
   function askNames(card) {
     wanted = card;
     var room = online();
     $('names-modal-title').textContent = gameTitle(card) + ' va por turnos';
     $('names-modal-text').textContent = room ? 'Falta que entre alguien a la sala' : '¿Cuántos son?';
-    $('names-modal-note').textContent = room ? 'Que escaneen el QR con su celular.' : 'Sin nombres saldrán como Jugador 1, Jugador 2…';
+    $('names-modal-note').textContent = room ? 'Que escaneen el QR con su celular.' : (card.hasAttribute('data-cap') ? 'Es para ' : 'Va mejor con ') + rangeText(rangeOf(card)) + ' jugadores. Sin nombres saldrán como Jugador 1, Jugador 2…';
     $('names-stepper').classList.toggle('hidden', room);
     $('btn-names-go').classList.toggle('hidden', room);
     $('btn-names-write').textContent = room ? 'Ver la sala' : 'Poner nombres';
-    showCount();
+    step(0); // ajusta al tope de este juego
     $('names-modal').classList.remove('hidden');
     $(room ? 'btn-names-write' : 'btn-names-go').focus();
   }
   function closeNames() { $('names-modal').classList.add('hidden'); }
-  function step(delta) { howMany = Math.min(MAX_NAMES, Math.max(MIN_NAMES, howMany + delta)); showCount(); }
+  function step(delta) { howMany = Math.min(rangeOf(wanted).max, Math.max(MIN_NAMES, howMany + delta)); showCount(); }
   $('btn-names-less').addEventListener('click', function () { step(-1); });
   $('btn-names-more').addEventListener('click', function () { step(1); });
   $('btn-names-cancel').addEventListener('click', function () { wanted = null; closeNames(); });

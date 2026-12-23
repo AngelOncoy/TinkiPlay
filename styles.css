@@ -1742,3 +1742,9 @@ html:has(.screen.active :not(.hidden) > .tu){ overflow:hidden; }
 .stepper output{ min-width:2ch; text-align:center; font:800 3rem/1 var(--font-display); font-variant-numeric:tabular-nums; }
 .names-actions{ flex-direction:column; }
 .names-actions .link-btn{ align-self:center; color:var(--ink); }
+
+/* Para cuántos es cada juego (menu.js) */
+.game-card__players{ flex:none; display:flex; flex-direction:column; align-items:center; gap:2px; color:var(--text-primary); font-size:0.8rem; font-weight:700; white-space:nowrap; }
+.game-card__players .i{ width:18px; height:18px; color:var(--text-muted); }
+.game-card.is-off-range .game-card__players, .game-card.is-off-range .game-card__players .i{ color:#ff8fa3; }
+.visually-hidden{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
