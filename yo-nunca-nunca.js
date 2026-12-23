@@ -41,7 +41,7 @@ const YO_NUNCA_STATEMENTS = [
     'Yo nunca nunca me he pintado el pelo',
     'Yo nunca nunca he dormido sin ropa',
     'Yo nunca nunca he revisado el celular de mi pareja a escondidas',
-    'Yo nunca nunca me he metido en una realación',
+    'Yo nunca nunca me he metido en una relación',
     'Yo nunca nunca he vuelto con un ex',
     'Yo nunca nunca he besado a alguien que está en este grupo',
     'Yo nunca nunca me he inventado una emergencia para escapar de una cita terrible',
