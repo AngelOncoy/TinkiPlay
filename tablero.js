@@ -1131,7 +1131,28 @@
     return false;
   }
 
+  /* --- Partida guardada (sin sala): sobrevive a recargar o cerrar la app --- */
+  var SAVE_KEY = 'tinkiplay_tinki_v1';
+  var SAVE_HOURS = 12;
+  var MOVING = ['rolling', 'moving', 'spinning'];
+  function dropSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  function saveGame() {
+    if (!game || !isOffline() || game.phase === 'lobby') return;
+    if (game.phase === 'over') { dropSave(); return; }
+    // A media animación o minijuego dependen temporizadores: vale el último momento estable
+    if (MOVING.indexOf(game.phase) !== -1 || (game.phase === 'mg' && game.mg.step !== 'intro')) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ at: Date.now(), game: game })); } catch (e) {}
+  }
+  function savedGame(names) {
+    try {
+      var s = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (!s || Date.now() - s.at > SAVE_HOURS * 3600000) return null;
+      return s.game.people.join('|') === names.join('|') ? s.game : null;
+    } catch (e) { return null; }
+  }
+
   function changed() {
+    saveGame();
     renderHost();
     var m = mp();
     if (m && m.isHost()) m.sync();
@@ -1974,6 +1995,17 @@
     root.appendChild(box);
   }
 
+  function showResume(saved, names) {
+    var root = document.getElementById('tp-root');
+    root.innerHTML = '';
+    var box = el('div', 'mp-box');
+    box.appendChild(el('p', 'mp-box__title', 'Tienen una partida a medias'));
+    box.appendChild(el('p', 'mp-box__text', 'Ronda ' + Math.min(saved.round, saved.rounds) + ' de ' + saved.rounds + '. Le toca a ' + saved.players[saved.turn].name + '.'));
+    box.appendChild(btn('Continuar', 'btn-primary btn-large', function () { game = saved; changed(); }));
+    box.appendChild(btn('Empezar otra', 'btn-secondary btn-large', function () { dropSave(); newLobby(names); changed(); }));
+    root.appendChild(box);
+  }
+
   var preloaded = false;
   function preload() {
     if (preloaded) return;
@@ -2001,6 +2033,8 @@
       showNotice('Máximo 16 personas', 'Tinki Party es para 2 a 16 personas: hasta 8 se juega solo y de 9 a 16 en parejas, una ficha por pareja.', 'Ver jugadores');
       return;
     }
+    var saved = !game && isOffline() ? savedGame(names) : null;
+    if (saved) { showResume(saved, names); return; }
     // Si ya hay una partida con las mismas personas, se retoma
     if (!game || (game.people || []).join('|') !== names.join('|')) newLobby(names);
     changed();
