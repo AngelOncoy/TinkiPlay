@@ -258,12 +258,12 @@
           </span>
           <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
-        <button class="game-card" data-game="ocho-locos" data-tabs="sala" data-needs-room style="--card-accent:var(--mint)">
-          <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="ol-m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><rect x="9.5" y="3.5" width="12" height="17.5" rx="2.5" transform="rotate(8 15.5 12.25)" fill="#000" stroke="#000" stroke-width="5"/></mask></defs><rect x="3.2" y="3.5" width="11" height="16" rx="2" transform="rotate(-13 8.7 11.5)" mask="url(#ol-m)"/><g transform="rotate(8 15.5 12.25)"><rect x="9.5" y="3.5" width="12" height="17.5" rx="2.5"/><circle cx="15.5" cy="9.1" r="2.1"/><circle cx="15.5" cy="15.3" r="2.7"/></g></svg></span>
+        <button class="game-card" data-game="ultima-carta" data-tabs="sala" data-needs-room style="--card-accent:var(--mint)">
+          <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="uc-m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><rect x="9.5" y="3.5" width="12" height="17.5" rx="2.5" transform="rotate(8 15.5 12.25)" fill="#000" stroke="#000" stroke-width="5"/></mask></defs><rect x="3.2" y="3.5" width="11" height="16" rx="2" transform="rotate(-13 8.7 11.5)" mask="url(#uc-m)"/><g transform="rotate(8 15.5 12.25)"><rect x="9.5" y="3.5" width="12" height="17.5" rx="2.5"/><circle cx="15.5" cy="9.1" r="2.1"/><circle cx="15.5" cy="15.3" r="2.7"/></g></svg></span>
           <span class="game-card__text">
-            <span class="game-card__title">Ocho Locos</span>
+            <span class="game-card__title">Última Carta</span>
             <span class="tag-room">Necesita sala</span>
-            <span class="game-card__subtitle">Cada uno con su mano en secreto</span>
+            <span class="game-card__subtitle">Mismo color o número. El que se queda con más, shot</span>
           </span>
           <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
@@ -618,26 +618,25 @@
   </section>
 
   <!-- ==================================================================
-       PANTALLA · Ocho Locos (mesa del anfitrión)
+       PANTALLA · Última Carta (mesa del anfitrión)
        ================================================================== -->
-  <section id="screen-ocho" class="screen">
+  <section id="screen-ultima" class="screen">
     <header class="app-header">
       <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
-      <h1>Ocho Locos</h1>
+      <h1>Última Carta</h1>
     </header>
     <div class="content ol-content">
-      <div id="ocho-root" class="ol-root"></div>
+      <div id="uc-root" class="ol-root"></div>
       <details class="ol-rules">
         <summary>Reglas</summary>
         <ul>
-          <li>Juega una carta del <b>mismo palo o mismo número</b> que la de la mesa.</li>
-          <li><b>8 comodín:</b> cambias el palo y eliges a alguien que toma 1 sorbo.</li>
-          <li><b>2:</b> el siguiente roba 2 o toma 2 sorbos; si tiene otro 2, lo devuelve acumulado.</li>
-          <li><b>J</b> salta al siguiente. <b>Q</b> cambia el sentido.</li>
-          <li>Si no puedes jugar, robas 1 y tomas 1 sorbo.</li>
-          <li>Con 1 carta toca <b>¡Ocho!</b>; si te pillan antes, robas 2 y tomas 1 sorbo.</li>
-          <li>El último en quedarse con cartas toma.</li>
-          <li>El mazo nunca se acaba: si se terminan las cartas, se rebarajan o entra una baraja nueva.</li>
+          <li>Juega una carta del <b>mismo color, número o símbolo</b>. Si no tienes, robas 1.</li>
+          <li><b>Salta:</b> el siguiente pierde el turno y toma 1 sorbo.</li>
+          <li><b>Reversa:</b> cambia el sentido. Entre dos, vuelves a jugar.</li>
+          <li><b>+2:</b> el siguiente roba 2, toma 2 sorbos y pierde el turno.</li>
+          <li><b>Cambia color:</b> eliges el color. <b>+4:</b> además, el siguiente roba 4, toma 4 sorbos y pierde el turno.</li>
+          <li>Con una carta toca <b>¡Última!</b> Si te pillan antes, robas 2 y tomas 1 sorbo.</li>
+          <li>Gana el primero sin cartas. El que se queda con más toma un shot.</li>
         </ul>
       </details>
     </div>
@@ -726,7 +725,7 @@
 <script src="navegacion.js"></script>
 <script src="supabase-config.js"></script>
 <script src="multiplayer.js"></script>
-<script src="ocho-locos.js"></script>
+<script src="ultima-carta.js"></script>
 <script src="carta-party.js"></script>
 <script src="picante.js"></script>
 <script src="party-decks.js"></script>

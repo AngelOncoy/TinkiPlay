@@ -43,7 +43,7 @@
   var SUITS = ['corazon', 'oro', 'trebol', 'pica'];
   var SUIT_NAMES = { corazon: 'corazón', oro: 'oro', trebol: 'trébol', pica: 'pica' };
   function randomSuit(){ return SUITS[Math.floor(Math.random() * SUITS.length)]; }
-  // 2, J, Q y 8 sin la cinta de efecto de Ocho Locos (cards/normal/)
+  // 2, J, Q y 8 sin la cinta de efecto (cards/normal/)
   var PLAIN = ['2', 'J', 'Q', '8'];
   function cardSrc(rank, suit){ return '/cards/' + (PLAIN.indexOf(rank) !== -1 ? 'normal/' : '') + rank + '-' + suit + '.svg'; }
   function setCard(img, rank, suit){
@@ -342,8 +342,8 @@
     } else if (game === 'carta-mayor'){
       initCartaMayor();
       showScreen('screen-carta-mayor');
-    } else if (game === 'ocho-locos' && window.OchoLocos){
-      window.OchoLocos.open();
+    } else if (game === 'ultima-carta' && window.UltimaCarta){
+      window.UltimaCarta.open();
     } else if (game === 'carta-party' && window.CartaParty){
       window.CartaParty.open();
     }
