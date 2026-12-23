@@ -1139,17 +1139,16 @@ body.room-online .instructions--online{ display:block; }
 /* ==========================================================================
    MODOS DEL MENÚ (interruptores)
    ========================================================================== */
-.modes{ width:100%; margin-top:22px; display:flex; flex-direction:column; gap:10px; }
-.modes__title{ font-family:var(--font-display); font-size:1.05rem; color:var(--text-muted); font-weight:700; }
+.modes{ width:100%; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .mode-row{
-  width:100%; display:flex; align-items:center; gap:14px; text-align:left;
+  width:100%; display:flex; align-items:center; gap:8px; text-align:left;
   background:var(--panel); border:1px solid var(--panel-line); border-radius:var(--radius-md);
-  padding:14px 16px; color:var(--text-primary); font:inherit; cursor:pointer;
+  padding:10px 12px; color:var(--text-primary); font:inherit; cursor:pointer;
 }
 .mode-row:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
-.mode-row__text{ flex:1; display:flex; flex-direction:column; gap:3px; }
-.mode-row__title{ font-family:var(--font-display); font-weight:700; font-size:1.02rem; }
-.mode-row__desc{ color:var(--text-muted); font-size:0.85rem; line-height:1.35; }
+.mode-row__text{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.mode-row__title{ font-family:var(--font-display); font-weight:700; font-size:0.96rem; }
+.mode-row__desc{ color:var(--text-muted); font-size:0.8rem; line-height:1.35; }
 .switch{ flex:none; width:46px; height:28px; border-radius:14px; background:#3a2a5c; position:relative; transition:background .2s; }
 .switch span{ position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#f6f0e4; transition:transform .2s; }
 .mode-row[aria-checked="true"] .switch{ background:var(--gold); }
@@ -1523,3 +1522,83 @@ body:has(#rg-fab:not(.hidden)) #screen-statement .app-header{ padding-right:72px
 .tp-tuti__row input{ min-height:44px; border-radius:12px; border:1px solid #3a2a5c; background:#1c1030; color:var(--text-primary); padding:0 12px; font:inherit; font-size:1rem; }
 .tp-tuti-res{ font-size:0.82rem; color:var(--text-muted); text-align:left; width:100%; }
 .tp-crono{ min-height:64px; }
+
+/* ==========================================================================
+   MENÚ: pestañas, etiqueta de sala y crear sala (menu.js)
+   ========================================================================== */
+.game-tabs{
+  display:grid; grid-template-columns:repeat(3, 1fr); gap:4px;
+  padding:4px;
+  background:var(--panel);
+  border:1px solid var(--panel-line);
+  border-radius:var(--radius-md);
+}
+.game-tabs button{
+  min-height:44px; padding:0 4px;
+  border:none; border-radius:12px;
+  background:transparent; color:var(--text-muted);
+  font-weight:700; font-size:0.92rem; cursor:pointer;
+}
+.game-tabs button[aria-pressed="true"]{ background:var(--gold); color:var(--ink); }
+.menu-hint{ color:var(--text-muted); font-size:0.88rem; line-height:1.4; margin:-6px 0 -4px; }
+.tag-room{
+  align-self:flex-start;
+  margin:3px 0 2px; padding:2px 8px;
+  border-radius:999px;
+  background:color-mix(in srgb, var(--gold) 18%, var(--panel));
+  color:var(--gold-soft);
+  font-size:0.76rem; font-weight:700;
+}
+body.room-online .tag-room{ display:none; }
+.room-name{ display:block; margin-top:14px; font-size:0.86rem; font-weight:700; }
+.room-name__input{
+  width:100%; min-height:var(--tap); margin-top:6px; padding:0 14px;
+  border:1.5px solid #bfae8c; border-radius:var(--radius-md);
+  background:#fff; color:var(--ink); font:inherit; font-size:1rem;
+}
+
+/* ==========================================================================
+   QUIÉN TOMA: el momento clave, en grande (toma.js)
+   ========================================================================== */
+.result-box.result-box--big{
+  flex-direction:column; gap:2px;
+  padding:16px 14px 18px;
+  background:var(--ember); border-color:var(--ember); color:#2b0410;
+  scroll-margin-bottom:calc(env(safe-area-inset-bottom) + 100px);
+  animation:drink-in 0.35s cubic-bezier(.2,1.5,.5,1);
+}
+.result-box.result-box--big::before{ width:28px; height:28px; }
+.drink__who{
+  max-width:100%; overflow-wrap:anywhere;
+  font-size:clamp(1.9rem, 10vw, 2.7rem); font-weight:800; line-height:1.05; letter-spacing:-0.02em;
+}
+.drink__what{ font-size:1.35rem; font-weight:700; line-height:1.2; }
+.drink__note{ font-family:var(--font-body); font-size:0.92rem; font-weight:600; margin-top:4px; }
+@keyframes drink-in{ from{ transform:scale(0.86); opacity:0; } }
+/* Con el resultado en pantalla, el anillo de turno deja su lugar */
+.content:has(> .result-box--big:not(.hidden)) > .turn-ring{ display:none; }
+
+/* ==========================================================================
+   CELULAR EN HORIZONTAL: cabecera y pie compactos, carta completa
+   ========================================================================== */
+@media (orientation:landscape) and (max-height:500px){
+  #app{ max-width:760px; }
+  .app-header{ padding:calc(env(safe-area-inset-top) + 4px) 18px 4px; }
+  .app-footer{ padding:6px 18px calc(env(safe-area-inset-bottom) + 6px); }
+  .app-footer .btn{ min-height:44px; }
+  .content{ padding:12px 18px; gap:10px; }
+  .statement-card{ min-height:0; padding:16px 20px 20px; gap:8px; }
+  .turn-ring{ display:none; }
+  /* Turno y resultado a la izquierda, carta a la derecha */
+  .todito-content, .carta-mayor-content, .rvs-content{
+    display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-rows:min-content; align-content:center; gap:6px 20px;
+  }
+  .todito-content > *, .carta-mayor-content > *, .rvs-content > *{ grid-column:1; }
+  .todito-content > .deck-card, .carta-mayor-content > .num-row, .rvs-content > .statement-card{
+    grid-column:2; grid-row:1 / span 6; align-self:center; justify-self:center; margin:0;
+  }
+  .rvs-content > .statement-card{ justify-self:stretch; }
+  .turn-label{ display:none; }
+  .result-box.result-box--big{ padding:10px 12px 12px; scroll-margin-bottom:70px; }
+}

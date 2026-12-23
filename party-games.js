@@ -151,9 +151,8 @@
     $('screen-papa').classList.add('is-boom');
     $('papa-status').textContent = '¡Explotó la papa!';
     var r = $('papa-result');
-    r.textContent = 'Quien tiene el celular toma: un fondito o un shot.';
-    r.classList.add('result-box--drink');
-    hide(r, false);
+    T.paintResult(r, { who: 'Quien tiene el celular', what: 'toma', note: 'Un fondito o un shot', drink: true });
+    T.keepInView(r);
     hide($('btn-papa-again'), false);
     tick();
   }
@@ -208,9 +207,7 @@
     if (rvs.phase !== 'card') return;
     rvs.phase = 'done';
     var r = $('rvs-result');
-    r.textContent = T.state.players[rvs.index] + ' no quiso: se toma un shot.';
-    r.classList.add('result-box--drink');
-    hide(r, false);
+    T.showResult(r, { who: T.state.players[rvs.index], what: 'toma un shot', note: 'No quiso', drink: true });
     $('rvs-status').textContent = '';
     rvsButtons();
   }

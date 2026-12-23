@@ -130,6 +130,8 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── index.html             # Todas las pantallas (jugadores, menú, juegos, sala, invitado)
 ├── styles.css             # Tokens de marca y estilos
 ├── script.js              # Lógica de los juegos en un solo celular
+├── toma.js                # Resultado en grande: quién toma y cuánto
+├── menu.js                # Pestañas del menú y crear sala desde un juego
 ├── navegacion.js          # Botón atrás del celular y pantalla encendida al jugar
 ├── multiplayer.js         # Salas, QR, sincronización y votos en vivo
 ├── ocho-locos.js          # Ocho Locos: reglas, mano privada y mesa

@@ -48,6 +48,7 @@
     snap: null,
     extraKey: null,
     actionsKey: null,
+    resultKey: null,
     wakeLock: null
   };
 
@@ -477,12 +478,16 @@
     return { counts: counts, losers: losers, max: max };
   }
 
-  function loserText(t) {
-    if (!t.losers.length) return 'Nadie votó.';
+  function loserResult(t) {
+    if (!t.losers.length) return { text: 'Nadie votó.' };
     var names = t.losers.length === 1 ? t.losers[0]
       : t.losers.slice(0, -1).join(', ') + ' y ' + t.losers[t.losers.length - 1];
-    return (t.losers.length === 1 ? 'Toma ' : 'Toman ') + names +
-      ' (' + t.max + (t.max === 1 ? ' voto)' : ' votos)');
+    return {
+      who: names,
+      what: t.losers.length === 1 ? 'toma' : 'toman',
+      note: t.max + (t.max === 1 ? ' voto' : ' votos'),
+      drink: true
+    };
   }
 
   function confessText(list) {
@@ -520,8 +525,8 @@
       if (mp.revealed) {
         var t = tally();
         var res = document.createElement('div');
-        res.className = 'result-box result-box--drink';
-        res.textContent = loserText(t);
+        res.className = 'result-box';
+        R.paintResult(res, loserResult(t));
         el.appendChild(res);
         var ul = document.createElement('ul');
         ul.className = 'mp-live__list';
@@ -570,7 +575,7 @@
 
   /* --- Snapshot: lo que ven los invitados --- */
   function resultOf(id) {
-    return isHidden(id) ? null : { text: txt(id), drink: $(id).classList.contains('result-box--drink') };
+    return isHidden(id) ? null : $(id)._result;
   }
 
   function buildSnap() {
@@ -626,7 +631,7 @@
         text: card.querySelector('p').textContent,
         category: card.getAttribute('data-category')
       } : null;
-      s.result = res && !res.classList.contains('hidden') ? { text: res.textContent, drink: res.classList.contains('result-box--drink') } : null;
+      s.result = res && !res.classList.contains('hidden') ? res._result : null;
 
     } else if (onlineGame(screen)) {
       s.title = onlineGame(screen).title;
@@ -645,7 +650,7 @@
         s.votes = mp.votes;
         s.voters = voters();
         s.revealed = mp.revealed;
-        if (mp.revealed) s.resultText = loserText(tally());
+        if (mp.revealed) s.result = loserResult(tally());
       } else {
         s.confess = Object.keys(mp.confess);
       }
@@ -723,7 +728,9 @@
     isHost: function () { return mp.role === 'host'; },
     myName: function () { return mp.myName; },
     connected: function () { return Object.keys(mp.conns); },
-    sync: function () { scheduleSync(); }
+    sync: function () { scheduleSync(); },
+    create: function (name) { createRoom(name); },
+    lastName: function () { return recall('local', NAME_KEY) || ''; }
   };
   function refreshOcho() {
     var g = onlineGame(activeScreen());
@@ -1109,7 +1116,7 @@
         var myVote = s.votes ? s.votes[me] : undefined;
         var voted = (s.voters || []).filter(function (n) { return s.votes && s.votes[n] !== undefined; }).length;
         if (s.revealed) {
-          renderResult({ text: s.resultText, drink: true });
+          renderResult(s.result);
           statusEl.textContent = 'Esperando la siguiente frase…';
         } else {
           statusEl.textContent = myVote ? 'Votaste por ' + myVote + '. Van ' + voted + ' de ' + (s.voters || []).length + '.'
@@ -1218,10 +1225,16 @@
 
   function renderResult(r) {
     var el = $('g-result');
-    if (!r || !r.text) return;
-    el.textContent = r.text;
-    el.classList.toggle('result-box--drink', !!r.drink);
-    show(el, true);
+    // Se redibuja con cada foto del anfitrión: solo vibra si el resultado cambió
+    var key = r ? JSON.stringify(r) : null;
+    var isNew = key !== mp.resultKey;
+    mp.resultKey = key;
+    if (!r) return;
+    R.paintResult(el, r, mp.myName);
+    if (isNew && r.drink) {
+      R.buzzDrink(r.who === mp.myName);
+      R.keepInView(el);
+    }
   }
 
   function actionButton(label, cls, onClick, iconName) {
