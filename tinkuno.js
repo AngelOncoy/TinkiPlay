@@ -8,9 +8,9 @@
 //   con el celular parado, la mesa se dibuja girada.
 //
 // Reglas: mismo color, número o símbolo; si no tienes, robas 1.
-// Combi: salta al siguiente (toma 1). Mototaxi: cambia el sentido.
-// Cuy: +2 (roba 2, toma 2 y pierde el turno). Llama: cambia color.
-// Rata con terno: cambia color y +4. Con una carta hay que tocar
+// Salta: el siguiente pierde el turno y toma 1. Reversa: cambia el
+// sentido. +2: roba 2, toma 2 y pierde el turno. Color: eliges color.
+// +4: eliges color; roba 4, toma 4 y pierde el turno. Con una carta hay que tocar
 // "¡Uno!" antes de que otro te pille (robas 2 y tomas 1). Gana quien
 // se queda sin cartas; el que tiene más toma un shot.
 //
@@ -21,17 +21,18 @@
 
   var COLORS = ['amarillo', 'rojo', 'verde', 'azul'];
   var COLOR_NAMES = { amarillo: 'Amarillo', rojo: 'Rojo', verde: 'Verde', azul: 'Azul' };
-  // Las especiales usan las fichas peruanas de Tinki Party
+  // Los vasos dicen cuántos sorbos toma el siguiente; sin vasos, nadie toma
   var SPECIALS = {
-    salta: { name: 'Salta', art: 'combi', corner: '' },
-    reversa: { name: 'Reversa', art: 'mototaxi', corner: '' },
-    '+2': { name: '+2', art: 'cuy-con-chullo', corner: '+2' },
-    color: { name: 'Color', art: 'llama', corner: '' },
-    '+4': { name: '+4', art: 'rata-con-terno', corner: '+4' }
+    salta: { name: 'Salta', glasses: 1 },
+    reversa: { name: 'Reversa', glasses: 0 },
+    '+2': { name: '+2', glasses: 2 },
+    color: { name: 'Color', glasses: 0 },
+    '+4': { name: '+4', glasses: 4 }
   };
   var PILE_SHOWN = 16;  // cartas del montón que se ven en la mesa
   var ROW_MAX = 20;     // cartas por fila en la mano
-  var MAX_SEVEN = 10; // hasta cuántos jugadores se reparten 7 cartas
+  var MAX_PLAYERS = 10; // por mesa; con más, los demás miran y entran en la siguiente
+  var HAND = 7;
 
   var game = null; // estado completo (solo en el anfitrión)
 
@@ -92,13 +93,25 @@
     return T().state.players.filter(function (n) { return n === host || online.indexOf(n) !== -1; });
   }
 
+  // Con más de 10 van rotando: primero el anfitrión y los que se quedaron mirando
+  function pickPlayers() {
+    var all = participants(), host = mp().myName();
+    if (all.length <= MAX_PLAYERS) return all;
+    function rank(n) { return n === host ? 0 : game && game.players.indexOf(n) === -1 ? 1 : 2; }
+    var chosen = all.slice().sort(function (a, b) { return rank(a) - rank(b) || all.indexOf(a) - all.indexOf(b); }).slice(0, MAX_PLAYERS);
+    return all.filter(function (n) { return chosen.indexOf(n) !== -1; });
+  }
+  // Conectados que no están en esta ronda
+  function waiting() {
+    return participants().filter(function (n) { return game.players.indexOf(n) === -1; }).length;
+  }
+
   function newGame() {
-    var players = participants();
-    var per = players.length <= MAX_SEVEN ? 7 : 5;
+    var players = pickPlayers();
     var deck = freshDeck();
-    while (deck.length < players.length * per + 25) deck = shuffle(deck.concat(freshDeck()));
+    while (deck.length < players.length * HAND + 25) deck = shuffle(deck.concat(freshDeck()));
     var hands = {};
-    players.forEach(function (p) { hands[p] = deck.splice(0, per); });
+    players.forEach(function (p) { hands[p] = deck.splice(0, HAND); });
     // La primera carta de la mesa siempre es un número
     var top = deck.splice(deck.findIndex(function (c) { return /^\d$/.test(valueOf(c)); }), 1)[0];
     var first = game && players.indexOf(game.winner) !== -1 ? players.indexOf(game.winner) : 0;
@@ -183,7 +196,7 @@
       say({ who: next, what: 'toma ' + n + ' sorbos', note: name + ' le tiró +' + n + changes + ': roba ' + n + ' y pierde el turno', drink: true }, move);
     } else if (value === 'salta') {
       steps = 2;
-      say({ who: next, what: 'toma 1 sorbo', note: 'La combi de ' + name + ' no paró: pierde el turno', drink: true }, move);
+      say({ who: next, what: 'toma 1 sorbo', note: name + ' le saltó el turno', drink: true }, move);
     } else if (value === 'reversa') {
       game.dir *= -1;
       if (game.players.length === 2) steps = 2; // entre dos, vuelve a jugar
@@ -203,7 +216,7 @@
   function act(name, action, value) {
     var isHost = mp().myName() === name;
     if (action === 'restart') {
-      if (!isHost || game.phase !== 'over' || participants().length < 2) return false;
+      if (!isHost || participants().length < 2) return false;
       newGame();
       return true;
     }
@@ -275,7 +288,7 @@
       }),
       turn: game.players[game.turn], top: game.top, color: game.color, dir: game.dir,
       drawn: game.drawn, last: game.last, winner: game.winner,
-      pile: game.discard.slice(-PILE_SHOWN), move: game.move
+      waiting: waiting(), pile: game.discard.slice(-PILE_SHOWN), move: game.move
     };
   }
   function handOf(name) { return game && game.hands[name] ? sorted(game.hands[name]) : null; }
@@ -307,6 +320,16 @@
     img.draggable = false;
     return img;
   }
+  var GLASS = '<svg viewBox="0 0 60 76" aria-hidden="true"><path d="M7 14h46l-6 50a8 8 0 0 1-8 7H21a8 8 0 0 1-8-7z" fill="#fff" stroke="#1a0f2e" stroke-width="6" stroke-linejoin="round"/>' +
+    '<path d="M12.500 28h35l-4.300 34.500a4.500 4.500 0 0 1-4.500 4H21.300a4.500 4.500 0 0 1-4.500-4z" fill="#ffb21a"/>' +
+    '<path d="M22 37l2 21" stroke="#ffe3a1" stroke-width="5" stroke-linecap="round"/>' +
+    '<path d="M4 20c0-8 7-11 12-9 2-6 11-8 16-4 5-4 13-2 14 4 6-1 11 4 10 10-1 5-6 7-10 5-4 5-11 5-15 1-5 4-12 3-15-2-5 3-12 1-12-5z" fill="#fff" stroke="#1a0f2e" stroke-width="5" stroke-linejoin="round"/></svg>';
+  var ARROW = 'M22 62V42a22 22 0 0 1 22-22h20M52 6l14 14-14 14';
+  var TURN_BACK = '<svg viewBox="0 0 88 100" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    ['#1a0f2e" stroke-width="19', '#fff" stroke-width="9'].map(function (ink) {
+      return '<g stroke="' + ink + '"><path d="' + ARROW + '"/><path d="' + ARROW + '" transform="rotate(180 44 50)"/></g>';
+    }).join('') + '</svg>';
+
   function cardEl(tag, id) {
     var v = valueOf(id), sp = SPECIALS[v];
     var c = el(tag, 'tu-card tu-card--' + colorOf(id) + (sp ? ' tu-card--special' : ''));
@@ -317,13 +340,11 @@
       c.appendChild(el('span', 'tu-card__big', v));
       return c;
     }
-    if (sp.corner) c.appendChild(el('span', 'tu-card__corner', sp.corner));
-    var img = el('img', 'tu-card__art');
-    img.src = '/tablero/fichas/' + sp.art + '.svg';
-    img.alt = '';
-    img.draggable = false;
-    c.appendChild(img);
-    c.appendChild(el('span', 'tu-card__name', sp.name));
+    c.appendChild(el('span', v.charAt(0) === '+' ? 'tu-card__corner tu-card__plus' : 'tu-card__name', sp.name));
+    if (v === 'color') return c; // los rayos de colores ya lo dicen
+    var art = el('span', 'tu-card__art tu-card__art--' + sp.glasses);
+    art.innerHTML = sp.glasses ? new Array(sp.glasses + 1).join(GLASS) : TURN_BACK;
+    c.appendChild(art);
     return c;
   }
 
@@ -343,7 +364,19 @@
     return toTable(b.x - a.x, b.y - a.y);
   }
 
-  function build(root, send) {
+  // Botón que pide un segundo toque: evita botar la ronda sin querer
+  function twoTaps(label, onSure) {
+    var sure = false;
+    var b = btn(label, 'btn btn-secondary', function () {
+      if (sure) { sure = false; b.textContent = label; onSure(); return; }
+      sure = true;
+      b.textContent = '¿Seguro? Toca otra vez';
+      setTimeout(function () { sure = false; b.textContent = label; }, 3000);
+    });
+    return b;
+  }
+
+  function build(root, send, isHost) {
     var v = root._tu = { send: send, seq: null, wild: null, from: null, keys: {} };
     root.innerHTML = '';
     v.box = el('div', 'tu');
@@ -375,14 +408,17 @@
     v.rules = el('div', 'tu-rules hidden');
     v.rules.innerHTML = '<ul>' +
       '<li>Tira una carta del <b>mismo color o número</b> que la última. Si no tienes, robas 1.</li>' +
-      '<li><b>Combi:</b> no paró. El siguiente pierde el turno y toma 1.</li>' +
-      '<li><b>Mototaxi:</b> vuelta en U, cambia el sentido.</li>' +
-      '<li><b>Cuy +2:</b> el siguiente roba 2, toma 2 y pierde el turno.</li>' +
-      '<li><b>Llama:</b> eliges el color.</li>' +
-      '<li><b>Rata con terno +4:</b> eliges el color; el siguiente roba 4, toma 4 y pierde el turno.</li>' +
+      '<li>Los <b>vasos</b> de la carta son los sorbos que toma el siguiente.</li>' +
+      '<li><b>Salta:</b> pierde el turno y toma 1.</li>' +
+      '<li><b>+2:</b> roba 2, toma 2 y pierde el turno.</li>' +
+      '<li><b>+4:</b> eliges el color; roba 4, toma 4 y pierde el turno.</li>' +
+      '<li><b>Reversa</b> cambia el sentido y <b>Color</b> elige el color. Nadie toma.</li>' +
       '<li>Con una carta grita <b>¡Uno!</b> Si te pillan antes, robas 2 y tomas 1.</li>' +
       '<li>Gana el primero sin cartas. El que tiene más toma un shot.</li></ul>';
-    v.rules.appendChild(btn('Entendido', 'btn btn-primary', function () { v.rules.classList.add('hidden'); }));
+    var foot = el('div', 'tu-rules__foot');
+    foot.appendChild(btn('Entendido', 'btn btn-primary', function () { v.rules.classList.add('hidden'); }));
+    if (isHost) foot.appendChild(twoTaps('Repartir de nuevo', function () { v.rules.classList.add('hidden'); v.send('restart'); }));
+    v.rules.appendChild(foot);
     v.help = btn('?', 'tu-help', function () { v.rules.classList.remove('hidden'); });
     v.help.setAttribute('aria-label', 'Reglas');
     v.exit = btn('', 'tu-exit', function () { history.back(); }); // navegacion.js avisa si es invitado
@@ -433,7 +469,7 @@
       seat.appendChild(el('span', 'tu-seat__name', p.name === pub.winner ? p.name + ' ganó' : p.online ? p.name : p.name + ' (sin conexión)'));
       v.seats.appendChild(seat);
     });
-
+    v.seats.classList.toggle('tu-seats--many', v.seats.children.length > 6);
   }
   function seatOf(v, name) {
     return Array.prototype.filter.call(v.seats.children, function (s) { return s._name === name; })[0];
@@ -586,6 +622,9 @@
     if (v.myTurn && pub.drawn) add('Pasar', 'btn-secondary', 'pass');
     var cur = pub.players.filter(function (p) { return p.name === pub.turn; })[0];
     if (isHost && !v.myTurn && cur && !cur.online) add('Saltar a ' + cur.name, 'btn-secondary', 'skip');
+    if (isHost && pub.waiting && pub.players.length < MAX_PLAYERS) {
+      v.actions.appendChild(twoTaps('Repartir con ' + (pub.waiting === 1 ? 'el que llegó' : 'los ' + pub.waiting + ' que llegaron'), function () { v.send('restart'); }));
+    }
   }
 
   function render(root, pub, me, hand, send, opts) {
@@ -597,7 +636,7 @@
       return;
     }
     var v = root._tu;
-    if (!v || v.box.parentNode !== root) v = build(root, send);
+    if (!v || v.box.parentNode !== root) v = build(root, send, opts.isHost);
     v.send = send;
     v.redraw = function () { render(root, pub, me, hand, send, opts); };
     var isNew = v.seq !== null && v.seq !== pub.seq;
@@ -616,16 +655,18 @@
     v.box.classList.toggle('is-mine', v.myTurn);
     v.picker.classList.toggle('hidden', !v.wild);
     var cur = pub.players.filter(function (p) { return p.name === pub.turn; })[0];
-    when(v, 'actions', [pub.phase, pub.last, pub.turn, pub.drawn, cur && cur.online, !!hand], function () { drawActions(v, pub, me, hand, opts.isHost); });
+    when(v, 'actions', [pub.phase, pub.last, pub.turn, pub.drawn, pub.waiting, cur && cur.online, !!hand], function () { drawActions(v, pub, me, hand, opts.isHost); });
     when(v, 'hand', [hand, v.myTurn, pub.top, pub.color, v.wild], function () { drawHand(v, pub, hand || []); });
 
     if (v.seq !== pub.seq) {
       var res = pub.result;
-      v.log.textContent = res.who ? res.note + '.' : res.text;
+      v.log.textContent = !res.who ? res.text : (res.who === me ? 'Tú ' + res.what.replace(/^toma\b/, 'tomas') : res.who + ' ' + res.what) + '. ' + res.note + '.';
+      v.log.classList.toggle('is-drink', !!res.drink);
       v.toast.textContent = '';
       if (res.drink && (isNew || pub.phase === 'over')) {
         var box = el('div', 'result-box');
         T().paintResult(box, res, me);
+        box.classList.toggle('is-me', res.who === me); // al que toma le dura más
         v.toast.appendChild(box);
       }
       v.toast.classList.toggle('is-final', pub.phase === 'over');
