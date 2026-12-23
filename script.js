@@ -342,8 +342,8 @@
     } else if (game === 'carta-mayor'){
       initCartaMayor();
       showScreen('screen-carta-mayor');
-    } else if (game === 'ultima-carta' && window.UltimaCarta){
-      window.UltimaCarta.open();
+    } else if (game === 'tinkuno' && window.TinkUno){
+      window.TinkUno.open();
     } else if (game === 'carta-party' && window.CartaParty){
       window.CartaParty.open();
     }

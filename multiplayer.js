@@ -53,7 +53,7 @@
   };
 
   function $(id) { return document.getElementById(id); }
-  // Juegos online registrados por pantalla (ultima-carta.js, carta-party.js…)
+  // Juegos online registrados por pantalla (tinkuno.js, carta-party.js…)
   function onlineGame(screen) { return (window.TinkiOnline || {})[screen] || null; }
   function icon(name) { return R.icon ? R.icon(name) : ''; }
   function isHidden(id) { var el = $(id); return !el || el.classList.contains('hidden'); }
@@ -709,7 +709,7 @@
     });
   }
 
-  // Cada invitado recibe la mesa pública y solo SU mano (Última Carta)
+  // Cada invitado recibe la mesa pública y solo SU mano (TinkUNO)
   function snapFor(snap, name) {
     var g = onlineGame(snap.screen);
     if (!g || !snap.game || !g.privateFor) return snap;
@@ -723,7 +723,7 @@
   new MutationObserver(function () { if (mp.role === 'host') scheduleSync(); })
     .observe($('app'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'disabled'] });
 
-  // API para juegos que necesitan sala (ultima-carta.js, carta-party.js)
+  // API para juegos que necesitan sala (tinkuno.js, carta-party.js)
   R.mp = {
     isHost: function () { return mp.role === 'host'; },
     myName: function () { return mp.myName; },

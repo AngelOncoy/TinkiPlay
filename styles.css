@@ -1565,59 +1565,156 @@ body.room-online .tag-room{ display:none; }
 }
 
 /* ==========================================================================
-   ÚLTIMA CARTA (ultima-carta.js)
+   TINKUNO (tinkuno.js): mesa a pantalla completa
    ========================================================================== */
-.uc-card--sol{ --c:#f4b93f; } .uc-card--aji{ --c:#ff5f7a; } .uc-card--hoja{ --c:#38d996; } .uc-card--agua{ --c:#6cc0ff; }
-.uc-card--x{ --c:var(--paper); }
-.uc-ink--sol{ color:#f4b93f; } .uc-ink--aji{ color:#ff5f7a; } .uc-ink--hoja{ color:#38d996; } .uc-ink--agua{ color:#6cc0ff; }
-.uc-symbol{ display:inline-flex; }
-.uc-symbol svg{ width:1em; height:1em; display:block; }
+/* Siempre en horizontal y a pantalla completa. Con el celular parado, la mesa
+   se dibuja girada 90°: funciona aunque la rotación esté bloqueada. */
+.tu{
+  --now:#ffc21f;
+  --u:min(1dvh, 5px); /* 1% del alto de la mesa, con tope en pantallas grandes */
+  position:fixed; z-index:45; top:0; left:0; width:100vw; width:100dvw; height:100vh; height:100dvh;
+  padding:6px calc(env(safe-area-inset-right) + 12px) env(safe-area-inset-bottom) calc(env(safe-area-inset-left) + 12px);
+  display:grid; grid-template-columns:minmax(0, 1fr) 250px minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr) auto; column-gap:8px;
+  overflow:hidden; text-align:left;
+  background:radial-gradient(60% 75% at 50% 45%, color-mix(in srgb, var(--now) 42%, var(--felt-deep)), var(--felt-deep));
+}
+.tu[data-color="rojo"]{ --now:#ee2f4a; } .tu[data-color="verde"]{ --now:#17b26a; } .tu[data-color="azul"]{ --now:#2684f5; }
+@media (orientation:portrait){
+  .tu{
+    --u:min(1dvw, 5px);
+    left:100vw; left:100dvw; width:100vh; width:100dvh; height:100vw; height:100dvw;
+    transform-origin:0 0; transform:rotate(90deg);
+    padding:6px calc(env(safe-area-inset-bottom) + 12px) 0 calc(env(safe-area-inset-top) + 12px);
+  }
+  /* Los avisos salen en el mismo sentido que la mesa */
+  body:has(.screen.active :not(.hidden) > .tu) .rg-modal__card{ transform:rotate(90deg); }
+}
+html:has(.screen.active :not(.hidden) > .tu){ overflow:hidden; }
 
-.uc-card{
-  position:relative; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between;
-  width:100%; aspect-ratio:5 / 7; padding:6px 7px; overflow:hidden;
+/* Cartas: color puro y número con letra de cartel chicha */
+.tu-card--amarillo{ --c:#ffc21f; } .tu-card--rojo{ --c:#ee2f4a; } .tu-card--verde{ --c:#17b26a; } .tu-card--azul{ --c:#2684f5; }
+.tu-card--x{ --c:#ee2f4a; }
+.tu-card{
+  position:relative; display:block; aspect-ratio:120 / 168; padding:0;
   container-type:inline-size;
-  border:none; border-radius:12px;
-  background:var(--c); color:var(--ink);
-  font-family:var(--font-display); font-weight:800; text-align:left;
-  box-shadow:inset 0 0 0 2px rgba(36,26,61,0.16);
-  user-select:none; -webkit-user-select:none;
+  border:none; border-radius:11% / 8%;
+  background:var(--c); color:#fff;
+  box-shadow:inset 0 0 0 3px #fff, 0 0 0 1px rgba(20,10,36,0.55), 0 4px 10px rgba(10,4,20,0.4);
+  font-family:var(--font-display); font-weight:800; line-height:1;
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
 }
-.uc-card__value{ font-size:58cqw; line-height:0.9; letter-spacing:-0.03em; }
-.uc-card__word{ font-size:23cqw; line-height:1.1; }
-.uc-card > .uc-symbol{ align-self:flex-end; margin-top:auto; font-size:42cqw; }
-.uc-card__four{ align-self:center; margin:auto; display:grid; grid-template-columns:1fr 1fr; gap:6cqw; padding:7cqw; border-radius:10cqw; background:var(--ink); font-size:24cqw; }
-
-.uc-table{
-  display:flex; align-items:center; justify-content:center; gap:22px;
-  padding:10px; border-radius:var(--radius-lg);
-  background:var(--panel); border:1px solid var(--panel-line);
+/* Comodines: rayos de los cuatro colores, como afiche chicha */
+.tu-card--x{ background:repeating-conic-gradient(from 11deg at 50% 52%, #ffc21f 0 22.5deg, #ee2f4a 0 45deg, #17b26a 0 67.5deg, #2684f5 0 90deg); }
+.tu-card__corner, .tu-card__big, .tu-card__name{
+  position:absolute; -webkit-text-stroke:0.16em #1a0f2e; paint-order:stroke fill; letter-spacing:-0.02em;
 }
-.uc-table > .uc-card{ width:88px; padding:8px 9px; flex:none; box-shadow:0 10px 22px rgba(0,0,0,0.45); }
-.uc-table__info{ display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
-.uc-table__label{ color:var(--text-muted); font-size:0.85rem; }
-.uc-table__color{ display:inline-flex; align-items:center; gap:8px; font-family:var(--font-display); font-size:1.5rem; font-weight:800; }
+.tu-card__corner{ top:8cqw; left:10cqw; font-size:27cqw; }
+.tu-card__big{ inset:0; display:grid; place-items:center; padding-top:10cqw; font-size:88cqw; -webkit-text-stroke-width:0.11em; }
+.tu-card__art{ position:absolute; left:5%; top:28%; width:90%; aspect-ratio:1; object-fit:contain; pointer-events:none; }
+.tu-card__name{ left:8cqw; top:9cqw; font-size:21cqw; }
+.tu-card--special:has(.tu-card__corner) .tu-card__name{ display:none; }
+.tu-card--special .tu-card__corner{ font-size:38cqw; top:7cqw; left:9cqw; }
+.tu-card--special:has(.tu-card__corner) .tu-card__art{ top:30%; }
 
-/* Alto fijo: la mano no se mueve cuando cambia el resultado */
-.uc-actions{ min-height:var(--tap); display:flex; align-items:stretch; gap:8px; }
-.uc-actions .btn{ flex:1; min-width:0; padding:0 10px; }
-.uc-actions .hint{ margin:auto; }
-.uc-pick{
-  flex:1; min-width:0; min-height:var(--tap);
-  display:flex; align-items:center; justify-content:center; gap:5px;
-  border:none; border-radius:var(--radius-md);
-  background:var(--c); color:var(--ink); font-weight:800; font-size:0.95rem; cursor:pointer;
+/* Fila de arriba: salir y reglas, rivales, color en juego */
+.tu-exit, .tu-help{ position:absolute; z-index:2; top:4px; width:44px; height:44px; padding:0; border:none; background:none; color:var(--text-primary); display:grid; place-items:center; cursor:pointer; }
+.tu-exit{ left:6px; } .tu-exit .i{ width:24px; height:24px; }
+.tu-help{ left:50px; font:800 1.2rem var(--font-display); }
+.tu-color{ position:absolute; z-index:2; right:14px; top:12px; padding:4px 14px; border-radius:999px; background:var(--now); color:#140a24; font-weight:800; font-size:0.95rem; }
+@supports (padding:env(safe-area-inset-left)){
+  @media (orientation:portrait){ .tu-exit{ left:calc(env(safe-area-inset-top) + 6px); } .tu-help{ left:calc(env(safe-area-inset-top) + 50px); } }
+  @media (orientation:landscape){ .tu-exit{ left:calc(env(safe-area-inset-left) + 6px); } .tu-help{ left:calc(env(safe-area-inset-left) + 50px); } .tu-color{ right:calc(env(safe-area-inset-right) + 14px); } }
 }
-.uc-table + .result-box{ min-height:108px; padding:8px 12px; }
-.uc-table + .result-box--big{ gap:0; }
-.uc-table + .result-box--big::before{ display:none; }
-.uc-table + .result-box--big .drink__who{ font-size:1.7rem; }
-.uc-table + .result-box--big .drink__what{ font-size:1.15rem; }
-.uc-table + .result-box--big .drink__note{ font-size:0.85rem; margin-top:2px; }
+.tu-seats{ grid-column:1 / -1; margin:0 104px; display:flex; justify-content:center; gap:6px; min-height:64px; }
+.tu-seat{ flex:0 1 96px; min-width:0; padding:3px 4px 4px; border-radius:12px; text-align:center; }
+.tu-seat__fan{ position:relative; height:40px; }
+.tu-seat__fan img{
+  position:absolute; left:50%; top:3px; width:25px; margin-left:-13px;
+  transform:translateX(calc(var(--k) * 9px)) rotate(calc(var(--k) * 8deg)); transform-origin:50% 120%;
+}
+.tu-seat__count{
+  position:absolute; left:50%; bottom:-2px; transform:translateX(8px);
+  min-width:22px; height:22px; padding:0 5px; border-radius:11px;
+  display:grid; place-items:center;
+  background:var(--text-primary); color:var(--ink); font-weight:800; font-size:0.82rem;
+}
+.tu-seat__name{ display:block; margin-top:2px; font-size:0.82rem; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tu-seat.is-turn{ background:var(--gold); color:var(--ink); }
+.tu-seat.is-off{ opacity:0.55; }
 
-.uc-hand{ display:grid; grid-template-columns:repeat(auto-fill, minmax(54px, 1fr)); gap:10px 7px; padding-top:6px; }
-.uc-hand .uc-card{ max-width:92px; transition:transform 0.15s ease; }
-.uc-hand .uc-card.is-playable{ cursor:pointer; transform:translateY(-5px); outline:3px solid var(--text-primary); outline-offset:2px; }
-.uc-hand .uc-card.is-picked{ outline-color:var(--gold); transform:translateY(-9px); }
-.uc-hand .uc-card.is-dim{ opacity:0.42; }
-@media (prefers-reduced-motion: reduce){ .uc-hand .uc-card{ transition:none; } }
+/* Centro: mazo y montón. El aro muestra el color y el sentido */
+.tu-info{ align-self:center; min-width:0; }
+.tu-turn{ font-family:var(--font-display); font-weight:800; font-size:1.2rem; line-height:1.15; overflow-wrap:anywhere; }
+.tu.is-mine .tu-turn{ color:var(--gold); font-size:1.6rem; }
+.tu-log{ margin-top:4px; font-size:0.92rem; line-height:1.3; }
+.tu-table{ position:relative; }
+.tu-ring, .tu-pile{ position:absolute; left:calc(50% + 34px); top:50%; }
+.tu-ring{ --d:calc(var(--u) * 46); width:var(--d); height:var(--d); margin:calc(var(--d) / -2); color:var(--now); border-radius:50%; overflow:hidden; }
+.tu-ring.is-ccw{ transform:scaleX(-1); }
+.tu-ring svg{ display:block; width:100%; height:100%; animation:tu-spin 14s linear infinite; }
+@keyframes tu-spin{ to{ transform:rotate(360deg); } }
+.tu-pile{ --p:calc(var(--u) * 22); width:var(--p); height:calc(var(--p) * 1.4); margin:calc(var(--p) * -0.7) calc(var(--p) / -2); }
+.tu-pile .tu-card{ position:absolute; inset:0; width:100%; }
+.tu-pile .tu-card:not(.is-top){ filter:brightness(0.62) saturate(0.85); }
+.tu-pile .tu-card.is-top{ box-shadow:inset 0 0 0 3px #fff, 0 0 0 1px rgba(20,10,36,0.55), 0 12px 22px rgba(10,4,20,0.65); }
+.tu-deck{ position:absolute; left:0; top:50%; width:calc(var(--u) * 16); transform:translateY(-50%); padding:0; border:none; background:none; cursor:pointer; }
+.tu-deck__card{ display:block; width:100%; border-radius:9px; box-shadow:0 4px 10px rgba(10,4,20,0.5); }
+.tu-deck__card + .tu-deck__card{ position:absolute; left:-3px; top:-4px; }
+.tu-deck__label{ display:block; margin-top:6px; color:var(--text-primary); font-weight:700; font-size:0.92rem; text-align:center; }
+.tu-deck:disabled{ cursor:default; } .tu-deck:disabled .tu-deck__label{ visibility:hidden; }
+.tu-deck.is-needed .tu-deck__card{ outline:3px solid var(--gold); outline-offset:1px; }
+.tu-actions{ align-self:center; justify-self:end; display:flex; flex-direction:column; align-items:stretch; gap:8px; max-width:100%; }
+.tu-actions .btn{ min-height:48px; padding:0 20px; }
+.tu-shout{ font-size:1.1rem; animation:tu-shout 0.5s ease-in-out infinite alternate; }
+@keyframes tu-shout{ to{ transform:scale(1.06); } }
+
+/* Quién toma: cae sobre la mesa y se va solo */
+.tu-toast{ position:absolute; inset:0; z-index:4; display:grid; place-items:center; pointer-events:none; }
+.tu-toast .result-box{ width:340px; margin-bottom:calc(var(--u) * 14); padding:10px 16px 14px; text-align:center; box-shadow:0 18px 40px rgba(10,4,20,0.7); animation:tu-toast 2.5s both; }
+.tu-toast .result-box::before{ display:none; }
+.tu-toast .drink__who{ font-size:2.1rem; }
+.tu-toast.is-final .result-box{ animation:drink-in 0.35s 0.4s both; }
+@keyframes tu-toast{ 0%, 12%{ opacity:0; transform:scale(0.7); } 22%{ opacity:1; transform:scale(1.04); } 28%, 86%{ opacity:1; transform:none; } 100%{ opacity:0; transform:translateY(-16px); } }
+
+.tu-picker{
+  position:absolute; z-index:5; left:50%; top:50%; width:min(620px, 88%); transform:translate(-50%, -66%);
+  display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; padding:12px 14px 4px;
+  border-radius:24px; background:var(--felt-deep); box-shadow:0 18px 40px rgba(10,4,20,0.7); text-align:center;
+}
+.tu-picker.hidden{ display:none; }
+.tu-picker__title, .tu-picker__cancel{ grid-column:1 / -1; }
+.tu-picker__title{ font-family:var(--font-display); font-weight:800; font-size:1.15rem; }
+.tu-pick{ min-height:84px; border:none; border-radius:18px; background:var(--c); color:#140a24; font:800 1.15rem var(--font-display); cursor:pointer; }
+.tu-picker__cancel{ min-height:44px; border:none; background:none; color:var(--text-muted); font-weight:700; font-size:0.95rem; cursor:pointer; }
+
+/* Mi mano en abanico; se asoma por el borde de abajo */
+.tu-hand{ --w:calc(var(--u) * 24); --peek:calc(var(--u) * 11); grid-column:1 / -1; position:relative; container-type:inline-size; height:calc(var(--w) * 1.22 + (var(--rows, 1) - 1) * var(--peek) + 16px); }
+.tu-hand:has(.tu-card:nth-child(21)){ --w:calc(var(--u) * 20); }
+.tu-hand .tu-card{
+  position:absolute; left:calc(50% - var(--w) / 2); top:calc(16px + var(--row) * var(--peek)); width:var(--w);
+  --step:min(var(--w) * 0.8, (100cqw - var(--w) - 14px) / var(--gaps));
+  transform:translate(calc(var(--pos) * var(--step)), var(--arc)) rotate(var(--turn));
+  transition:transform 0.18s ease, filter 0.18s ease;
+}
+.tu-hand .tu-card.is-playable{ cursor:pointer; touch-action:none; transform:translate(calc(var(--pos) * var(--step)), calc(var(--arc) - 14px)) rotate(var(--turn)); }
+.tu-hand .tu-card.is-picked{ transform:translate(calc(var(--pos) * var(--step)), calc(var(--arc) - 24px)) rotate(var(--turn)); }
+.tu-hand .tu-card.is-dim{ filter:brightness(0.5) saturate(0.8); }
+.tu-hand .tu-card.is-dragging{ z-index:9; transition:none; }
+.tu-ghost{ position:absolute; z-index:3; left:50%; top:50%; width:calc(var(--u) * 16); border-radius:9px; pointer-events:none; }
+
+.tu-turnphone{ display:none; }
+@media (orientation:portrait){
+  .tu-turnphone{
+    position:absolute; z-index:7; left:50%; top:50%; display:block; padding:14px 22px; border-radius:18px;
+    background:var(--gold); color:var(--ink); font:800 1.2rem var(--font-display); pointer-events:none; white-space:nowrap;
+    animation:tu-turnphone 2.6s both;
+  }
+}
+@keyframes tu-turnphone{ 0%, 35%{ opacity:1; transform:translate(-50%, -50%) rotate(-90deg); } 60%, 85%{ opacity:1; transform:translate(-50%, -50%); } 100%{ opacity:0; transform:translate(-50%, -50%); } }
+
+.tu-rules{ position:absolute; inset:8px 60px; z-index:8; display:flex; flex-direction:column; gap:10px; padding:16px 20px; border-radius:22px; background:var(--panel); overflow:auto; }
+.tu-rules.hidden{ display:none; }
+.tu-rules ul{ padding-left:18px; columns:2; column-gap:32px; line-height:1.35; font-size:0.95rem; }
+.tu-rules li{ break-inside:avoid; margin-bottom:8px; }
+.tu-rules .btn{ align-self:center; flex:none; min-height:46px; padding:0 28px; }
+@media (prefers-reduced-motion: reduce){ .tu-ring svg, .tu-shout{ animation:none; } .tu-hand .tu-card{ transition:none; } }
