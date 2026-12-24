@@ -1620,6 +1620,9 @@ html:has(.screen.active :not(.hidden) > .tu){ overflow:hidden; }
 .tu-card__art--4{ top:33%; bottom:3%; } .tu-card__art--4 svg{ width:33cqw; }
 .tu-card__art--0 svg{ width:72cqw; }
 
+.tu-naipe{ background:none; box-shadow:0 3px 8px rgba(10,4,20,0.45); }
+.tu-naipe img{ display:block; width:100%; height:100%; pointer-events:none; }
+
 /* Fila de arriba: salir y reglas, rivales, color en juego */
 .tu-exit, .tu-help{ position:absolute; z-index:2; top:4px; width:44px; height:44px; padding:0; border:none; background:none; color:var(--text-primary); display:grid; place-items:center; cursor:pointer; }
 .tu-exit{ left:6px; } .tu-exit .i{ width:24px; height:24px; }
@@ -1757,8 +1760,6 @@ html:has(.screen.active :not(.hidden) > .tu){ overflow:hidden; }
    GOLPEADO (golpeado.js)
    ========================================================================== */
 .gp{ --now:#1f8a5b; grid-template-columns:minmax(150px, 0.9fr) 220px minmax(0, 1.6fr); }
-.gp-card{ background:none; box-shadow:0 3px 8px rgba(10,4,20,0.45); }
-.gp-card img{ display:block; width:100%; height:100%; pointer-events:none; }
 .gp .tu-pile .tu-card.is-top{ box-shadow:0 10px 20px rgba(10,4,20,0.6); }
 .gp .tu-pile{ left:calc(50% + 40px); }
 .gp .tu-info{ display:flex; flex-direction:column; gap:4px; }
@@ -1778,8 +1779,8 @@ html:has(.screen.active :not(.hidden) > .tu){ overflow:hidden; }
 .gp-meld__by{ display:block; max-width:90px; margin:2px auto 0; font-size:0.78rem; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .gp-meld.is-link .gp-meld__by{ color:var(--gold); }
 .gp-row{ --c-w:38px; display:inline-flex; vertical-align:top; }
-.gp-row .gp-card{ flex:none; width:var(--c-w); box-shadow:0 1px 4px rgba(10,4,20,0.5); }
-.gp-row .gp-card + .gp-card{ margin-left:calc(var(--c-w) * -0.42); }
+.gp-row .tu-naipe{ flex:none; width:var(--c-w); box-shadow:0 1px 4px rgba(10,4,20,0.5); }
+.gp-row .tu-naipe + .tu-naipe{ margin-left:calc(var(--c-w) * -0.42); }
 
 /* Mi mano: los juegos ya armados llevan una marca */
 .gp .tu-card.is-grouped::after{ content:""; position:absolute; left:8%; right:8%; top:-9px; height:5px; border-radius:3px; background:var(--gold); }
