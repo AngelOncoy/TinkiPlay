@@ -338,6 +338,8 @@
     } else if (game === 'carta-mayor'){
       initCartaMayor();
       showScreen('screen-carta-mayor');
+    } else if (game === 'golpeado' && window.Golpeado){
+      window.Golpeado.open();
     } else if (game === 'tinkuno' && window.TinkUno){
       window.TinkUno.open();
     } else if (game === 'carta-party' && window.CartaParty){

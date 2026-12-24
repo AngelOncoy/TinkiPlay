@@ -1565,7 +1565,7 @@ body.room-online .tag-room{ display:none; }
 }
 
 /* ==========================================================================
-   TINKUNO (tinkuno.js): mesa a pantalla completa
+   MESA DE CARTAS (mesa.js, tinkuno.js): a pantalla completa
    ========================================================================== */
 /* Siempre en horizontal y a pantalla completa. Con el celular parado, la mesa
    se dibuja girada 90°: funciona aunque la rotación esté bloqueada. */
@@ -1748,3 +1748,59 @@ html:has(.screen.active :not(.hidden) > .tu){ overflow:hidden; }
 .game-card__players .i{ width:18px; height:18px; color:var(--text-muted); }
 .game-card.is-off-range .game-card__players, .game-card.is-off-range .game-card__players .i{ color:#ff8fa3; }
 .visually-hidden{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+.tu-seat{ position:relative; }
+.tu-seat__prize{ position:absolute; left:2px; top:2px; min-width:22px; height:22px; padding:0 5px; border-radius:11px; display:grid; place-items:center; background:var(--gold); color:var(--ink); font-size:0.8rem; font-weight:800; }
+.tu-seat__prize::before{ content:"Premios: "; position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+
+/* ==========================================================================
+   GOLPEADO (golpeado.js)
+   ========================================================================== */
+.gp{ --now:#1f8a5b; grid-template-columns:minmax(150px, 0.9fr) 220px minmax(0, 1.6fr); }
+.gp-card{ background:none; box-shadow:0 3px 8px rgba(10,4,20,0.45); }
+.gp-card img{ display:block; width:100%; height:100%; pointer-events:none; }
+.gp .tu-pile .tu-card.is-top{ box-shadow:0 10px 20px rgba(10,4,20,0.6); }
+.gp .tu-pile{ left:calc(50% + 40px); }
+.gp .tu-info{ display:flex; flex-direction:column; gap:4px; }
+.gp .tu-actions{ align-self:flex-start; margin-top:6px; }
+.gp .tu.is-mine .tu-turn, .gp.is-mine .tu-turn{ font-size:1.4rem; }
+.gp-steal{ position:absolute; right:0; left:calc(50% - 8px); bottom:0; min-height:40px; border:none; border-radius:999px; background:var(--gold); color:var(--ink); font-weight:800; font-size:0.95rem; cursor:pointer; }
+.gp-steal:disabled{ background:none; color:var(--text-primary); opacity:0.75; font-weight:600; cursor:default; }
+
+.gp-prize{ font-size:0.86rem; font-weight:700; color:var(--gold); }
+.gp-prize:empty{ display:none; }
+
+/* Juegos a la vista de todos */
+.gp-melds{ align-self:stretch; display:flex; flex-wrap:wrap; align-content:center; justify-content:flex-end; gap:6px; overflow-y:auto; padding:2px; }
+.gp-melds__empty{ max-width:22ch; margin:auto 0 auto auto; padding:10px; color:#cfe9dc; font-size:0.9rem; line-height:1.3; text-align:center; }
+.gp-meld{ padding:5px 6px 3px; border-radius:10px; background:rgba(10,4,20,0.42); text-align:center; }
+.gp-meld.is-link{ outline:2px solid var(--gold); }
+.gp-meld__by{ display:block; max-width:90px; margin:2px auto 0; font-size:0.78rem; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gp-meld.is-link .gp-meld__by{ color:var(--gold); }
+.gp-row{ --c-w:38px; display:inline-flex; vertical-align:top; }
+.gp-row .gp-card{ flex:none; width:var(--c-w); box-shadow:0 1px 4px rgba(10,4,20,0.5); }
+.gp-row .gp-card + .gp-card{ margin-left:calc(var(--c-w) * -0.42); }
+
+/* Mi mano: los juegos ya armados llevan una marca */
+.gp .tu-card.is-grouped::after{ content:""; position:absolute; left:8%; right:8%; top:-9px; height:5px; border-radius:3px; background:var(--gold); }
+
+.gp-picker{ display:block; }
+.gp-options{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:10px; max-height:46dvh; overflow-y:auto; }
+.gp-option{ padding:10px 14px 8px; border:2px solid var(--gold); border-radius:16px; background:var(--panel); color:var(--text-primary); font-weight:800; font-size:0.95rem; cursor:pointer; }
+.gp-option .gp-row{ --c-w:46px; }
+.gp-option > span:last-child{ display:block; margin-top:6px; }
+
+/* Fin de la ronda */
+.gp-over{ position:absolute; inset:6px 84px; z-index:6; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:10px 18px; border-radius:24px; background:var(--felt-deep); box-shadow:0 18px 40px rgba(10,4,20,0.7); text-align:center; overflow-y:auto; animation:drink-in 0.35s 0.4s both; }
+.gp-over.hidden{ display:none; }
+.gp-over__title{ font-family:var(--font-display); font-size:1.7rem; font-weight:800; line-height:1.1; color:var(--gold); }
+.gp-over__hand{ display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
+.gp-over__hand .gp-row{ --c-w:50px; }
+.gp-over__link{ display:flex; flex-direction:column; align-items:center; }
+.gp-over__link small{ font-size:0.78rem; font-weight:700; color:var(--gold); }
+.gp-over__me{ font-family:var(--font-display); font-size:1.15rem; font-weight:800; }
+.gp-over__me.is-drink{ padding:4px 20px; border-radius:14px; background:var(--ember); color:#2b0410; font-size:1.5rem; }
+.gp-over__rest{ font-size:0.95rem; }
+.gp-over__foot{ display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin-top:4px; }
+.gp-over__foot .btn{ min-height:46px; padding:0 18px; }
+.gp-over__ask{ font-weight:700; font-size:0.95rem; color:var(--text-muted); }

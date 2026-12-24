@@ -268,6 +268,15 @@
           </span>
           <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
+        <button class="game-card" data-game="golpeado" data-players="2-6" data-cap data-tabs="sala" data-needs-room style="--card-accent:var(--gold)">
+          <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 9.500l5.500-2.500M3.500 9.500l3.800 9.500 2.700-1.100"/><path d="M9 5.500h4M9 5.500v13h4"/><rect x="13" y="4" width="8" height="14" rx="2" transform="rotate(7 17 11)"/></svg></span>
+          <span class="game-card__text">
+            <span class="game-card__title">Golpeado</span>
+            <span class="tag-room">Necesita sala</span>
+            <span class="game-card__subtitle">Tríos y escaleras: el primero que arma su mano gana</span>
+          </span>
+          <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
         <a class="game-card" data-tabs="mini" data-players="2-8" data-cap href="/minijuegos.html?juego=todos" style="--card-accent:var(--ember);text-decoration:none">
           <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/></svg></span>
           <span class="game-card__text">
@@ -639,6 +648,16 @@
   <!-- ==================================================================
        PANTALLA · TinkUNO (mesa del anfitrión)
        ================================================================== -->
+  <section id="screen-golpeado" class="screen">
+    <header class="app-header">
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <h1>Golpeado</h1>
+    </header>
+    <div class="content">
+      <div id="gp-root" class="tu-root"></div>
+    </div>
+  </section>
+
   <section id="screen-tinkuno" class="screen">
     <header class="app-header">
       <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
@@ -734,6 +753,7 @@
 <script src="multiplayer.js"></script>
 <script src="mesa.js"></script>
 <script src="tinkuno.js"></script>
+<script src="golpeado.js"></script>
 <script src="carta-party.js"></script>
 <script src="picante.js"></script>
 <script src="party-decks.js"></script>
