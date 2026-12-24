@@ -277,6 +277,15 @@
           </span>
           <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
+        <button class="game-card" data-game="blackjack" data-players="2-8" data-cap data-tabs="sala" data-needs-room style="--card-accent:var(--ember)">
+          <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 10a2.300 2.300 0 1 1 4 1.500L7 16h4.500M14.500 9.500L17 8v8"/></svg></span>
+          <span class="game-card__text">
+            <span class="game-card__title">21 (Blackjack)</span>
+            <span class="tag-room">Necesita sala</span>
+            <span class="game-card__subtitle">Todos contra la banca: apuestas sorbos y ganas si te acercas a 21</span>
+          </span>
+          <svg class="game-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
         <a class="game-card" data-tabs="mini" data-players="2-8" data-cap href="/minijuegos.html?juego=todos" style="--card-accent:var(--ember);text-decoration:none">
           <span class="game-card__icon"><svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/></svg></span>
           <span class="game-card__text">
@@ -648,6 +657,16 @@
   <!-- ==================================================================
        PANTALLA · TinkUNO (mesa del anfitrión)
        ================================================================== -->
+  <section id="screen-blackjack" class="screen">
+    <header class="app-header">
+      <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <h1>21</h1>
+    </header>
+    <div class="content">
+      <div id="bj-root" class="tu-root"></div>
+    </div>
+  </section>
+
   <section id="screen-golpeado" class="screen">
     <header class="app-header">
       <button class="btn-back" data-target="screen-menu" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
@@ -754,6 +773,7 @@
 <script src="mesa.js"></script>
 <script src="tinkuno.js"></script>
 <script src="golpeado.js"></script>
+<script src="blackjack.js"></script>
 <script src="carta-party.js"></script>
 <script src="picante.js"></script>
 <script src="party-decks.js"></script>
