@@ -21,6 +21,7 @@ const APP_SHELL = [
   '/multiplayer.js',
   '/supabase-config.js',
   '/supabase-transport.js',
+  '/mesa.js',
   '/tinkuno.js',
   '/carta-party.js',
   '/picante.js',
