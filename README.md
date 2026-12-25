@@ -113,6 +113,7 @@ Salen al final de cada ronda junto a los de siempre, sin repetirse hasta que sal
 | Juego | Cómo se juega |
 |---|---|
 | **Sirve la chela** | Mantienes apretado y sueltas en la línea. El más cercano gana; el más lejano y los que derraman toman. |
+| **¿Cuánto cuesta?** | Tres productos peruanos: cada uno pone su precio en secreto. El más cercano gana y el más lejano toma. Los precios se editan en `precios.js`. |
 
 ## Stack
 
@@ -164,6 +165,8 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── tablero3d-fichas.js    # Las 8 fichas y el paisaje, modelados con formas simples
 ├── mg-base.js             # Base de los minijuegos 3D de Tinki Party: cuenta 3-2-1, control y escena
 ├── mg-chela.js            # Sirve la chela
+├── mg-cuesta.js           # ¿Cuánto cuesta?
+├── precios.js             # Productos y precios referenciales de ¿Cuánto cuesta?
 ├── tablero-data.js        # Posiciones de las casillas de la Ruta Tinki (generado)
 ├── tablero/               # Tablero SVG, vaso y las 8 fichas peruanas
 ├── party-decks.js         # Mazos de Papa Caliente, Reto/Verdad/Shot, Toman los que y reglas
