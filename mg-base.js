@@ -9,6 +9,7 @@
 //   start(a)   anfitrión: termina la cuenta 3-2-1 y empieza
 //   act(a, team, value)   anfitrión: algo que hizo un jugador
 //   pad(c)     control: arma los botones en c.el; devuelve { update }
+//   En lo que se publica, x.end muestra un reloj con lo que falta.
 //   rows(x)    respaldo sin 3D: [{ name, value 0..1, text }]
 //   arena(k)   escena 3D: { scene, camera, update(x, dt, t), resize }
 //
@@ -73,6 +74,15 @@
     }
     var name = v.el.appendChild(el('p', 'mgx__name', mg.name));
     name.setAttribute('role', 'heading');
+    // Reloj: aparece solo en los juegos que publican x.end
+    var time = v.el.appendChild(el('p', 'mgx__time'));
+    var ticking = setInterval(function () {
+      var left = step === 'play' && x && x.end ? Math.max(0, Math.ceil((x.end - v.clock()) / 1000)) : null;
+      var text = left === null ? '' : String(left);
+      if (time.textContent === text) return;
+      time.textContent = text;
+      time.classList.toggle('is-low', left !== null && left <= 5);
+    }, 150);
     var count = v.el.appendChild(el('p', 'mgx__count'));
     count.setAttribute('aria-live', 'assertive');
     var pad = null, c = null;
@@ -112,7 +122,7 @@
       if (view) { if (view.parentNode !== v.stage) v.stage.replaceChildren(view); }
       else flat(v.stage, g.rows(x, pub.players), pub);
     }
-    v.destroy = function () { if (pad && pad.destroy) pad.destroy(); };
+    v.destroy = function () { clearInterval(ticking); if (pad && pad.destroy) pad.destroy(); };
     v.update(o.pub);
     return v;
   }
