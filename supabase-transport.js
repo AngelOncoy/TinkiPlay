@@ -9,11 +9,19 @@
 //   de entrada.
 // - Canal propio por invitado: solo lo escuchan él y el anfitrión, para
 //   no gastar la cuota de mensajes repitiendo todo a todos.
+// - Enlace directo: apenas entra alguien se intenta además una conexión
+//   WebRTC entre los dos aparatos. En la misma WiFi los mensajes dejan de
+//   pasar por internet y la demora baja; si no se puede, o se corta, se
+//   sigue por el servidor sin que nadie haga nada. Mientras hay enlace
+//   directo, la partida aguanta aunque se caiga el internet.
 // ============================================================
 (function () {
   'use strict';
 
   var HEARTBEAT_MS = 20000;
+  var DIRECT_BEAT = 1000, DIRECT_LOST = 4000; // sin señal directa este tiempo: vuelve al servidor
+  var DIRECT_TRIES = 4;
+  var ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
   function randomId() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
 
@@ -30,9 +38,11 @@
       '/realtime/v1/websocket?apikey=' + encodeURIComponent(cfg.key) + '&vsn=1.0.0';
   }
 
+  var peers = [];
   function Peer(id) {
     if (!(this instanceof Peer)) return new Peer(id);
     var self = emitter(this);
+    peers.push(self);
     self.id = typeof id === 'string' ? id : null; // solo el anfitrión tiene id fijo
     self.inst = randomId();                       // distingue una recarga de la anterior
     self.open = false;
@@ -77,14 +87,19 @@
       self._lobby = null;
       self._channels = {};
       self._emit('disconnected');
-      self._closeConns(function () { return true; });
-      if (!wasOpen) self._emit('error', { type: 'network' });
+      self._closeConns(function (c) { return !self._keep(c); });
+      // Sin internet pero con enlace directo no hay nada que avisar
+      if (!wasOpen && !Object.keys(self._conns).length) self._emit('error', { type: 'network' });
     };
   };
 
   Peer.prototype._ready = function () {
+    var self = this;
     this.open = true;
     this.disconnected = false;
+    // Volvió el internet: las conexiones directas recuperan su respaldo
+    Object.keys(this._conns).forEach(function (cid) { var c = self._conns[cid]; if (c._orphan) c._channel = self._join('conn:' + cid, function () { c._orphan = false; }); });
+    if (!this.id && this._hostLobby && Object.keys(this._conns).length) this._lobby = this._join(this._hostLobby, function () { self._track(self._lobby, {}); });
     this._emit('open', this.id || this.inst);
   };
 
@@ -99,6 +114,7 @@
     this._closeConns(function () { return true; }, true);
     this.destroyed = true;
     this.open = false;
+    peers.splice(peers.indexOf(this), 1);
     var ws = this._ws;
     setTimeout(function () { try { ws.close(); } catch (e) {} }, 100);
   };
@@ -167,9 +183,10 @@
   };
 
   Peer.prototype._onDiff = function (ch, joins, leaves) {
-    var gone = [];
+    var gone = [], self = this;
     Object.keys(joins).forEach(function (key) {
       ch.presence[key] = (ch.presence[key] || []).concat(joins[key].metas);
+      Object.keys(self._conns).forEach(function (cid) { if (self._conns[cid]._remote === key) self._conns[cid]._orphan = false; });
     });
     Object.keys(leaves).forEach(function (key) {
       var refs = leaves[key].metas.map(function (m) { return m.phx_ref; });
@@ -177,7 +194,7 @@
       if (rest.length) ch.presence[key] = rest;
       else { delete ch.presence[key]; gone.push(key); }
     });
-    if (gone.length) this._closeConns(function (c) { return gone.indexOf(c._remote) !== -1; });
+    if (gone.length) this._closeConns(function (c) { return gone.indexOf(c._remote) !== -1 && !self._keep(c); });
   };
 
   Peer.prototype._onBroadcast = function (ch, event, data) {
@@ -195,8 +212,9 @@
     }
     var c = self._conns[data.c];
     if (!c || c._channel !== ch) return;
-    if (event === 'accept' && !self.id && !c.open) { c.open = true; c._emit('open'); }
+    if (event === 'accept' && !self.id && !c.open) { c.open = true; c._emit('open'); self._goDirect(c, 0); }
     else if (event === 'data' && c.open) c._emit('data', data.d);
+    else if (event === 'rtc' && c.open) self._onSignal(c, data);
     else if (event === 'close') c._drop();
   };
 
@@ -204,19 +222,23 @@
     var self = this;
     var conn = emitter({ _cid: cid, _remote: remote, _channel: null, open: false, viaServer: true });
     conn.send = function (d) {
-      if (conn.open) self._broadcast(conn._channel, 'data', { c: cid, d: d });
+      if (!conn.open) return;
+      if (conn.direct) { try { conn._dc.send(JSON.stringify({ d: d })); return; } catch (e) { self._dropDirect(conn); } }
+      self._broadcast(conn._channel, 'data', { c: cid, d: d });
     };
     conn._drop = function () {
       if (self._conns[cid] !== conn) return;
       delete self._conns[cid];
       var wasOpen = conn.open;
       conn.open = false;
+      self._endDirect(conn);
       self._leave(conn._channel);
       if (wasOpen) conn._emit('close');
     };
     conn.close = function () {
       if (self._conns[cid] !== conn) return;
       if (conn.open) self._broadcast(conn._channel, 'close', { c: cid });
+      if (conn.direct) try { conn._dc.send('{"bye":1}'); } catch (e) {}
       conn._drop();
     };
     self._conns[cid] = conn;
@@ -230,6 +252,109 @@
       if (c && match(c)) { if (notify) c.close(); else c._drop(); }
     });
   };
+
+  /* --------------------------------------------------------- enlace directo */
+  // Con enlace directo vivo, perder el servidor no corta la partida
+  Peer.prototype._keep = function (c) {
+    if (!c.direct || this.destroyed) return false;
+    c._orphan = true;
+    return true;
+  };
+  // Lo inicia siempre el invitado
+  Peer.prototype._goDirect = function (conn, tries) {
+    var self = this;
+    if (!window.RTCPeerConnection || !conn.open || conn.direct || tries >= DIRECT_TRIES) return;
+    conn._tries = tries;
+    var pc = self._newPc(conn);
+    self._useDc(conn, pc, pc.createDataChannel('tinki', { ordered: true }));
+    pc.createOffer().then(function (o) { return pc.setLocalDescription(o); })
+      .then(function () { self._signal(conn, { k: 'offer', d: pc.localDescription }); }).catch(function () {});
+    setTimeout(function () { // no prendió: se intenta de nuevo, cada vez más espaciado
+      if (conn._pc === pc && !conn.direct) { self._endDirect(conn); self._goDirect(conn, tries + 1); }
+    }, 7000 + tries * 6000);
+  };
+  Peer.prototype._signal = function (conn, m) { m.c = conn._cid; if (conn.open) this._broadcast(conn._channel, 'rtc', m); };
+  Peer.prototype._newPc = function (conn) {
+    var self = this, pc = new window.RTCPeerConnection(ICE), batch = [], timer = null;
+    self._endDirect(conn);
+    conn._pc = pc; conn._ice = [];
+    pc.onicecandidate = function (e) { // viajan juntos: cuida la cuota
+      if (!e.candidate) return;
+      batch.push(e.candidate);
+      if (!timer) timer = setTimeout(function () { timer = null; self._signal(conn, { k: 'ice', d: batch.splice(0) }); }, 120);
+    };
+    return pc;
+  };
+  Peer.prototype._onSignal = function (conn, m) {
+    var self = this, pc = conn._pc;
+    if (!window.RTCPeerConnection) return;
+    function flush() { conn._ice.splice(0).forEach(function (c) { pc.addIceCandidate(c).catch(function () {}); }); }
+    if (m.k === 'offer' && self.id) {
+      pc = self._newPc(conn);
+      pc.ondatachannel = function (e) { self._useDc(conn, pc, e.channel); };
+      pc.setRemoteDescription(m.d).then(function () { flush(); return pc.createAnswer(); })
+        .then(function (a) { return pc.setLocalDescription(a); })
+        .then(function () { self._signal(conn, { k: 'answer', d: pc.localDescription }); }).catch(function () {});
+    } else if (m.k === 'answer' && pc) pc.setRemoteDescription(m.d).then(flush).catch(function () {});
+    else if (m.k === 'ice' && conn._ice) { conn._ice = conn._ice.concat(m.d); if (pc && pc.remoteDescription) flush(); }
+    // El otro ya no manda por el servidor: lo que llegó antes por el directo va ahora
+    else if (m.k === 'switch') self._openGate(conn);
+  };
+  Peer.prototype._openGate = function (conn) {
+    if (!conn._gate) return;
+    var held = conn._gate;
+    conn._gate = null;
+    held.forEach(function (d) { conn._emit('data', d); });
+  };
+  Peer.prototype._useDc = function (conn, pc, dc) {
+    var self = this;
+    dc.onopen = function () {
+      if (conn._pc !== pc || !conn.open) { pc.close(); return; }
+      self._signal(conn, { k: 'switch' }); // último mensaje por el servidor: así no se desordena nada
+      conn._dc = dc;
+      conn._gate = [];
+      setTimeout(function () { if (conn._dc === dc) self._openGate(conn); }, 2500);
+      conn._heard = Date.now();
+      conn._beat = setInterval(function () {
+        if (Date.now() - conn._heard > DIRECT_LOST) { self._dropDirect(conn); return; }
+        try { dc.send('{"p":' + Math.round(performance.now()) + '}'); } catch (e) {}
+      }, DIRECT_BEAT);
+      conn.peerConnection = pc;
+      conn.direct = true;
+      conn.viaServer = false;
+      conn._emit('path', true);
+    };
+    dc.onmessage = function (e) {
+      var m;
+      try { m = JSON.parse(e.data); } catch (err) { return; }
+      conn._heard = Date.now();
+      if ('d' in m) { if (conn._gate) conn._gate.push(m.d); else if (conn.open) conn._emit('data', m.d); }
+      else if (m.p) { try { dc.send('{"q":' + m.p + '}'); } catch (err) {} }
+      else if (m.q) conn.rtt = Math.round(performance.now() - m.q);
+      else if (m.bye) conn._drop();
+    };
+    dc.onclose = function () { if (conn._dc === dc) self._dropDirect(conn); };
+  };
+  // Se perdió el directo: sigue el servidor, o se corta si tampoco lo hay
+  Peer.prototype._dropDirect = function (conn) {
+    if (!conn.direct) return;
+    this._endDirect(conn);
+    if (conn._orphan) { conn._drop(); return; }
+    conn._emit('path', false);
+    var self = this;
+    if (!self.id) setTimeout(function () { self._goDirect(conn, 1); }, 5000);
+  };
+  Peer.prototype._endDirect = function (conn) {
+    clearInterval(conn._beat);
+    var pc = conn._pc;
+    this._openGate(conn);
+    conn._pc = conn._dc = null;
+    conn.direct = false; conn.viaServer = true; conn.peerConnection = null;
+    if (pc) try { pc.close(); } catch (e) {}
+  };
+  window.addEventListener('pagehide', function () { // avisa al instante que esta página se cierra
+    peers.forEach(function (p) { Object.keys(p._conns).forEach(function (cid) { var c = p._conns[cid]; if (c.direct) try { c._dc.send('{"bye":1}'); } catch (e) {} }); });
+  });
 
   // Invitado: entrar a la sala del anfitrión
   Peer.prototype.connect = function (hostId) {
@@ -253,7 +378,7 @@
       });
     }
 
-    var name = 'lobby:' + hostId;
+    var name = self._hostLobby = 'lobby:' + hostId;
     var lobby = self._lobby;
     if (!lobby || lobby.topic !== 'realtime:tinkiplay:' + name) {
       self._leave(lobby);

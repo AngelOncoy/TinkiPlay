@@ -136,6 +136,7 @@ Salen al final de cada ronda junto a los de siempre, sin repetirse hasta que sal
 | Celular anfitrión | Corre el juego (`script.js`), guarda el estado, valida cada acción y envía una "foto" del juego a los invitados (`multiplayer.js`). |
 | Celular invitado | Se une con QR o código, muestra la foto en vivo y envía sus acciones: carta, elección, regla, voto o confesión. |
 | WebRTC (PeerJS) | Canal directo entre celulares; si están en el mismo WiFi, el tráfico va por la red local. |
+| Enlace directo | Con Supabase, cada celular intenta además un canal WebRTC con el anfitrión. En la misma WiFi las jugadas dejan de pasar por internet; si no se puede o se corta, sigue por Supabase solo. Para entrar a la sala siempre hace falta internet. |
 | Servidor público de PeerJS | Solo presenta a los celulares al inicio; no ve las jugadas. |
 
 </details>
@@ -163,6 +164,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── tablero.js             # Tinki Party: motor del tablero, turnos, casillas y vista
 ├── tablero3d.js           # Tinki Party en 3D: isla, cámara, dado y animaciones (three.js)
 ├── tablero3d-fichas.js    # Las 8 fichas y el paisaje, modelados con formas simples
+├── corcho3d.js            # Escena 3D del Cañón de corchos
 ├── mg-base.js             # Base de los minijuegos 3D de Tinki Party: cuenta 3-2-1, control y escena
 ├── mg-chela.js            # Sirve la chela
 ├── mg-cuesta.js           # ¿Cuánto cuesta?

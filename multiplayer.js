@@ -171,7 +171,7 @@
       var lc = stats.get(pair.localCandidateId), rc = stats.get(pair.remoteCandidateId);
       var types = [lc && lc.candidateType, rc && rc.candidateType];
       var type = types.indexOf('relay') !== -1 ? 'relay'
-        : (types[0] === 'host' && types[1] === 'host') ? 'local' : 'internet';
+        : types.indexOf('srflx') === -1 ? 'local' : 'internet'; // sin srflx, no salió de la red
       var rtt = typeof pair.currentRoundTripTime === 'number' ? Math.round(pair.currentRoundTripTime * 1000) : null;
       return { type: type, rtt: rtt };
     }).catch(function () { return null; });
@@ -342,6 +342,13 @@
     conn.on('data', function (msg) { handleGuestMsg(conn, msg); });
     conn.on('close', function () { dropConn(conn); });
     conn.on('error', function () { dropConn(conn); });
+    // Pasó a enlace directo o volvió al servidor: se reenvía la última foto
+    conn.on('path', function () {
+      if (!conn._name || mp.conns[conn._name] !== conn) return;
+      if (mp.lastJson && typeof mp.lastJson === 'object') delete mp.lastJson[conn._name];
+      scheduleSync();
+      measureLink(conn).then(function (info) { conn._link = info; if (mp.conns[conn._name] === conn) R.renderPlayers(); });
+    });
   }
 
   function handleGuestMsg(conn, msg) {
@@ -687,7 +694,9 @@
   function scheduleSync() {
     if (mp.role !== 'host') return;
     clearTimeout(mp.syncTimer);
-    mp.syncTimer = setTimeout(sync, 60);
+    // Si todos tienen enlace directo no hay cuota que cuidar
+    var direct = Object.keys(mp.conns).every(function (n) { return mp.conns[n].direct; });
+    mp.syncTimer = setTimeout(sync, direct ? 16 : 60);
   }
 
   function sync() {
@@ -886,6 +895,7 @@
       conn.send({ t: 'hello', name: mp.myName, token: myToken() });
     });
     conn.on('data', onHostMsg);
+    conn.on('path', function () { measureLink(conn).then(function (info) { if (mp.hostConn === conn) { mp.link = info; showLink(); } }); });
     conn.on('close', function () {
       if (mp.hostConn === conn && mp.role === 'guest') {
         mp.stage = 1;
