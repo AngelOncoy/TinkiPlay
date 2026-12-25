@@ -722,6 +722,12 @@
   <!-- ==================================================================
        MULTIJUGADOR · Vista del invitado (se dibuja desde el anfitrión)
        ================================================================== -->
+  <!-- Minijuegos dentro del modo tele (tele.js) -->
+  <section id="screen-mini" class="screen">
+    <button class="btn-back hidden" data-target="screen-menu" aria-label="Volver"></button>
+    <div id="mini-stage"></div>
+  </section>
+
   <section id="screen-guest" class="screen">
     <header class="app-header">
       <h1 id="g-title">Sala</h1>
@@ -761,6 +767,7 @@
       <div id="g-game" class="ol-root hidden"></div>
       <div id="g-remote" class="tv-remote hidden"></div>
       </div>
+      <div id="g-mini" class="hidden"></div>
       <button id="btn-g-leave" class="link-btn" type="button">Salir de la sala</button>
     </div>
 

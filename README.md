@@ -100,7 +100,7 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 
 ### Modo tele
 
-Desde una compu o un televisor con navegador, **Usar esta pantalla como tele** (o abrir `/?tele`) muestra el QR en grande. La tele no es un jugador: todos entran con su celular y lo usan de control. El primero que entra tiene el control: elige el juego y maneja lo que en una sala normal toca el anfitrión; si se va, pasa al siguiente. En la tele, espacio aprieta el botón principal y Esc vuelve. Los minijuegos no salen ahí porque tienen su propia sala y su Monitor general.
+Desde una compu o un televisor con navegador, **Usar esta pantalla como tele** (o abrir `/?tele`) muestra el QR en grande. La tele no es un jugador: todos entran con su celular y lo usan de control. El primero que entra tiene el control: elige el juego y maneja lo que en una sala normal toca el anfitrión; si se va, pasa al siguiente. En la tele, espacio aprieta el botón principal y Esc vuelve. Los minijuegos también salen ahí: la tele muestra el mapa y cada celular pasa solo a su control, sin escanear otra vez.
 
 ### Tinki Party en 3D
 
