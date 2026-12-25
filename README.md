@@ -102,6 +102,10 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 
 Desde una compu o un televisor con navegador, **Usar esta pantalla como tele** (o abrir `/?tele`) muestra el QR en grande. La tele no es un jugador: todos entran con su celular y lo usan de control. El primero que entra tiene el control: elige el juego y maneja lo que en una sala normal toca el anfitrión; si se va, pasa al siguiente. En la tele, espacio aprieta el botón principal y Esc vuelve. Los minijuegos no salen ahí porque tienen su propia sala y su Monitor general.
 
+### Tinki Party en 3D
+
+El tablero es una isla con costa, sierra y selva. En la tele llena toda la pantalla y los celulares muestran solo los controles; sin tele, también se ve en 3D en el celular (un toque aleja o acerca la cámara). Si el equipo no puede con el 3D, vuelve solo el tablero 2D. Las reglas están en `tablero.js`; `tablero3d.js` solo dibuja.
+
 ## Stack
 
 | Capa | Tecnología |
@@ -148,6 +152,8 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── carta-party.js         # Carta mayor party: cartas tapadas, cuenta y desempate
 ├── picante.js             # Modo picante +18: cartas extra y aviso de edad
 ├── tablero.js             # Tinki Party: motor del tablero, turnos, casillas y vista
+├── tablero3d.js           # Tinki Party en 3D: isla, cámara, dado y animaciones (three.js)
+├── tablero3d-fichas.js    # Las 8 fichas y el paisaje, modelados con formas simples
 ├── tablero-data.js        # Posiciones de las casillas de la Ruta Tinki (generado)
 ├── tablero/               # Tablero SVG, vaso y las 8 fichas peruanas
 ├── party-decks.js         # Mazos de Papa Caliente, Reto/Verdad/Shot, Toman los que y reglas

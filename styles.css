@@ -1935,7 +1935,7 @@ body.is-tv #screen-players .app-footer{ justify-content:center; } body.is-tv #bt
   body.is-tv .game-tabs{ display:none; }
 }
 @media (min-width:1500px){ body.is-tv #app .screen{ --big:1.8; } body.is-tv #app .screen:is(#screen-menu, #screen-players, #screen-tinki){ --big:1; } }
-@media (min-width:1800px) and (min-height:900px){ body.is-tv #app .screen{ --big:2.1; } body.is-tv #app #screen-menu{ --big:1.35; } body.is-tv #app #screen-players{ --big:1; } body.is-tv #app #screen-tinki{ --big:1.35; } body.is-tv #screen-tinki .tp-board{ width:min(100%, calc((100dvh - 150px) * 0.829 / 1.35)); } }
+@media (min-width:1800px) and (min-height:900px){ body.is-tv #app .screen{ --big:2.1; } body.is-tv #app #screen-menu{ --big:1.35; } body.is-tv #app #screen-players{ --big:1; } body.is-tv #app #screen-tinki{ --big:1.35; } }
 
 /* La mesa de cartas ya se agranda sola (mesa.js) */
 body.is-tv #app .screen:has(.tu-root){ --big:1 !important; }
@@ -1958,3 +1958,54 @@ body.is-tv #app .screen:has(.tu-root){ --big:1 !important; }
 .tp--remote .tp-hud__token{ width:52px; height:52px; } .tp--remote .tp-hud__info{ width:auto; align-items:flex-start; }
 .tp--remote .tp-hud__name{ font-size:1.05rem; } .tp--remote .tp-hud__stats{ font-size:1.05rem; gap:14px; }
 .tp--remote .tp-roll{ min-height:110px; font-size:1.7rem; }
+
+/* ==========================================================================
+   TINKI PARTY EN 3D (tablero3d.js)
+   ========================================================================== */
+.tp-board--3d{ cursor:pointer; background:linear-gradient(180deg, #3a1f66 0%, #8a4a8f 26%, #e98a78 46%, #2f6fd0 47%); }
+@media (min-width:900px){ .tp-root:not(.tp--tv) > .tp-board--3d{ width:100%; aspect-ratio:16 / 11; } }
+.tp-board--3d canvas{ display:block; width:100%; height:100%; }
+
+/* En la tele el tablero llena la pantalla y lo demás va encima */
+body.is-tv:has(#screen-tinki.active .tp--tv.is-playing){ --side:0px; }
+body.is-tv:has(#screen-tinki.active .tp--tv.is-playing) .tv-side{ display:none; }
+.tp--tv.is-playing{
+  position:fixed; inset:0; z-index:45; zoom:1; width:auto !important; margin:0; padding:0; overflow:hidden; background:#241046;
+  display:block !important; font-size:clamp(16px, 1.25vw, 30px); --tv:clamp(16px, 1.25vw, 30px);
+}
+body.is-tv #app #screen-tinki:has(.is-playing){ --big:1; }
+.tp--tv.is-playing > .tp-board{ position:absolute; inset:0; width:100%; min-width:0; height:100%; aspect-ratio:auto; border-radius:0; box-shadow:none; }
+.tp--tv.is-playing > .tp-board:not(.tp-board--3d){ inset:2vh auto auto 50%; width:auto; height:78vh; aspect-ratio:920 / 1110; transform:translateX(-50%); border-radius:22px; }
+.tp--tv.is-playing > :is(.tp-bar, .tp-hud, .tp-stage, .tp-dock, .tp-mg, .tp-over, .tp-rank){ position:absolute; z-index:2; margin:0; }
+.tp--tv.is-playing > :is(.tp-legend, .tp-mission){ display:none; }
+.tp--tv.is-playing > .tp-bar{ top:2.4vh; right:2vw; left:auto; flex-direction:column; align-items:flex-end; gap:0.8vh; }
+.tp--tv .tp-bar__round{ padding:0.35em 0.9em; border-radius:999px; background:rgba(20,10,36,0.82); color:var(--gold); font:800 calc(var(--tv) * 1.15)/1.2 var(--font-display); }
+.tp--tv .tp-bar__tags{ display:flex; flex-direction:column; align-items:flex-end; gap:0.6vh; } .tp--tv .tp-tag{ font-size:calc(var(--tv) * 0.85); padding:0.3em 0.8em; }
+.tp--tv.is-playing > .tp-hud{ left:2vw; right:2vw; bottom:2.4vh; display:flex; justify-content:center; gap:0.9vw; overflow:visible; padding:0; }
+.tp--tv.is-playing .tp-hud__p{ flex:0 1 15vw; min-width:0; flex-direction:row; align-items:center; gap:0.6em; padding:0.55em 0.8em; border-radius:18px; border:3px solid transparent; background:rgba(28,16,48,0.9); box-shadow:inset 0 -5px 0 var(--tc); text-align:left; }
+.tp--tv.is-playing .tp-hud__p.is-turn{ border-color:var(--gold); background:#452c78; transform:translateY(-1.2vh); }
+.tp--tv .tp-hud__token{ width:calc(var(--tv) * 2.7); height:calc(var(--tv) * 2.7); }
+.tp--tv .tp-hud__info{ align-items:flex-start; width:auto; }
+.tp--tv .tp-hud__name{ font-size:var(--tv); } .tp--tv .tp-hud__stats{ font-size:calc(var(--tv) * 0.95); gap:0.7em; color:var(--text-primary); } .tp--tv .tp-hud__soles{ color:inherit; font-weight:700; } .tp--tv .tp-hud__vasos .i{ width:1em; height:1em; }
+.tp--tv.is-playing > .tp-stage{ top:2.4vh; left:2vw; width:min(36vw, 900px); padding:0.9em 1.1em; border-radius:22px; background:rgba(28,16,48,0.92); }
+.tp--tv .tp-stage.is-drink{ background:linear-gradient(90deg, #6b1b3f, rgba(28,16,48,0.94) 75%); }
+.tp--tv .tp-stage__token{ width:calc(var(--tv) * 2.4); height:calc(var(--tv) * 2.4); }
+.tp--tv .tp-stage__title{ font-size:calc(var(--tv) * 1.5); line-height:1.1; } .tp--tv .tp-stage__text{ font-size:calc(var(--tv) * 1.08); line-height:1.35; }
+.tp--tv .tp-delta{ font-size:calc(var(--tv) * 0.9); }
+/* La barra de acción solo sale si en la tele hay algo que tocar */
+.tp--tv.is-playing > .tp-dock{ right:2vw; bottom:16vh; left:auto; width:min(30vw, 560px); padding:14px; border-radius:20px; border:1px solid #3a2a5c; background:rgba(20,10,36,0.92); }
+.tp--tv.is-playing > .tp-dock:not(:has(.btn, .tp-target, .tp-duel)){ display:none; }
+.tp--tv .tp-dock .btn{ font-size:var(--tv); }
+/* Minijuegos: panel grande sobre el tablero */
+.tp--tv.is-playing:has(> .tp-mg)::before{ content:""; position:absolute; inset:0; z-index:1; background:rgba(20,10,36,0.55); }
+.tp--tv.is-playing > .tp-mg{ left:50%; top:46%; transform:translate(-50%, -50%); width:min(66vw, 1300px); max-height:74vh; overflow:hidden; padding:1.6em; border-radius:32px; background:rgba(39,26,66,0.97); }
+.tp--tv .tp-mg__kind{ font-size:var(--tv); } .tp--tv .tp-mg__name{ font-size:calc(var(--tv) * 2.6); line-height:1.1; }
+.tp--tv .tp-mg__text, .tp--tv .tp-mg__result{ font-size:calc(var(--tv) * 1.35); max-width:44ch; } .tp--tv .tp-mg__big{ font-size:calc(var(--tv) * 2.3); } .tp--tv .tp-mg__letter{ font-size:calc(var(--tv) * 8); } .tp--tv .tp-mg__timer{ font-size:calc(var(--tv) * 3); }
+.tp--tv .tp-mg__vs-token{ width:calc(var(--tv) * 5); height:calc(var(--tv) * 5); } .tp--tv .tp-mg__vs{ font-size:calc(var(--tv) * 1.4); }
+.tp--tv .tp-card{ width:calc(var(--tv) * 5.4); height:calc(var(--tv) * 7.4); } .tp--tv .tp-card__v{ font-size:calc(var(--tv) * 2.8); } .tp--tv .tp-card__n{ font-size:calc(var(--tv) * 0.9); max-width:94%; }
+.tp--tv .tp-tap{ height:26vh; font-size:calc(var(--tv) * 4); }
+.tp--tv.is-playing:has(> .tp-mg) > .tp-dock{ bottom:15vh; right:50%; transform:translateX(50%); }
+/* Final: ranking a la izquierda y premios a la derecha */
+.tp--tv.is-playing > .tp-rank{ left:2vw; bottom:4vh; width:min(36vw, 820px); font-size:calc(var(--tv) * 1.15); } .tp--tv .tp-rank__row{ background:rgba(39,26,66,0.94); } .tp--tv .tp-rank__token{ width:calc(var(--tv) * 2.4); height:calc(var(--tv) * 2.4); }
+.tp--tv.is-playing > .tp-over{ right:2vw; top:16vh; width:min(27vw, 620px); background:rgba(39,26,66,0.94); } .tp--tv .tp-over__title{ font-size:calc(var(--tv) * 1.3); } .tp--tv .tp-over__row{ font-size:var(--tv); }
+.tp--tv.is-playing:has(> .tp-rank) > .tp-dock{ bottom:4vh; }
