@@ -1056,7 +1056,7 @@
   function onlineNames() {
     var m = mp();
     if (!m || !m.isHost()) return [];
-    return [m.myName()].concat(m.connected());
+    return m.people();
   }
 
   // ¿Puede `name` actuar en el turno de `p`?
@@ -1067,13 +1067,12 @@
   function canActFor(name, p) {
     if (isOffline()) return true;
     if (name === p.name || (p.members && p.members.indexOf(name) !== -1)) return true;
-    var host = mp().myName();
-    return name === host && !isOnlineTeam(p);
+    return mp().isBoss(name) && !isOnlineTeam(p);
   }
 
   function handle(name, action, value) {
     if (!game) return false;
-    var host = isOffline() || (mp() && mp().myName() === name);
+    var host = isOffline() || (mp() && mp().isBoss(name));
 
     if (game.phase === 'lobby') {
       if (action === 'token') {
@@ -1177,7 +1176,8 @@
       offline: isOffline(),
       pairs: !!game.pairs,
       myTeam: null,
-      host: mp() && mp().myName ? mp().myName() : null,
+      host: isOffline() ? null : mp().captain(),
+      tv: !isOffline() && mp().isTv(),
       bonuses: game.bonuses || [],
       winner: game.winner || null,
       vote: game.vote ? { name: game.vote.name, mission: game.vote.mission, text: game.vote.text, voted: Object.keys(game.vote.votes), need: voters(game.vote.name) } : null,
@@ -1361,7 +1361,7 @@
       : pub.players;
     order.forEach(function (p) {
       var isTurn = p.name === pub.current && pub.phase !== 'over';
-      var c = el('div', 'tp-hud__p' + (isTurn ? ' is-turn' : '') + (p.online ? '' : ' is-off'));
+      var c = el('div', 'tp-hud__p' + (isTurn ? ' is-turn' : '') + (p.name === me ? ' is-me' : '') + (p.online ? '' : ' is-off'));
       c.style.setProperty('--tc', TOKENS[p.token].color);
       c.appendChild(tokenImg(p.token, 'tp-hud__token'));
       var info = el('div', 'tp-hud__info');
@@ -1454,6 +1454,7 @@
   function renderMinigame(root, dock, pub, me, myTeam, priv, send, host, kept) {
     var mg = pub.mg;
     var L = mgLocalFor(pub);
+    L.tv = root.classList.contains('tp--tv');
     var inGame = mg.players.indexOf(myTeam) !== -1 || pub.offline;
     var boss = host || (mg.duel && mg.players.indexOf(myTeam) !== -1); // quién avanza el minijuego
     var tokenOf = function (n) { var q = pub.players.filter(function (x) { return x.name === n; })[0]; return q ? q.token : 0; };
@@ -1513,7 +1514,7 @@
       }
     } else if (mg.id === 'papa') {
       big(mg.category, 'tp-mg__cat');
-      if (mg.step === 'play') line(pub.offline || host ? 'Di una palabra de la categoría y pasa este celular. ¡Va a explotar en cualquier momento!' : 'La papa está en el celular de ' + (pub.host || 'el anfitrión') + '. Cuando te llegue, di una palabra y pásalo.');
+      if (mg.step === 'play') line(pub.offline || (host && !L.tv) ? 'Di una palabra de la categoría y pasa este celular. ¡Va a explotar en cualquier momento!' : 'La papa está en el celular de ' + (pub.host || 'el anfitrión') + '. Cuando te llegue, di una palabra y pásalo.');
       else big('¡Explotó!', 'tp-mg__boom');
     } else if (mg.id === 'elegido') {
       big(mg.question, 'tp-mg__question');
@@ -1611,7 +1612,7 @@
         if (mg.step === 'pick') {
           if (host) chooser('¿Quién tenía la papa cuando explotó?', mg.players, function (n) { send('mg-pick', n); });
           else wait('El anfitrión marca a quién le explotó.');
-        } else wait(host ? 'Pasa el celular rápido.' : 'Cuando te llegue el celular, di una palabra.');
+        } else wait(host && !L.tv ? 'Pasa el celular rápido.' : 'Cuando te llegue el celular, di una palabra.');
         return w;
       }
       if (mg.id === 'elegido') {
@@ -1656,7 +1657,7 @@
           }));
         } else {
           w.appendChild(el('p', 'tp-dock__ask', pub.offline || who !== myTeam ? 'Turno de ' + who : 'Tu turno'));
-          w.appendChild(btn('Iniciar cronómetro', 'btn-primary btn-large tp-crono', function () { L.cronoStart = performance.now(); L.cronoWho = who; if (host || pub.offline) renderHost(); else { var r = document.getElementById('g-game'); if (r) render(r, pub, me, priv, send, {}); } }));
+          w.appendChild(btn('Iniciar cronómetro', 'btn-primary btn-large tp-crono', function () { L.cronoStart = performance.now(); L.cronoWho = who; if (game) renderHost(); else { var r = document.getElementById('g-game'); if (r) render(r, pub, me, priv, send, {}); } }));
         }
         return w;
       }
@@ -1684,6 +1685,8 @@
     root.classList.add('tp-root');
     if (!pub) { root.appendChild(el('p', 'status-text', 'Esperando a que empiece Tinki Party…')); return; }
     var host = opts.isHost || pub.offline;
+    root.classList.toggle('tp--tv', !!opts.tv);              // la pantalla grande
+    root.classList.toggle('tp--remote', !!pub.tv && !opts.tv); // un celular que hace de control
     var dock = el('div', 'tp-dock');
 
     /* ---------------- Sala de espera ---------------- */
@@ -1982,7 +1985,7 @@
       else if (game.phase === 'mg' && game.mg && game.mg.id === 'mimica') priv = { word: game.mg.data.word };
       else priv = null;
     } else priv = me ? privateFor(me) : null;
-    render(root, publicState(), me, priv, actor, { isHost: true });
+    render(root, publicState(), me, priv, actor, { isHost: true, tv: !isOffline() && mp().isTv() });
   }
 
   function showNotice(title, text, label, target) {

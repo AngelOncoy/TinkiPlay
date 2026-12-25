@@ -90,6 +90,7 @@
   function closeLeave() { $('leave-modal').classList.add('hidden'); }
   $('btn-leave-cancel').addEventListener('click', closeLeave);
   $('btn-leave-ok').addEventListener('click', function () { closeLeave(); $('btn-g-leave').click(); });
+  $('btn-leave-menu').addEventListener('click', function () { closeLeave(); window.TinkiPlay.mp.remote('tv-menu'); });
   $('leave-modal').addEventListener('click', function (e) { if (e.target === this) closeLeave(); });
   $('leave-modal').addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLeave(); });
 

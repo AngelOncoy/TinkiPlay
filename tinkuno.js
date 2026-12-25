@@ -189,7 +189,7 @@
   }
 
   function act(name, action, value) {
-    var isHost = mp().myName() === name;
+    var isHost = mp().isBoss(name);
     if (action === 'restart') {
       if (!isHost || M.participants().length < 2) return false;
       newGame();
@@ -390,7 +390,7 @@
       return;
     }
     var v = root._tu;
-    if (!v || v.game !== 'tinkuno' || v.box.parentNode !== root) v = build(root, send, opts.isHost);
+    if (!M.isMine(root, 'tinkuno', opts)) v = build(root, send, opts.isHost);
     v.send = send;
     v.redraw = function () { render(root, pub, me, hand, send, opts); };
     var isNew = v.seq !== null && v.seq !== pub.seq;
@@ -405,7 +405,7 @@
     v.color.textContent = COLOR_NAMES[pub.color];
     v.deck.disabled = !(v.myTurn && !pub.drawn);
     v.deck.classList.toggle('is-needed', v.myTurn && !pub.drawn && !hand.some(function (id) { return canPlay(id, pub); }));
-    v.turn.textContent = pub.phase === 'over' ? 'Fin de la ronda' : !hand ? 'Juegas en la siguiente ronda' : v.myTurn ? '¡Te toca!' : 'Turno de ' + pub.turn;
+    v.turn.textContent = pub.phase === 'over' ? 'Fin de la ronda' : !hand && !opts.tv ? 'Juegas en la siguiente ronda' : v.myTurn ? '¡Te toca!' : 'Turno de ' + pub.turn;
     v.box.classList.toggle('is-mine', v.myTurn);
     v.picker.classList.toggle('hidden', !v.wild);
     var cur = pub.players.filter(function (p) { return p.name === pub.turn; })[0];
@@ -441,7 +441,7 @@
     var root = document.getElementById('tu-root');
     if (!game) return;
     var me = mp().myName();
-    render(root, publicState(), me, handOf(me), function (a, v) { handle(me, a, v); }, { isHost: true });
+    render(root, publicState(), me, handOf(me), function (a, v) { handle(me, a, v); }, { isHost: true, tv: mp().isTv() });
   }
 
   function open() {
