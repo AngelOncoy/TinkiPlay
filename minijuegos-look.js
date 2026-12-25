@@ -46,7 +46,7 @@
     tanques: { color: '#f4b93f', felt: ['#3a2666', '#1c1030'], how: 'Mueve con el joystick y dispara. El primero en acertar 5 veces gana.' },
     semaforo: { color: '#38d996', felt: ['#12443c', '#0b1c1e'], how: 'Mantén pulsado solo en verde. Si te mueves en rojo, vuelves al inicio.' },
     bombas: { color: '#6ec6ff', felt: ['#1c3a63', '#0e172c'], how: 'Deja bombas, rompe mazos y no te quemes. Gana quien se lleve 3 rondas.' },
-    ruleta: { color: '#b58cff', felt: ['#3d2270', '#180c2e'], how: 'En tu turno dispara a otro o a ti. El corcho quita una vida y se toma; con confeti a ti mismo sigues tú.' }
+    ruleta: { color: '#b58cff', felt: ['#3d2270', '#180c2e'], how: 'El cañón se carga con corchos y confeti en orden secreto. En tu turno elige a quién le apunta. Corcho: pierde una vida y toma. Confeti: se salva. Si te apuntas a ti y sale confeti, juegas otra vez. Gana el último con vidas.' }
   };
 
   var cache = {};
@@ -58,11 +58,12 @@
   }
 
   // Icono en el lienzo, centrado en (x, y)
-  function icon(g, name, x, y, size, color) {
+  function icon(g, name, x, y, size, color, fill) {
     g.save();
     g.translate(x - size / 2, y - size / 2);
     g.scale(size / 24, size / 24);
     g.strokeStyle = color; g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round';
+    if (fill) { g.fillStyle = fill; g.fill(path(name)); }
     g.stroke(path(name));
     g.restore();
   }

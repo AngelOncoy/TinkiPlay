@@ -1589,7 +1589,7 @@ body.room-online .tag-room{ display:none; }
     padding:6px calc(env(safe-area-inset-bottom) + 12px) 0 calc(env(safe-area-inset-top) + 12px);
   }
   /* Los avisos salen en el mismo sentido que la mesa */
-  body:has(.screen.active :not(.hidden) > .tu) .rg-modal__card{ transform:rotate(90deg); }
+  body:has(.screen.active :not(.hidden) > .tu, #g-mini:not(.hidden) > .mini-frame) .rg-modal__card{ transform:rotate(90deg); }
 }
 html:has(.screen.active :not(.hidden) > .tu){ overflow:hidden; }
 

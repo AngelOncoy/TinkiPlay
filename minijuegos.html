@@ -82,36 +82,53 @@
   .personal.owner #invite.on { display:grid; position:fixed; inset:0; z-index:2; align-content:center; justify-items:center; gap:16px; background:var(--felt-deep); padding:20px; text-align:center; overflow:auto; }
   #invite .qr { width:250px; }
 
-  /* Se juega con el celular horizontal */
-  #rotate { display:none; }
+  /* El control siempre va echado: con el celular parado se dibuja girado,
+     así sirve aunque la rotación esté bloqueada. --sh: 1% del alto del control */
+  #pad { --sh:1dvh; padding:12px max(20px, env(safe-area-inset-right)) 12px max(20px, env(safe-area-inset-left)); gap:8px; }
+  #pad .controls { flex-wrap:nowrap; justify-content:space-between; }
+  .personal .controls { padding:12px max(24px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+  #invite .qr { width:min(230px, calc(var(--sh) * 46)); }
+  .personal.owner #invite.on { gap:8px; padding:8px; }
+  #invite h2 { font-size:1.2rem; }
+  #invite .code strong { font-size:1.5rem; }
+  #invite button { min-height:44px; }
   @media (orientation:portrait) {
-    #rotate { display:grid; position:fixed; inset:0; z-index:1; align-content:center; justify-items:center; gap:16px; padding:24px; text-align:center; background:var(--felt-deep); }
-    #rotate svg { width:96px; height:96px; color:var(--gold); }
+    #pad { --sh:1dvw; position:fixed; top:0; left:100vw; left:100dvw; width:100vh; width:100dvh; height:100vw; height:100dvw; min-height:0; transform-origin:0 0; transform:rotate(90deg);
+      padding:12px max(20px, env(safe-area-inset-bottom)) 12px max(20px, env(safe-area-inset-top)); overflow:hidden; }
+    .personal .controls { padding:12px max(24px, env(safe-area-inset-bottom)) 16px max(24px, env(safe-area-inset-top)); }
+    body:has(#pad.on) dialog { transform:rotate(90deg); width:min(360px, 84dvh); }
+    body:has(#pad.on) #toast { transform:translateX(-50%) rotate(90deg); bottom:50%; }
   }
-  @media (orientation:landscape) {
-    #pad { padding:12px max(20px, env(safe-area-inset-right)) 12px max(20px, env(safe-area-inset-left)); gap:8px; }
-    #pad .controls { flex-wrap:nowrap; justify-content:space-between; }
-    .personal .controls { padding:12px max(24px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
-    #invite .qr { width:min(230px, 46dvh); }
-    .personal.owner #invite.on { gap:8px; padding:8px; }
-    #invite h2 { font-size:1.2rem; }
-    #invite .code strong { font-size:1.5rem; }
-    #invite button { min-height:44px; }
-  }
+  #stick, body #fire { flex:none; }
+  body:not(.personal) #stick { width:min(230px, calc(var(--sh) * 58)); height:min(230px, calc(var(--sh) * 58)); }
+  body:not(.personal) #fire { width:min(200px, calc(var(--sh) * 52)); height:min(200px, calc(var(--sh) * 52)); }
+  #pad .controls { padding-inline:clamp(0px, 4%, 40px); }
 
   /* Controles según el juego */
   .extra { display:none; }
   body[data-pad="tap"] #stick, body[data-pad="hold"] #stick, body[data-pad="ruleta"] #stick { display:none; }
   body[data-pad="tap"] #fire, body[data-pad="hold"] #fire { width:200px; height:200px; font-size:1.6rem; }
   body[data-pad="tap"].personal #fire, body[data-pad="hold"].personal #fire { width:128px; height:128px; font-size:1.2rem; margin-left:auto; }
-  body[data-pad="ruleta"] .extra { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+  body[data-pad="tap"] .controls, body[data-pad="hold"] .controls { justify-content:center !important; }
+  body[data-pad="tap"]:not(.personal) #fire, body[data-pad="hold"]:not(.personal) #fire { width:min(560px, 78%); border-radius:48px; font-size:2.2rem; }
+  /* Cañón de corchos: a quién le apuntas */
   body[data-pad="ruleta"] #fire { display:none; }
-  .extra button { min-height:52px; background:var(--panel); color:var(--text); border:1px solid var(--line); }
-  .extra #shoot { background:var(--ember); color:#2b0410; border:0; }
-  .extra button:disabled { opacity:.4; }
-  .extra p { width:100%; text-align:center; color:var(--gold-soft, #ffd27a); font-weight:700; }
-  body[data-pad="ruleta"] .controls { flex-direction:column; justify-content:center; }
-  body[data-pad="ruleta"].personal .controls { flex-direction:row; justify-content:center; padding-bottom:8px; }
+  body[data-pad="ruleta"] .controls { padding:0; }
+  body[data-pad="ruleta"] .extra { flex:1; align-self:stretch; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:10px; }
+  #cork-title { font:800 1.5rem/1.15 var(--display); text-align:center; text-wrap:balance; }
+  .extra.is-turn #cork-title { color:var(--gold); }
+  #cork-load { text-align:center; color:var(--muted); font-weight:600; }
+  #cork-secret { align-self:center; padding:6px 16px; border-radius:999px; background:var(--paper); color:var(--ink); font-weight:800; }
+  #cork-secret:empty, #cork-targets:empty { display:none; }
+  #cork-targets { display:flex; justify-content:safe center; gap:10px; overflow-x:auto; padding:3px; }
+  #cork-targets button { flex:1 1 0; min-width:104px; max-width:190px; min-height:min(116px, calc(var(--sh) * 30)); padding:8px 10px; border:2px solid var(--chip); border-radius:20px; background:var(--panel); color:var(--text); font:800 1.1rem/1.15 var(--display); overflow-wrap:anywhere; }
+  #cork-targets button small { display:block; margin-top:5px; font:600 .82rem/1.25 system-ui, sans-serif; color:var(--muted); }
+  #cork-targets button.self { border-style:dashed; }
+  #item { align-self:center; min-height:48px; padding:6px 18px; background:var(--panel); color:var(--text); border:1px solid var(--line); line-height:1.25; }
+  #item small { display:block; font-weight:500; color:var(--muted); font-size:.8rem; } #item:disabled { display:none; }
+  .personal[data-pad="ruleta"] .controls { left:0; right:0; padding:8px 14px 12px; background:linear-gradient(transparent, rgba(20,10,36,.92) 30%); }
+  .personal[data-pad="ruleta"] .extra { gap:6px; } .personal[data-pad="ruleta"] #cork-load { display:none; } .personal[data-pad="ruleta"] #cork-title { font-size:1.1rem; }
+  .personal[data-pad="ruleta"] #cork-targets button { min-height:62px; font-size:.98rem; } .personal[data-pad="ruleta"] #item { min-height:44px; }
   #pad header { z-index:0; }
   /* con muchos jugadores los puntajes van en dos columnas */
   #scores:has(li:nth-child(5)) { grid-template-columns:1fr 1fr; gap:6px; }
@@ -145,11 +162,8 @@
   #toast { position:fixed; left:50%; bottom:18px; z-index:5; transform:translateX(-50%); padding:10px 16px; border-radius:999px; background:var(--paper); color:var(--ink); font-weight:700; }
   #toast:empty { display:none; }
   #pad { background:radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%); }
-  @media (orientation:landscape) {
-    #pad header { flex-wrap:nowrap; }
-    #reactions button, #pad .tool { min-width:44px; min-height:44px; }
-    #pad header { position:relative; z-index:1; }
-  }
+  #pad header { flex-wrap:nowrap; position:relative; z-index:1; }
+  #reactions button, #pad .tool { min-width:44px; min-height:44px; }
   /* la columna del monitor debe caber sin desplazar */
   #screen aside { gap:8px; }
   #screen aside .qr { width:min(200px, 27dvh); }
@@ -159,9 +173,6 @@
   #scores { grid-template-columns:1fr 1fr; gap:6px; }
   #scores li { padding:5px 8px; font-size:.85rem; min-width:0; }
   #scores li span { gap:6px; min-width:0; }
-  /* Control del modo tele: el mapa está en la tele, así que también sirve parado */
-  .embedded #rotate { display:none; }
-  .embedded #pad header { flex-wrap:wrap; }
 </style>
 </head>
 <body>
@@ -208,11 +219,6 @@
 
   <main id="pad" class="view">
     <canvas id="view" aria-label="Tu vista del campo"></canvas>
-    <div id="rotate" role="alert">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="11" rx="2.5"/><path d="M17 14.5h.01M7 5.5a9 9 0 0 1 9-1.5M16 1.5V4h-2.8"/></svg>
-      <h2>Gira tu celular</h2>
-      <p class="muted">Se juega en horizontal. Si no gira, activa la rotación automática.</p>
-    </div>
     <header><strong id="me">Conectando…</strong><div id="reactions" role="group" aria-label="Reacciones"></div><span id="ping" role="status"></span><div class="tools"></div></header>
     <button id="invite-open" type="button">Invitar</button>
     <div id="invite">
@@ -226,10 +232,10 @@
       <div id="stick" aria-label="Joystick para moverte"><div id="knob"></div></div>
       <button id="fire" type="button">Disparar</button>
       <div class="extra">
-        <p id="hint" role="status"></p>
-        <button id="target" type="button">Objetivo</button>
-        <button id="shoot" type="button">Disparar</button>
-        <button id="self" type="button">A mí</button>
+        <p id="cork-title" role="status"></p>
+        <p id="cork-load"></p>
+        <p id="cork-secret" role="status"></p>
+        <div id="cork-targets" role="group" aria-label="A quién le apuntas"></div>
         <button id="item" type="button">Objeto</button>
       </div>
     </div>
@@ -242,6 +248,8 @@
 <script src="/supabase-transport.js"></script>
 <script src="/vendor/qrcode.js"></script>
 <script src="/minijuegos-look.js"></script>
+<script src="/tablero3d-fichas.js"></script>
+<script src="/corcho3d.js"></script>
 <script src="/minijuegos-extra.js"></script>
 <script>
 (function () {
@@ -599,7 +607,7 @@
     if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
     if (!cw || !ch) return;
     // márgenes para que los botones no tapen la mesa
-    var cannon = kind === 'ruleta', top = 66 * ratio, bottom = (cannon ? 92 : 8) * ratio, left = 108 * ratio, right = (cannon ? 12 : 152) * ratio;
+    var cannon = kind === 'ruleta', top = (cannon ? 60 : 66) * ratio, bottom = (!cannon ? 8 : document.querySelector('.extra.is-turn') ? 164 : 40) * ratio, left = (cannon ? 12 : 108) * ratio, right = (cannon ? 12 : 152) * ratio;
     var bw = Math.max(1, cw - left - right), bh = Math.max(1, ch - top - bottom), k = Math.min(bw / W, bh / H);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#140a24'; g.fillRect(0, 0, cw, ch);
@@ -631,16 +639,13 @@
     if (banner_) banner(g, banner_, c.clientWidth / 2, c.clientHeight / 2 - 60, 26);
   }
 
+  var PORTRAIT = matchMedia('(orientation:portrait)');
   // Joystick y botón: sirven igual para el anfitrión y para los invitados
   function setupPad(onDir, onFire, onAct) {
-    var taps = 0, holding = false, targets = [], chosen = 0;
+    var taps = 0, holding = false, corkKey = '', hadTurn = false;
     function pad() { return document.body.dataset.pad || 'move'; }
     setInterval(function () { if (taps) { onAct({ a: 'taps', n: taps }); taps = 0; } }, 400); // los toques viajan juntos: cuida la cuota
     function lift() { if (holding) { holding = false; onAct({ a: 'hold', v: false }); } }
-    function drawTarget() { $('target').textContent = targets.length ? 'Contra: ' + targets[chosen % targets.length][1] + ' ⟳' : 'Sin objetivo'; }
-    $('target').onclick = function () { chosen++; drawTarget(); };
-    $('shoot').onclick = function () { if (targets.length) onAct({ a: 'shoot', to: targets[chosen % targets.length][0] }); };
-    $('self').onclick = function () { onAct({ a: 'shoot', self: true }); };
     $('item').onclick = function () { onAct({ a: 'item' }); };
     var dir = -1, sentDir = -1, timer = null, lastSend = 0, lastFire = 0;
     // Solo se envía cuando cambia la dirección, y nunca más seguido que SEND_EVERY
@@ -656,6 +661,7 @@
       if (e.pointerId !== pointer) return;
       var r = stick.getBoundingClientRect(), max = r.width * 0.35;
       var x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+      if (PORTRAIT.matches) { var up = x; x = y; y = -up; } // el control está girado
       var len = Math.hypot(x, y), k = len > max ? max / len : 1;
       knob.style.transform = 'translate(' + x * k + 'px,' + y * k + 'px)';
       dir = len < max * 0.3 ? -1 : (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
@@ -689,16 +695,32 @@
     fire.addEventListener('click', function (e) { if (e.detail === 0 && pad() === 'move') shoot(); }); // teclado
     return {
       resend: function () { sentDir = -1; flush(); },
-      game: function (action, kind, name) { document.body.dataset.pad = kind; fire.textContent = action; holding = false; taps = 0; theme(name); },
+      game: function (action, kind, name) { document.body.dataset.pad = kind; fire.textContent = action; holding = false; taps = 0; corkKey = ''; $('cork-title').textContent = 'Ya empieza: mira las reglas'; $('cork-load').textContent = LOOK.THEMES.ruleta.how; $('cork-targets').textContent = $('cork-secret').textContent = ''; $('item').disabled = true; theme(name); },
       me: function (m) {
-        if (m.turn && $('shoot').disabled) { LOOK.play('turno'); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
-        targets = m.targets || [];
-        drawTarget();
-        $('hint').textContent = m.hint || (m.turn ? '¡Tu turno!' : 'Espera tu turno');
-        $('item').textContent = m.item ? 'Usar: ' + m.item : 'Sin objeto';
-        $('shoot').disabled = $('self').disabled = !m.turn;
-        $('target').disabled = !m.turn;
+        if (m.turn && !hadTurn) { LOOK.play('turno'); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
+        hadTurn = !!m.turn;
+        var key = JSON.stringify(m); // no se rehace si nada cambió: un toque no se pierde
+        if (key === corkKey) return;
+        corkKey = key;
+        document.querySelector('.extra').classList.toggle('is-turn', !!m.turn);
+        $('cork-title').textContent = m.turn ? '¡Te toca! ¿A quién le apuntas?' : m.lives > 0 ? m.note : 'Quedaste fuera. ' + m.note;
+        $('cork-load').textContent = m.lives > 0 ? 'Quedan ' + m.c + (m.c === 1 ? ' corcho' : ' corchos') + ' y ' + m.f + (m.f === 1 ? ' confeti' : ' confetis') + '. Tienes ' + m.lives + (m.lives === 1 ? ' vida.' : ' vidas.') : '';
+        $('cork-secret').textContent = m.secret ? 'Solo tú lo sabes: ahora sale ' + m.secret.toUpperCase() : m.double ? 'Doble corcho listo: quita 2 vidas' : '';
+        var box = $('cork-targets');
+        box.textContent = '';
+        function target(name, text, color, act, cls) {
+          var b = document.createElement('button'), s = document.createElement('small');
+          b.type = 'button'; b.className = cls || ''; b.textContent = name; b.style.setProperty('--chip', color);
+          s.textContent = text; b.appendChild(s);
+          b.onclick = function () { box.querySelectorAll('button').forEach(function (o) { o.disabled = true; }); LOOK.play('tap'); onAct(act); };
+          box.appendChild(b);
+        }
+        if (m.turn) {
+          m.targets.forEach(function (t) { target(t[1], t[2] === 1 ? 'Le queda 1 vida' : 'Le quedan ' + t[2] + ' vidas', COLORS[t[0]], { a: 'shoot', to: t[0] }); });
+          target('A mí', 'Si sale confeti, juegas otra vez', '#f6f0e4', { a: 'shoot', self: true }, 'self');
+        }
         $('item').disabled = !m.turn || !m.item;
+        if (m.item) { $('item').textContent = 'Usar ' + m.item.name; var d = document.createElement('small'); d.textContent = m.item.text; $('item').appendChild(d); }
       }
     };
   }
@@ -892,7 +914,7 @@
         if (ids.length !== joined) { joined = ids.length; countdown = 8; } // entra alguien: se reinicia la cuenta
         if (ids.length < 2) return;
         countdown -= dt;
-        if (countdown <= 0) { running = true; mini.start(ids); LOOK.play('inicio'); }
+        if (countdown <= 0) { running = true; mini.start(ids, tanks); LOOK.play('inicio'); }
         return;
       }
       var id = mini.step(dt, ids, tanks);
