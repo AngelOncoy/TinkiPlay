@@ -1,5 +1,5 @@
 // ============================================================
-// Mesa de cartas compartida (tinkuno.js y golpeado.js)
+// Mesa de cartas compartida (tinkuno.js, golpeado.js y blackjack.js)
 //
 // - Siempre en horizontal: con el celular parado se dibuja girada.
 // - La mesa se arma una vez y luego se actualiza por partes: así las
@@ -12,6 +12,12 @@
   var HAND_ROW = 20; // cartas por fila en la mano
   var UPRIGHT = window.matchMedia('(orientation: portrait)');
   var CALM = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Naipes: una carta es 'valor-palo-copia', por ejemplo 'K-corazon-1'
+  var SUITS = ['corazon', 'trebol', 'oro', 'pica'];
+  var SUIT_NAMES = { corazon: 'corazón', oro: 'oro', trebol: 'trébol', pica: 'pica' };
+  var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  var PLAIN = ['2', 'J', 'Q', '8']; // sin la cinta de efecto (cards/normal/)
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -31,6 +37,22 @@
     img.alt = '';
     img.draggable = false;
     return img;
+  }
+  function baraja(copy) {
+    var d = [];
+    SUITS.forEach(function (s) { RANKS.forEach(function (r) { d.push(r + '-' + s + '-' + copy); }); });
+    return d;
+  }
+  function naipeName(id) { var p = id.split('-'); return p[0] + ' de ' + SUIT_NAMES[p[1]]; }
+  function naipe(tag, id) {
+    var c = el(tag, 'tu-card tu-naipe'), p = id.split('-');
+    if (tag === 'button') c.type = 'button';
+    var img = el('img');
+    img.src = '/cards/' + (PLAIN.indexOf(p[0]) !== -1 ? 'normal/' : '') + p[0] + '-' + p[1] + '.svg';
+    img.alt = naipeName(id);
+    img.draggable = false;
+    c.appendChild(img);
+    return c;
   }
   // Cada carta cae siempre igual en todos los celulares: sale de su propio id
   function landing(id) {
@@ -300,7 +322,7 @@
   }
   // Una ronda a medias se retoma si siguen los mismos en la lista
   function sameTable(game) {
-    return !!game && game.phase === 'play' && game.players.indexOf(window.TinkiPlay.mp.myName()) !== -1 &&
+    return !!game && game.phase !== 'over' && game.players.indexOf(window.TinkiPlay.mp.myName()) !== -1 &&
       game.players.every(function (p) { return window.TinkiPlay.state.players.indexOf(p) !== -1; });
   }
   function joinNames(list) {
@@ -315,6 +337,7 @@
   }
 
   window.TinkMesa = {
+    SUITS: SUITS, RANKS: RANKS, baraja: baraja, naipe: naipe, naipeName: naipeName, cardBack: cardBack, seatsFor: seatsFor,
     CALM: CALM, el: el, btn: btn, twoTaps: twoTaps, build: build, when: when,
     drawSeats: drawSeats, seatOf: seatOf, drawPile: drawPile, throwCard: throwCard, dealCards: dealCards,
     drawHand: drawHand, between: between, pickPlayers: pickPlayers, participants: participants,

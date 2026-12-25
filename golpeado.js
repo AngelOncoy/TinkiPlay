@@ -19,16 +19,13 @@
 (function () {
   'use strict';
 
-  var SUITS = ['corazon', 'trebol', 'oro', 'pica'];
-  var SUIT_NAMES = { corazon: 'corazón', oro: 'oro', trebol: 'trébol', pica: 'pica' };
-  var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-  var PLAIN = ['2', 'J', 'Q', '8']; // sin la cinta de efecto (cards/normal/)
   var HAND = 7;
   var MAX_PLAYERS = 6;
   var TWO_DECKS = 5;   // desde cuántos jugadores se usan dos barajas
   var PILE_SHOWN = 10;
 
-  var M = window.TinkMesa, el = M.el, btn = M.btn;
+  var M = window.TinkMesa, el = M.el, btn = M.btn, cardEl = M.naipe, cardName = M.naipeName;
+  var SUITS = M.SUITS, RANKS = M.RANKS;
   var game = null;     // estado completo (solo en el anfitrión)
   var prizes = {};     // premios guardados por nombre: pasan de una ronda a otra
 
@@ -41,8 +38,6 @@
   function rankOf(id) { return id.split('-')[0]; }
   function suitOf(id) { return id.split('-')[1]; }
   function num(id) { return RANKS.indexOf(rankOf(id)); }
-  function cardName(id) { return rankOf(id) + ' de ' + SUIT_NAMES[suitOf(id)]; }
-  function cardSrc(id) { return '/cards/' + (PLAIN.indexOf(rankOf(id)) !== -1 ? 'normal/' : '') + rankOf(id) + '-' + suitOf(id) + '.svg'; }
   function without(list, gone) { return list.filter(function (c) { return gone.indexOf(c) === -1; }); }
 
   // Devuelve las cartas en orden si forman un juego; si no, null
@@ -156,16 +151,10 @@
   /* ==========================================================================
      MOTOR (anfitrión)
      ========================================================================== */
-  function freshDeck(copy) {
-    var d = [];
-    SUITS.forEach(function (s) { RANKS.forEach(function (r) { d.push(r + '-' + s + '-' + copy); }); });
-    return d;
-  }
-
   function newGame() {
     var players = M.pickPlayers(M.participants(), mp().myName(), game && game.players, MAX_PLAYERS);
-    var deck = freshDeck(1);
-    if (players.length >= TWO_DECKS) deck = deck.concat(freshDeck(2));
+    var deck = M.baraja(1);
+    if (players.length >= TWO_DECKS) deck = deck.concat(M.baraja(2));
     M.shuffle(deck);
     var hands = {};
     players.forEach(function (p) { hands[p] = deck.splice(0, HAND); });
@@ -335,16 +324,6 @@
     '<li>Los que pierden toman <b>un shot</b>.</li>' +
     '<li>El ganador se lleva un <b>premio</b>: lo guarda para salvarse otra ronda, o lo gasta y manda un shot.</li></ul>';
 
-  function cardEl(tag, id) {
-    var c = el(tag, 'tu-card gp-card');
-    if (tag === 'button') c.type = 'button';
-    var img = el('img');
-    img.src = cardSrc(id);
-    img.alt = cardName(id);
-    img.draggable = false;
-    c.appendChild(img);
-    return c;
-  }
   function cardRow(cards, cls) {
     var row = el('span', 'gp-row' + (cls ? ' ' + cls : ''));
     cards.forEach(function (id) { row.appendChild(cardEl('span', id)); });
@@ -442,7 +421,7 @@
     if (pub.phase !== 'play') return;
     if (canWin) v.actions.appendChild(btn('¡Gané!', 'btn btn-primary tu-shout', function () { v.send('win'); }));
     else if (v.picked) {
-      v.actions.appendChild(btn('Botar ' + rankOf(v.picked) + ' de ' + SUIT_NAMES[suitOf(v.picked)], 'btn btn-secondary', function () {
+      v.actions.appendChild(btn('Botar ' + cardName(v.picked), 'btn btn-secondary', function () {
         var card = v.picked;
         v.picked = null;
         v.send('discard', { card: card });
