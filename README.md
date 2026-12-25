@@ -106,6 +106,14 @@ Desde una compu o un televisor con navegador, **Usar esta pantalla como tele** (
 
 El tablero es una isla con costa, sierra y selva. En la tele llena toda la pantalla y los celulares muestran solo los controles; sin tele, también se ve en 3D en el celular (un toque aleja o acerca la cámara). Si el equipo no puede con el 3D, vuelve solo el tablero 2D. Las reglas están en `tablero.js`; `tablero3d.js` solo dibuja.
 
+### Minijuegos 3D de Tinki Party
+
+Salen al final de cada ronda junto a los de siempre, sin repetirse hasta que salgan todos. Cada uno vive en su archivo `mg-*.js` con sus reglas, su control y su escena; `mg-base.js` explica cómo agregar otro.
+
+| Juego | Cómo se juega |
+|---|---|
+| **Sirve la chela** | Mantienes apretado y sueltas en la línea. El más cercano gana; el más lejano y los que derraman toman. |
+
 ## Stack
 
 | Capa | Tecnología |
@@ -154,6 +162,8 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── tablero.js             # Tinki Party: motor del tablero, turnos, casillas y vista
 ├── tablero3d.js           # Tinki Party en 3D: isla, cámara, dado y animaciones (three.js)
 ├── tablero3d-fichas.js    # Las 8 fichas y el paisaje, modelados con formas simples
+├── mg-base.js             # Base de los minijuegos 3D de Tinki Party: cuenta 3-2-1, control y escena
+├── mg-chela.js            # Sirve la chela
 ├── tablero-data.js        # Posiciones de las casillas de la Ruta Tinki (generado)
 ├── tablero/               # Tablero SVG, vaso y las 8 fichas peruanas
 ├── party-decks.js         # Mazos de Papa Caliente, Reto/Verdad/Shot, Toman los que y reglas
