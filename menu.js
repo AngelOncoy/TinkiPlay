@@ -44,8 +44,8 @@
     var count = T.state.players.length;
     document.querySelectorAll('#game-grid .game-card').forEach(function (card) {
       var r = rangeOf(card);
-      // Los minijuegos arman su propia sala: esta lista no cuenta ahí
-      var off = count > 1 && card.getAttribute('data-tabs') !== 'mini' && (count < r.min || count > r.max);
+      // Sin tele, los minijuegos arman su propia sala: esta lista no cuenta ahí
+      var off = count > 1 && (isTv() || card.getAttribute('data-tabs') !== 'mini') && (count < r.min || count > r.max);
       card.classList.toggle('is-off-range', off);
     });
   }
@@ -57,8 +57,7 @@
     });
     document.querySelectorAll('#game-grid .game-card').forEach(function (c) {
       var tabs = c.getAttribute('data-tabs').split(' ');
-      // En la tele van juntos; los minijuegos no, porque abren su propia sala
-      c.classList.toggle('hidden', isTv() ? tabs[0] === 'mini' : tabs.indexOf(tab) === -1);
+      c.classList.toggle('hidden', !isTv() && tabs.indexOf(tab) === -1); // en la tele van todos juntos
     });
     $('menu-hint').textContent = isTv() ? 'El juego se ve aquí y cada uno juega desde su celular.' : HINTS[tab];
     $('menu-room').classList.toggle('hidden', tab !== 'sala' || online());

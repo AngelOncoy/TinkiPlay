@@ -159,6 +159,9 @@
   #scores { grid-template-columns:1fr 1fr; gap:6px; }
   #scores li { padding:5px 8px; font-size:.85rem; min-width:0; }
   #scores li span { gap:6px; min-width:0; }
+  /* Control del modo tele: el mapa está en la tele, así que también sirve parado */
+  .embedded #rotate { display:none; }
+  .embedded #pad header { flex-wrap:wrap; }
 </style>
 </head>
 <body>
@@ -249,11 +252,16 @@
   var $ = function (id) { return document.getElementById(id); };
   var params = new URLSearchParams(location.search);
   var room = (params.get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  // Dentro del modo tele (tele.js): la pantalla recibe ?tele=<código de la sala>
+  // y cada celular entra solo, con ?nombre=
+  var TELE = window.parent !== window ? params.get('tele') : null;
+  var AUTO_NAME = window.parent !== window ? params.get('nombre') : null;
+  var EMBEDDED = !!(TELE || AUTO_NAME);
   var W = 1280, H = 720, R = 26, SPEED = 210;
   var WALLS = [[300, 150, 60, 200], [920, 370, 60, 200], [540, 330, 200, 60], [540, 100, 200, 40], [540, 580, 200, 40]];
   var SNAP_EVERY = 170; // fotos del juego a los celulares (modo personal), unas 6 por segundo
 
-  var LOOK = window.TinkiLook, myAv = Number(localStorage.getItem('mini_av')) || 0, current = 'tanques', shareUrl = '';
+  var LOOK = window.TinkiLook, myAv = Number(localStorage.getItem('mini_av') || params.get('ficha')) || 0, current = 'tanques', shareUrl = '';
   function toast(text) { $('toast').textContent = text; clearTimeout(toast.t); toast.t = setTimeout(function () { $('toast').textContent = ''; }, 2200); }
   // Tema del juego en curso: color, ayuda y título
   function theme(kind) {
@@ -290,9 +298,17 @@
       if (document.documentElement.requestFullscreen) box.appendChild(tool('pantalla', 'Pantalla completa', function () {
         if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
       }));
-      if (box.parentNode.tagName === 'ASIDE') box.appendChild(tool('compartir', 'Compartir enlace', share));
+      if (EMBEDDED) box.appendChild(exitTool());
+      else if (box.parentNode.tagName === 'ASIDE') box.appendChild(tool('compartir', 'Compartir enlace', share));
     });
   }
+  // En la tele vuelve al menú; en el celular abre el aviso para salir o cambiar de juego
+  function exitTool() {
+    var b = tool('ayuda', TELE ? 'Elegir otro juego' : 'Salir', function () { window.parent.history.back(); });
+    b.innerHTML = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+    return b;
+  }
+  if (TELE) document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('help').open) window.parent.history.back(); });
   function buildAvatars() {
     LOOK.AVATARS.forEach(function (name, i) {
       var b = tool(name, LOOK.AVATAR_NAMES[i], function () {
@@ -354,7 +370,9 @@
 
   buildTools();
   buildAvatars();
-  if (room) controller(room);
+  document.body.classList.toggle('embedded', EMBEDDED);
+  if (TELE) { show('screen'); screenHost(false); }
+  else if (room) controller(room);
   else {
     if (GAMES[PICK]) $('menu-title').textContent = GAMES[PICK].name;
     else $('menu-title').textContent = 'Todos los minijuegos';
@@ -698,17 +716,18 @@
     var SPAWNS = [[90, 90, 1], [W - 90, H - 90, 5], [W - 90, 90, 3], [90, H - 90, 7], [W / 2, 60, 2], [W / 2, H - 60, 6], [90, H / 2, 0], [W - 90, H / 2, 4]];
     var tanks = {}, bullets = [], scores = {}, winner = null, lastSnap = '';
 
-    var code = sessionStorage.getItem('tanques_code');
+    var code = TELE ? room : sessionStorage.getItem('tanques_code');
     if (!code) {
       var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
       code = Array.from({ length: 5 }, function () { return chars[Math.floor(Math.random() * chars.length)]; }).join('');
       sessionStorage.setItem('tanques_code', code);
     }
     var qr = window.qrcode(0, 'H');
-    qr.addData(location.origin + location.pathname + '?sala=' + code);
+    // En la tele se entra por la sala de siempre y de ahí se pasa solo al minijuego
+    shareUrl = TELE ? location.origin + '/?sala=' + TELE : location.origin + location.pathname + '?sala=' + code;
+    qr.addData(shareUrl);
     qr.make();
-    shareUrl = location.origin + location.pathname + '?sala=' + code;
-    $(personal ? 'invite-code' : 'code').textContent = code;
+    $(personal ? 'invite-code' : 'code').textContent = TELE || code;
     $(personal ? 'invite-qr' : 'qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
 
     var peer = new window.TinkiSupabasePeer(PREFIX + code);
@@ -726,7 +745,7 @@
           var slot = [0, 1, 2, 3, 4, 5, 6, 7].find(function (i) { return !tanks[i]; });
           if (slot === undefined) { conn.send({ t: 'full' }); return; }
           id = slot;
-          var name = String(m.name || 'Jugador').slice(0, 12);
+          var name = String(m.name || 'Jugador').slice(0, TELE ? 18 : 12);
           tanks[id] = { name: name, av: (m.av | 0) % LOOK.AVATARS.length, conn: conn, dir: -1 };
           spawn(id);
           conn.send({ t: 'you', id: id, color: COLORS[id], name: name, personal: personal });
@@ -1077,7 +1096,7 @@
       overlay(tanks);
     });
 
-    askName(function (name) {
+    (AUTO_NAME ? function (go) { go(AUTO_NAME); } : askName)(function (name) {
       myName = name;
       show('pad');
       pad = setupPad(function (d) { send({ t: 'd', d: d }); }, function () { send({ t: 'f' }); }, function (m) { m.t = 'a'; send(m); });

@@ -607,7 +607,7 @@
     var st = R.state;
     var screen = activeScreen();
     var s = { screen: screen, players: st.players.slice(), online: Object.keys(mp.conns), host: captain() || mp.myName };
-    if (mp.tv) { s.tv = true; s.remote = window.TinkiTele.remote(); }
+    if (mp.tv) { s.tv = true; s.remote = window.TinkiTele.remote(); s.mini = window.TinkiTele.mini(); }
     s.grule = R.globalRule ? R.globalRule() : null;
 
     if (screen === 'screen-todito') {
@@ -1027,6 +1027,12 @@
 
     var extra = { key: 'none', build: null };
     var actions = { key: 'none', build: null };
+
+    // Minijuego en la tele: este celular pasa a ser el control
+    var pad = $('g-mini'), padOn = !!(s && s.mini && mp.stage === 'done');
+    show(pad, padOn);
+    if (padOn) window.TinkiTele.renderPad(pad, s.mini, me, Math.max(0, s.players.indexOf(me)));
+    else if (pad._mini && !(s && s.mini)) { pad._mini = null; pad.textContent = ''; }
 
     if (mp.guestMsg || !s) {
       $('g-title').textContent = 'Sala ' + (mp.code || '');

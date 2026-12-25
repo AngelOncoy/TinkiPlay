@@ -7,6 +7,8 @@
 //   normal toca el anfitrión. Si se va, el control pasa al siguiente.
 // - En los juegos de un solo celular, el capitán ve los mismos
 //   botones que hay en la tele y al tocarlos los presiona allá.
+// - Los minijuegos (minijuegos.html) corren dentro de esta misma página:
+//   en la tele el mapa y en cada celular su control. La sala no se corta.
 // - Teclado: espacio aprieta el botón principal y Esc vuelve.
 // ============================================================
 (function () {
@@ -39,7 +41,9 @@
     return list(s, '.app-footer .btn, .content .chip, .content .link-btn').filter(function (b) { return usable(b) && b.id !== 'btn-statement-exit'; });
   }
   function labelOf(b) { return b.textContent.trim(); }
-  function cards() { return list($('game-grid'), '.game-card[data-game]'); }
+  function cards() { return list($('game-grid'), '.game-card'); }
+  function miniOf(card) { return new URLSearchParams((card.getAttribute('href') || '').split('?')[1]).get('juego'); }
+  function idOf(card) { return card.getAttribute('data-game') || 'mini-' + miniOf(card); }
 
   function remote() {
     var modal = list(document, '.rg-modal:not(.hidden)')[0];
@@ -50,7 +54,7 @@
     var id = active().id;
     if (!modal && (id === MENU || id === LOBBY)) {
       out.games = cards().map(function (c) {
-        return { id: c.getAttribute('data-game'), title: c.querySelector('.game-card__title').textContent, range: c.querySelector('.game-card__players span').textContent, off: c.classList.contains('is-off-range') };
+        return { id: idOf(c), mini: !!miniOf(c), title: c.querySelector('.game-card__title').textContent, range: c.querySelector('.game-card__players span').textContent, off: c.classList.contains('is-off-range') };
       });
       out.modes = ['mode-regla', 'mode-picante'].map(function (m) {
         return { id: m, label: $(m).querySelector('.mode-row__title').textContent, on: $(m).getAttribute('aria-checked') === 'true' };
@@ -64,7 +68,7 @@
     if (action === 'tv-menu') { T.showScreen(MENU); return; }
     if (action === 'tv-open') {
       if (T.mp.connected().length < 2) return;
-      var card = cards().filter(function (c) { return c.getAttribute('data-game') === value; })[0];
+      var card = cards().filter(function (c) { return idOf(c) === value; })[0];
       if (card) card.click();
       return;
     }
@@ -84,8 +88,12 @@
     if (!slim) root.appendChild(el('p', 'tv-remote__title', r.title || (r.games ? 'Tú tienes el control: elige el juego' : 'Tú tienes el control')));
     if (r.games) {
       if (s.online.length < 2) root.appendChild(el('p', 'hint', 'Falta que entre alguien más. Que escanee el QR de la tele.'));
-      var grid = el('div', 'tv-remote__games');
-      r.games.forEach(function (g) {
+      var grid;
+      r.games.forEach(function (g, i) {
+        if (!i || g.mini !== r.games[i - 1].mini) {
+          if (g.mini) root.appendChild(el('p', 'tv-remote__title', 'Minijuegos'));
+          grid = root.appendChild(el('div', 'tv-remote__games'));
+        }
         var b = el('button', 'tv-game' + (g.off ? ' is-off-range' : ''));
         b.type = 'button';
         b.disabled = s.online.length < 2;
@@ -94,7 +102,6 @@
         b.addEventListener('click', function () { send('tv-open', g.id); });
         grid.appendChild(b);
       });
-      root.appendChild(grid);
       var modes = el('div', 'tv-remote__row');
       r.modes.forEach(function (m) {
         var b = el('button', 'chip' + (m.on ? ' chip--selected' : ''), m.label);
@@ -145,6 +152,40 @@
   }
 
   /* ==========================================================================
+     MINIJUEGOS: la tele es el monitor y cada celular, un control
+     ========================================================================== */
+  var mini = null; // código de la partida en curso; cambia en cada una
+  function frame(query, title) {
+    var f = el('iframe', 'mini-frame');
+    f.src = '/minijuegos.html?' + new URLSearchParams(query);
+    f.title = title;
+    f.allow = 'autoplay; fullscreen; screen-wake-lock';
+    return f;
+  }
+  function openMini(card) {
+    mini = Math.random().toString(36).slice(2).toUpperCase().replace(/[^A-Z0-9]/g, '').padEnd(5, 'X').slice(0, 5);
+    $('mini-stage').replaceChildren(frame({ juego: miniOf(card), sala: mini, tele: $('mp-room-code').textContent }, card.querySelector('.game-card__title').textContent));
+    T.showScreen('screen-mini');
+  }
+  $('game-grid').addEventListener('click', function (e) {
+    var card = e.target.closest('a.game-card');
+    if (!card || !isTv()) return;
+    e.preventDefault();
+    openMini(card);
+  });
+  document.addEventListener('tinki:screen', function (e) {
+    if (e.detail === 'screen-mini' && mini) return;
+    mini = null;
+    $('mini-stage').textContent = '';
+  });
+  // En el celular: root guarda el control mientras dure la misma partida
+  function renderPad(root, code, name, index) {
+    if (root._mini === code) return;
+    root._mini = code;
+    root.replaceChildren(frame({ sala: code, nombre: name, ficha: index }, 'Control del minijuego'));
+  }
+
+  /* ==========================================================================
      TECLADO
      ========================================================================== */
   // El botón que haría avanzar el juego: el más visible de la pantalla o del aviso
@@ -179,5 +220,5 @@
   });
   document.addEventListener('tinki:screen', renderSide);
 
-  window.TinkiTele = { remote: remote, act: act, renderRemote: renderRemote, refresh: renderSide };
+  window.TinkiTele = { remote: remote, act: act, mini: function () { return mini; }, renderPad: renderPad, renderRemote: renderRemote, refresh: renderSide };
 })();
