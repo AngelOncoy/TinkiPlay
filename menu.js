@@ -23,6 +23,7 @@
   var wanted = null; // juego que se quiso abrir antes de tener sala
 
   function $(id) { return document.getElementById(id); }
+  function isTv() { return document.body.classList.contains('is-tv'); }
   function online() { return document.body.classList.contains('room-online'); }
 
   /* ------------------------------------------------- para cuántos es */
@@ -55,9 +56,11 @@
       b.setAttribute('aria-pressed', b.getAttribute('data-tab') === tab ? 'true' : 'false');
     });
     document.querySelectorAll('#game-grid .game-card').forEach(function (c) {
-      c.classList.toggle('hidden', c.getAttribute('data-tabs').split(' ').indexOf(tab) === -1);
+      var tabs = c.getAttribute('data-tabs').split(' ');
+      // En la tele van juntos; los minijuegos no, porque abren su propia sala
+      c.classList.toggle('hidden', isTv() ? tabs[0] === 'mini' : tabs.indexOf(tab) === -1);
     });
-    $('menu-hint').textContent = HINTS[tab];
+    $('menu-hint').textContent = isTv() ? 'El juego se ve aquí y cada uno juega desde su celular.' : HINTS[tab];
     $('menu-room').classList.toggle('hidden', tab !== 'sala' || online());
   }
   function setTab(next) {

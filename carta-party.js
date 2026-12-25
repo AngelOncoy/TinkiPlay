@@ -123,7 +123,7 @@
 
   function handle(name, action) {
     if (!game) return false;
-    var isHost = mp() && mp().myName() === name;
+    var isHost = mp() && mp().isBoss(name);
 
     if (action === 'restart' && isHost) { newGame(); return changed(); }
     if (game.phase !== 'pick') return false;

@@ -1571,8 +1571,10 @@ body.room-online .tag-room{ display:none; }
    se dibuja girada 90°: funciona aunque la rotación esté bloqueada. */
 .tu{
   --now:#ffc21f;
-  --u:min(1dvh, 5px); /* 1% del alto de la mesa, con tope en pantallas grandes */
-  position:fixed; z-index:45; top:0; left:0; width:100vw; width:100dvw; height:100vh; height:100dvh;
+  --u:min(1dvh / var(--zoom, 1), 5px); /* 1% del alto de la mesa, con tope */
+  position:fixed; z-index:45; top:0; left:var(--side);
+  width:calc((100vw - var(--side)) / var(--zoom, 1)); height:calc(100vh / var(--zoom, 1)); height:calc(100dvh / var(--zoom, 1));
+  transform-origin:0 0; transform:scale(var(--zoom, 1)); /* --zoom: mesa.js, en pantallas grandes */
   padding:6px calc(env(safe-area-inset-right) + 12px) env(safe-area-inset-bottom) calc(env(safe-area-inset-left) + 12px);
   display:grid; grid-template-columns:minmax(0, 1fr) 250px minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr) auto; column-gap:8px;
   overflow:hidden; text-align:left;
@@ -1858,3 +1860,101 @@ html:has(.screen.active :not(.hidden) > .tu){ overflow:hidden; }
 .bj-drink{ padding:8px 14px; border-radius:16px; background:var(--ember); color:#2b0410; text-align:center; font:800 1.45rem/1.1 var(--font-display); }
 .bj-give{ color:var(--gold); text-align:center; font:800 1.3rem/1.1 var(--font-display); }
 .bj-note{ text-align:center; font-size:0.86rem; line-height:1.25; }
+
+/* ==========================================================================
+   PANTALLAS ANCHAS: la compu deja de ser un celular gigante
+   ========================================================================== */
+:root{ --side:0px; }
+.btn-tv{ display:none; }
+@media (min-width:900px){
+  .btn-tv{ display:block; }
+  #app:has(#screen-menu.active){ max-width:1180px; }
+  #screen-menu .game-grid{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; align-items:stretch; }
+  #screen-menu .content{ padding-top:26px; }
+  .screen:is(#screen-todito, #screen-statement, #screen-carta-mayor, #screen-cmp, [data-mirror]){ --big:1.3; }
+  #app:has(.screen.active:is(#screen-todito, #screen-statement, #screen-carta-mayor, #screen-cmp, [data-mirror])){ max-width:860px; }
+  .screen > :is(.content, .app-footer){ zoom:var(--big, 1); }
+
+  /* Tinki Party: tablero a la izquierda; turno, marcador y dado a la derecha */
+  #app:has(#screen-tinki.active){ max-width:1360px; }
+  .tp-root:has(> .tp-board){ display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(360px, 1fr); column-gap:28px; align-content:start; }
+  .tp-root > .tp-board{ grid-area:1 / 1 / span 9 / 2; width:min(100%, calc((100dvh - 120px) * 0.829)); }
+  .tp-root:has(> .tp-board) > :not(.tp-board){ grid-column:2; }
+  .tp-root:has(> .tp-board) > .tp-dock{ margin:0; border:1px solid #3a2a5c; border-radius:20px; }
+  .tp-root:not(:has(> .tp-board)){ width:min(100%, 820px); margin:0 auto; }
+}
+@media (min-width:1280px){ #screen-menu .game-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); } #app:has(#screen-menu.active){ max-width:1500px; } }
+
+/* ==========================================================================
+   MODO TELE (tele.js)
+   ========================================================================== */
+.tv-side{ display:none; }
+body.is-tv{ --side:clamp(210px, 17vw, 340px); }
+body.is-tv:has(#screen-players.active){ --side:0px; }
+body.is-tv #app{ max-width:none !important; margin:0 0 0 var(--side); }
+body.is-tv:not(:has(#screen-players.active)) .tv-side{
+  position:fixed; z-index:20; inset:0 auto 0 0; width:var(--side); padding:2.6vh 1.2vw; overflow:hidden;
+  display:flex; flex-direction:column; align-items:center; gap:1.4vh; text-align:center;
+  background:#140a24; border-right:1px solid var(--panel-line);
+}
+.tv-side__brand{ font:800 clamp(1.3rem, 1.9vw, 2.4rem) var(--font-display); }
+.tv-qr{ width:74%; aspect-ratio:1; padding:3%; border-radius:18px; background:#fff; } .tv-qr svg{ display:block; width:100%; height:100%; }
+.tv-side__code{ font-size:clamp(0.95rem, 1.1vw, 1.5rem); color:var(--text-muted); } .tv-side__code strong{ display:block; color:var(--gold); font:800 2em/1.1 var(--font-display); letter-spacing:0.06em; }
+.tv-players{ flex:1; min-height:0; align-self:stretch; margin:0; padding:0; list-style:none; overflow:hidden; display:flex; flex-direction:column; gap:0.8vh; font-size:clamp(0.95rem, 1.15vw, 1.6rem); }
+.tv-players li{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:0.7vh 0.8vw; border-radius:12px; background:var(--panel); font-weight:700; }
+.tv-players__name{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tv-players small{ flex:none; font-size:0.68em; font-weight:600; color:var(--text-muted); } .tv-players small.is-cap{ color:var(--gold); }
+.tv-players .is-off{ opacity:0.55; }
+.tv-side__wait{ display:none; }
+body.is-tv:has(#screen-menu.active) .tv-side__wait{ display:block; font-weight:700; font-size:clamp(0.95rem, 1.1vw, 1.5rem); line-height:1.3; }
+
+/* La sala en grande: QR a un lado y quiénes entraron al otro */
+body.is-tv #screen-players :is(.care-note, .instructions, #mp-box, #btn-mp-share, .btn-install){ display:none; }
+body.is-tv #screen-players .content{ display:grid; grid-template-columns:auto minmax(0, 640px); justify-content:center; align-content:center; column-gap:6vw; row-gap:2vh; }
+body.is-tv #screen-players .mp-room{ grid-area:1 / 1 / span 5 / 2; margin:0; padding:3vh 3vw; font-size:1.2em; }
+body.is-tv #screen-players .mp-qr-wrap{ width:min(42vh, 34vw); }
+body.is-tv .mp-room > .mp-box__text{ display:none; }
+body.is-tv #screen-players .content > :not(.mp-room){ grid-column:2; }
+body.is-tv .mp-code{ font-size:clamp(1.2rem, 1.8vw, 2.4rem); }
+body.is-tv .mp-room__title{ font-size:clamp(1.3rem, 2vw, 2.6rem); }
+body.is-tv #screen-players :is(.mp-box__text, .hint){ font-size:clamp(1rem, 1.3vw, 1.7rem); max-width:26ch; margin:0 auto; }
+body.is-tv #screen-players .hint{ max-width:none; margin:0; text-align:left; }
+body.is-tv #screen-players .player-row{ font-size:clamp(1.1rem, 1.6vw, 2.2rem); }
+body.is-tv #screen-players .app-footer{ justify-content:center; } body.is-tv #btn-go-menu{ flex:none; width:min(520px, 60vw); }
+
+/* Los juegos de un celular, para leer a 3 metros */
+@media (min-width:900px){
+  body.is-tv #app .screen{ --big:1.3; }
+  body.is-tv #app .screen:is(#screen-menu, #screen-players, #screen-tinki){ --big:1; }
+  body.is-tv #screen-menu .game-grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  body.is-tv .turn-ring{ display:none; }
+  body.is-tv .statement-card{ min-height:150px; }
+  body.is-tv #todito-card{ width:92px; }
+  body.is-tv .screen:not(#screen-menu, #screen-players, #screen-tinki) > .content{ width:min(100%, 640px); margin:0 auto; }
+  body.is-tv .screen:not(#screen-menu, #screen-players) > .app-footer .btn{ flex:0 1 320px; margin:0 auto; }
+  body.is-tv .game-tabs{ display:none; }
+}
+@media (min-width:1500px){ body.is-tv #app .screen{ --big:1.8; } body.is-tv #app .screen:is(#screen-menu, #screen-players, #screen-tinki){ --big:1; } }
+@media (min-width:1800px) and (min-height:900px){ body.is-tv #app .screen{ --big:2.1; } body.is-tv #app #screen-menu{ --big:1.35; } body.is-tv #app #screen-players{ --big:1; } body.is-tv #app #screen-tinki{ --big:1.35; } body.is-tv #screen-tinki .tp-board{ width:min(100%, calc((100dvh - 150px) * 0.829 / 1.35)); } }
+
+/* La mesa de cartas ya se agranda sola (mesa.js) */
+body.is-tv #app .screen:has(.tu-root){ --big:1 !important; }
+/* En la mesa de cartas la tele no tiene mano: ese sitio es para la mesa */
+.is-tv .tu-hand{ display:none; }
+
+/* El celular como control */
+.tv-remote{ width:100%; display:flex; flex-direction:column; gap:12px; padding:14px; border-radius:var(--radius-lg); background:var(--panel); border:1px solid var(--gold); }
+.tv-remote--slim{ padding:0; border:none; background:none; text-align:center; }
+.tv-remote__title{ font:800 1.1rem var(--font-display); }
+.tv-remote__games{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.tv-game{ min-height:64px; padding:10px 12px; border:1px solid var(--panel-line); border-radius:14px; background:#2f2050; color:var(--text-primary); text-align:left; font:inherit; cursor:pointer; }
+.tv-game strong, .tv-game span{ display:block; } .tv-game span{ margin-top:2px; font-size:0.82rem; color:var(--text-muted); }
+.tv-game.is-off-range span{ color:#ff8fa3; } .tv-game:disabled{ opacity:0.5; cursor:default; }
+.tv-remote__row{ display:flex; flex-wrap:wrap; gap:8px; } .tv-remote__row .btn{ flex:1 1 40%; min-height:56px; }
+.only-captain{ display:none; } .is-captain .only-captain{ display:block; width:100%; margin-top:10px; }
+.tp--remote > :is(.tp-board, .tp-legend){ display:none; }
+.tp--remote .tp-hud{ grid-template-columns:1fr; } .tp--remote .tp-hud__p:not(.is-me){ display:none; }
+.tp--remote .tp-hud__p.is-me{ flex-direction:row; justify-content:center; gap:14px; padding:10px; font-size:1.2em; }
+.tp--remote .tp-hud__token{ width:52px; height:52px; } .tp--remote .tp-hud__info{ width:auto; align-items:flex-start; }
+.tp--remote .tp-hud__name{ font-size:1.05rem; } .tp--remote .tp-hud__stats{ font-size:1.05rem; gap:14px; }
+.tp--remote .tp-roll{ min-height:110px; font-size:1.7rem; }

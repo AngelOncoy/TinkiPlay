@@ -63,7 +63,21 @@
 
   // Con el celular parado la mesa está girada 90°: el eje X de la mesa es el Y
   // de la pantalla. Convierte un desplazamiento de pantalla a uno de la mesa.
-  function toTable(dx, dy) { return UPRIGHT.matches ? { x: dy, y: -dx } : { x: dx, y: dy }; }
+  function toTable(dx, dy) { return UPRIGHT.matches ? { x: dy, y: -dx } : { x: dx / zoom, y: dy / zoom }; }
+
+  // La mesa está pensada para el alto de un celular echado. En una compu o una
+  // tele se agranda entera, para que se lea de lejos.
+  var DESIGN = { w: 860, h: 430 };
+  var zoom = 1;
+  function fitScreen() {
+    var side = document.getElementById('tv-side');
+    var w = window.innerWidth - (side ? side.offsetWidth : 0), h = window.innerHeight;
+    zoom = window.innerWidth < 900 || h < 500 ? 1 : Math.max(1, Math.min(w / DESIGN.w, h / DESIGN.h));
+    document.documentElement.style.setProperty('--zoom', zoom);
+  }
+  window.addEventListener('resize', fitScreen);
+  document.addEventListener('tinki:screen', fitScreen);
+  fitScreen();
   function center(rect) { return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }; }
   function between(from, to) {
     var a = center(from), b = center(to);
@@ -84,7 +98,7 @@
 
   // Lo que toda mesa tiene. opts: { send, isHost, rules, deckLabel, deckTitle }
   function build(root, opts) {
-    var v = root._tu = { game: opts.game, send: opts.send, seq: null, from: null, keys: {} };
+    var v = root._tu = { game: opts.game, isHost: !!opts.isHost, send: opts.send, seq: null, from: null, keys: {} };
     root.innerHTML = '';
     v.box = el('div', 'tu');
     v.seats = el('div', 'tu-seats');
@@ -121,6 +135,12 @@
       .forEach(function (n) { v.box.appendChild(n); });
     root.appendChild(v.box);
     return v;
+  }
+
+  // ¿La mesa ya armada en root sirve? No si es de otro juego o cambió quién manda
+  function isMine(root, name, opts) {
+    var v = root._tu;
+    return !!v && v.game === name && v.box.parentNode === root && v.isHost === !!opts.isHost;
   }
 
   // Ejecuta draw() solo si cambió algo de lo que depende
@@ -322,7 +342,7 @@
   }
   // Una ronda a medias se retoma si siguen los mismos en la lista
   function sameTable(game) {
-    return !!game && game.phase !== 'over' && game.players.indexOf(window.TinkiPlay.mp.myName()) !== -1 &&
+    return !!game && game.phase !== 'over' && (window.TinkiPlay.mp.isTv() || game.players.indexOf(window.TinkiPlay.mp.myName()) !== -1) &&
       game.players.every(function (p) { return window.TinkiPlay.state.players.indexOf(p) !== -1; });
   }
   function joinNames(list) {
@@ -338,7 +358,7 @@
 
   window.TinkMesa = {
     SUITS: SUITS, RANKS: RANKS, baraja: baraja, naipe: naipe, naipeName: naipeName, cardBack: cardBack, seatsFor: seatsFor,
-    CALM: CALM, el: el, btn: btn, twoTaps: twoTaps, build: build, when: when,
+    CALM: CALM, el: el, btn: btn, twoTaps: twoTaps, build: build, isMine: isMine, when: when,
     drawSeats: drawSeats, seatOf: seatOf, drawPile: drawPile, throwCard: throwCard, dealCards: dealCards,
     drawHand: drawHand, between: between, pickPlayers: pickPlayers, participants: participants,
     ready: ready, sameTable: sameTable, joinNames: joinNames, shuffle: shuffle

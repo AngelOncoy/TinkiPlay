@@ -250,7 +250,7 @@
   }
 
   function act(name, action, value) {
-    var isHost = mp().myName() === name;
+    var isHost = mp().isBoss(name);
     if (action === 'restart') {
       if (!isHost || M.participants().length < 2) return false;
       newGame();
@@ -502,7 +502,7 @@
       return;
     }
     var v = root._tu;
-    if (!v || v.game !== 'golpeado' || v.box.parentNode !== root) v = build(root, send, opts.isHost);
+    if (!M.isMine(root, 'golpeado', opts)) v = build(root, send, opts.isHost);
     v.send = send;
     v.redraw = function () { render(root, pub, me, hand, send, opts); };
     var isNew = v.seq !== null && v.seq !== pub.seq;
@@ -528,7 +528,7 @@
     v.steal.disabled = !v.options.length;
     v.steal.classList.toggle('hidden', !canDraw);
     v.steal.textContent = v.options.length ? 'Robar' : 'No te sirve';
-    v.turn.textContent = !playing ? 'Fin de la ronda' : !hand ? 'Juegas en la siguiente ronda'
+    v.turn.textContent = !playing ? 'Fin de la ronda' : !hand && !opts.tv ? 'Juegas en la siguiente ronda'
       : canDraw ? (v.options.length ? 'Jala o roba' : 'Te toca jalar') : canDrop ? 'Bota una carta' : 'Turno de ' + pub.turn;
     v.box.classList.toggle('is-mine', v.myTurn);
     M.when(v, 'picker', [v.stealing, v.options], function () { if (v.stealing) drawPicker(v, v.options); });
@@ -563,7 +563,7 @@
   function renderHost() {
     if (!game) return;
     var me = mp().myName();
-    render(document.getElementById('gp-root'), publicState(), me, handOf(me), function (a, v) { handle(me, a, v); }, { isHost: true });
+    render(document.getElementById('gp-root'), publicState(), me, handOf(me), function (a, v) { handle(me, a, v); }, { isHost: true, tv: mp().isTv() });
   }
 
   function open() {

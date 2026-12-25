@@ -98,6 +98,10 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 
 </details>
 
+### Modo tele
+
+Desde una compu o un televisor con navegador, **Usar esta pantalla como tele** (o abrir `/?tele`) muestra el QR en grande. La tele no es un jugador: todos entran con su celular y lo usan de control. El primero que entra tiene el control: elige el juego y maneja lo que en una sala normal toca el anfitrión; si se va, pasa al siguiente. En la tele, espacio aprieta el botón principal y Esc vuelve. Los minijuegos no salen ahí porque tienen su propia sala y su Monitor general.
+
 ## Stack
 
 | Capa | Tecnología |
@@ -134,6 +138,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── script.js              # Lógica de los juegos en un solo celular
 ├── toma.js                # Resultado en grande: quién toma y cuánto
 ├── menu.js                # Pestañas del menú y crear sala desde un juego
+├── tele.js                # Modo tele: QR en grande, control del capitán y teclado
 ├── navegacion.js          # Botón atrás del celular y pantalla encendida al jugar
 ├── multiplayer.js         # Salas, QR, sincronización y votos en vivo
 ├── mesa.js                # Mesa de cartas compartida: gira sola, montón, mano y rivales

@@ -120,7 +120,7 @@
   }
 
   function act(name, action, value) {
-    var isHost = mp().myName() === name;
+    var isHost = mp().isBoss(name);
     if (action === 'restart') {
       if (!isHost || M.participants().length < 2) return false;
       newRound();
@@ -130,7 +130,7 @@
     if (action === 'bet') return bet(name, value && value.n);
     if (action === 'give') return giveSip(name, value && value.to);
     if (action === 'deal') { // el anfitrión no espera más: los que faltan van con 1
-      if (!isHost || game.phase !== 'bet' || !game.bets[name]) return false;
+      if (!isHost || game.phase !== 'bet' || (!game.bets[name] && !mp().isTv())) return false;
       deal();
       return true;
     }
@@ -276,7 +276,7 @@
     function add(label, cls, action) { v.actions.appendChild(btn(label, 'btn ' + cls, function () { v.send(action); })); }
     if (pub.phase === 'bet') {
       var missing = pub.players.filter(function (p) { return !p.bet; }).length;
-      if (isHost && mine && mine.bet && missing) {
+      if (isHost && (!mine || mine.bet) && missing && missing < pub.players.length) {
         add('Repartir ya', 'btn-secondary', 'deal');
         v.actions.appendChild(el('p', 'bj-note', (missing === 1 ? 'El que falta va' : 'Los ' + missing + ' que faltan van') + ' con 1 sorbo.'));
       }
@@ -308,7 +308,8 @@
     }
   }
 
-  function headline(pub, mine, myTurn, hidden) {
+  function headline(pub, mine, myTurn, hidden, tv) {
+    if (tv) return pub.phase === 'bet' ? 'Hagan sus apuestas' : hidden ? 'Juega la banca' : pub.phase === 'over' ? 'Así quedó' : 'Turno de ' + pub.turn;
     if (pub.phase === 'bet') return mine ? (mine.bet ? 'Esperando apuestas' : 'Haz tu apuesta') : 'Apuestas';
     if (!mine) return 'Juegas en la siguiente ronda';
     if (hidden) return 'Juega la banca';
@@ -326,7 +327,7 @@
       return;
     }
     var v = root._tu;
-    if (!v || v.game !== 'blackjack' || v.box.parentNode !== root) v = build(root, send, opts.isHost);
+    if (!M.isMine(root, 'blackjack', opts)) v = build(root, send, opts.isHost);
     v.send = send;
     v.redraw = function () { render(root, pub, me, hand, send, opts); };
     var isNew = v.seq !== null && v.seq !== pub.seq;
@@ -352,7 +353,7 @@
     v.box.classList.toggle('is-betting', pub.phase === 'bet');
     v.box.classList.toggle('is-mine', v.myTurn || (pub.phase === 'bet' && !!mine && !mine.bet) || canGive);
     v.deck.disabled = !v.myTurn;
-    v.turn.textContent = headline(pub, mine, v.myTurn, hidden);
+    v.turn.textContent = headline(pub, mine, v.myTurn, hidden, opts.tv);
     v.log.textContent = hidden ? '' : pub.result;
     M.when(v, 'actions', [pub.players, pub.phase, pub.turn, hidden], function () { drawActions(v, pub, mine, v.myTurn, hidden, opts.isHost); });
 
@@ -381,7 +382,7 @@
      ========================================================================== */
   function renderHost() {
     if (!game) return;
-    render(document.getElementById('bj-root'), publicState(), mp().myName(), null, function (a, v) { handle(mp().myName(), a, v); }, { isHost: true });
+    render(document.getElementById('bj-root'), publicState(), mp().myName(), null, function (a, v) { handle(mp().myName(), a, v); }, { isHost: true, tv: mp().isTv() });
   }
 
   function open() {
