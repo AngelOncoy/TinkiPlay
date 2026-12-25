@@ -6,7 +6,7 @@
 // - CSS/JS/íconos: caché primero y se actualiza en segundo plano.
 // Al publicar cambios, sube CACHE_VERSION para limpiar cachés viejas.
 // ============================================================
-const CACHE_VERSION = 'v27';
+const CACHE_VERSION = 'v28';
 const CACHE_NAME = 'tinkiplay-' + CACHE_VERSION;
 
 const APP_SHELL = [
@@ -32,6 +32,9 @@ const APP_SHELL = [
   '/party-games.js',
   '/tablero-data.js',
   '/tablero.js',
+  '/tablero3d.js',
+  '/tablero3d-fichas.js',
+  '/vendor/three.module.min.js',
   '/cards/dorso.svg',
   '/tablero/ruta-tinki.svg',
   '/tablero/vaso.svg',

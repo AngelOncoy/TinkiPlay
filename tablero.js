@@ -32,7 +32,8 @@
   var START_SOLES = 10;
   var VASO_PRICE = 20;
   var SHORTCUT_PRICE = 5;
-  var STEP_MS = 280;
+  var STEP_MS = 320;
+  var SHOW_DIE_MS = 900; // se ve el número antes de avanzar
   var ROLL_MS = 750;
 
   var TYPE_NAMES = {
@@ -216,7 +217,7 @@
         game.phase = 'moving';
         game.log = p.name + ' sacó ' + game.die.join(' + ') + (two ? ' = ' + game.steps : '') + '.';
         changed();
-        later(step, STEP_MS + 120);
+        later(step, SHOW_DIE_MS);
       }
     }
     spin();
@@ -1298,7 +1299,12 @@
     return [Math.cos(ang) * 5.5, Math.sin(ang) * 3.6];
   }
 
-  function renderBoard(pub) {
+  // El tablero 3D (tablero3d.js) y, mientras carga o si no se puede, el 2D
+  function renderBoard(pub, tv) {
+    var in3d = window.Tinki3D && window.Tinki3D.view(pub, { tv: tv });
+    return in3d || renderFlatBoard(pub);
+  }
+  function renderFlatBoard(pub) {
     var board = el('div', 'tp-board');
     var bg = el('img', 'tp-board__bg');
     bg.src = '/tablero/ruta-tinki.svg';
@@ -1677,8 +1683,12 @@
     }
   }
 
+  var lastRender = null; // para redibujar cuando el 3D termina de cargar
+  document.addEventListener('tinki:3d', function () { if (lastRender && lastRender[0].isConnected) render.apply(null, lastRender); });
+
   function render(root, pub, me, priv, send, opts) {
     opts = opts || {};
+    lastRender = [root, pub, me, priv, send, opts];
     var myTeam = pub ? teamFor(pub, me) : null;
     var kept = collectKept(root);
     root.innerHTML = '';
@@ -1686,7 +1696,10 @@
     if (!pub) { root.appendChild(el('p', 'status-text', 'Esperando a que empiece Tinki Party…')); return; }
     var host = opts.isHost || pub.offline;
     root.classList.toggle('tp--tv', !!opts.tv);              // la pantalla grande
-    root.classList.toggle('tp--remote', !!pub.tv && !opts.tv); // un celular que hace de control
+    var remote = !!pub.tv && !opts.tv;                      // un celular que hace de control
+    root.classList.toggle('tp--remote', remote);
+    root.classList.toggle('is-playing', pub.phase !== 'lobby');
+    if (!remote && window.Tinki3D) window.Tinki3D.load(); // se adelanta mientras eligen ficha
     var dock = el('div', 'tp-dock');
 
     /* ---------------- Sala de espera ---------------- */
@@ -1758,16 +1771,18 @@
     if (fx.leySeca) tags.appendChild(el('span', 'tp-tag', 'Ley Seca'));
     if (fx.paro) tags.appendChild(el('span', 'tp-tag', 'Paro: dado 1 a 3'));
     bar.appendChild(tags);
+    if (opts.tv) bar.appendChild(el('span', 'tp-tag', 'Sala ' + document.getElementById('mp-room-code').textContent));
     root.appendChild(bar);
 
     if (pub.phase !== 'over') {
       root.appendChild(renderHud(pub, myTeam));
       if (pub.phase === 'mg' && pub.mg) {
+        if (opts.tv) root.appendChild(renderBoard(pub, true)); // de fondo
         renderMinigame(root, dock, pub, me, myTeam, priv, send, host, kept);
         return;
       }
-      root.appendChild(renderBoard(pub));
-    }
+      if (!remote) root.appendChild(renderBoard(pub, opts.tv));
+    } else if (opts.tv) root.appendChild(renderBoard(pub, true));
 
     // Tarjeta de lo que pasó
     var stage = el('section', 'tp-stage' + (pub.drinkHit && pub.phase === 'landed' ? ' is-drink' : '') + (pub.phase === 'over' ? ' is-win' : ''));
@@ -1880,7 +1895,7 @@
         return w;
       }
       if (!mine) {
-        waitMsg(['rolling', 'moving', 'spinning'].indexOf(pub.phase) !== -1 ? 'Mira el tablero.' : 'Le toca a ' + pub.current + '. Espera tu turno.');
+        waitMsg(['rolling', 'moving', 'spinning'].indexOf(pub.phase) !== -1 ? (remote ? 'Mira la tele.' : 'Mira el tablero.') : 'Le toca a ' + pub.current + '. Espera tu turno.');
         return w;
       }
       var who = pub.offline || pub.current !== myTeam ? pub.current : '';
@@ -1964,7 +1979,7 @@
         w.appendChild(tg);
         if (pub.phase === 'target') w.appendChild(btn('Mejor lo guardo', 'btn-secondary tp-btn-small', function () { send('target-cancel'); }));
       } else {
-        waitMsg('Mira el tablero.');
+        waitMsg(remote ? 'Mira la tele.' : 'Mira el tablero.');
       }
       return w;
     }));
@@ -2053,6 +2068,7 @@
 
   window.TinkiParty = {
     title: 'Tinki Party',
+    tokens: TOKENS,
     open: open,
     handle: handle,
     publicState: publicState,
