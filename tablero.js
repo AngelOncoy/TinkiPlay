@@ -587,19 +587,25 @@
   var CARD_NAMES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
   function pickRoundGame() {
-    var pool = ROUND_GAMES.filter(function (id) {
-      if (id === game.lastMg) return false;
+    // No se repite ninguno hasta que hayan salido todos
+    var used = game.mgUsed = game.mgUsed || [];
+    var all = ROUND_GAMES.concat(window.TinkiMg.available(game.players.length, isOffline()));
+    if (all.every(function (id) { return used.indexOf(id) !== -1 || id === game.lastMg; })) used.length = 0;
+    var pool = all.filter(function (id) {
+      if (id === game.lastMg || used.indexOf(id) !== -1) return false;
       if (id === 'dedo' && isOffline()) return false; // necesita un celular por persona
       if (id === 'elegido' && typeof MAS_PROBABLE_STATEMENTS === 'undefined') return false;
       return true;
     });
+    if (!pool.length) { used.length = 0; pool = all.filter(function (x) { return x !== game.lastMg && x !== 'dedo'; }); }
     var id = pick(pool);
+    used.push(id);
     game.lastMg = id;
     return id;
   }
 
   function startMinigame(id, participants, duelInfo) {
-    var info = MG_INFO[id];
+    var info = MG_INFO[id] || window.TinkiMg.games[id];
     game.mg = { id: id, name: info.name, rules: info.rules, step: 'intro', players: participants, duel: duelInfo, data: {}, remaining: null };
     game.pre = snapshotStats();
     game.phase = 'mg';
@@ -620,8 +626,30 @@
     })();
   }
 
+  // Los minijuegos 3D (mg-*.js): cuenta 3-2-1 y el juego se maneja solo
+  function mgPlay3d(mg) {
+    var g = window.TinkiMg.games[mg.id];
+    var a = window.TinkiMg.api({
+      mg: mg, offline: isOffline(), changed: changed, finish: mgFinish,
+      alive: function () { return !!game && game.mg === mg; },
+      online: function (n) { return isOffline() || isOnlineTeam(byName(n)); },
+      members: function (n) { return byName(n).members || [n]; }
+    });
+    Object.defineProperty(mg, 'api', { value: a, configurable: true }); // no viaja ni se guarda
+    mg.step = 'ready';
+    g.setup(a);
+    mgTick(3, function () {
+      mg.remaining = null;
+      mg.step = 'play';
+      mg.t0 = performance.now();
+      a.publish();
+      g.start(a);
+    });
+  }
+
   function mgPlay() {
     var mg = game.mg, d = mg.data;
+    if (window.TinkiMg.games[mg.id]) return mgPlay3d(mg);
     mg.step = 'play';
     if (mg.id === 'tutifruti') {
       d.letter = pick(TUTI_LETTERS);
@@ -799,6 +827,10 @@
     var team = teamOf(name);
     var inGame = function (n) { return mg.players.indexOf(n) !== -1; };
     if (action === 'mg-start' && mg.step === 'intro' && (host || (mg.duel && inGame(team)))) { mgPlay(); return true; }
+    if (action === 'mg-act') {
+      var who = isOffline() ? String(value && value.who) : team;
+      return !!(mg.api && !mg.api.over && mg.step === 'play' && value && inGame(who) && window.TinkiMg.games[mg.id].act(mg.api, who, value));
+    }
     if (action === 'mg-continue' && mg.step === 'result' && (host || (mg.duel && inGame(team)))) { mgContinue(); return true; }
     if (mg.step === 'play') {
       if (mg.id === 'tutifruti' && action === 'tuti-answers' && inGame(team) && !d.answers[team]) {
@@ -1206,6 +1238,7 @@
   function mgPublic() {
     var mg = game.mg, d = mg.data;
     var o = { id: mg.id, name: mg.name, rules: mg.rules, step: mg.step, players: mg.players, duel: !!mg.duel, remaining: mg.remaining, result: mg.result || null };
+    if (mg.x) o.x = mg.x;
     if (mg.id === 'tutifruti') { o.letter = d.letter; o.cats = d.cats; o.basta = d.basta || null; o.done = Object.keys(d.answers || {}); if (mg.step === 'result') o.answers = d.answers; }
     if (mg.id === 'carta') o.cards = mg.step === 'play' ? null : d.cards;
     if (mg.id === 'papa') o.category = d.category;
@@ -1689,6 +1722,14 @@
   function render(root, pub, me, priv, send, opts) {
     opts = opts || {};
     lastRender = [root, pub, me, priv, send, opts];
+    // Minijuego 3D en curso: la pantalla ya está armada, solo se actualiza
+    var is3d = pub && pub.phase === 'mg' && !!window.TinkiMg.games[pub.mg.id];
+    var inPlay = is3d && ['ready', 'play', 'end'].indexOf(pub.mg.step) !== -1;
+    if (root._live) {
+      if (inPlay && root._live.key === window.TinkiMg.keyOf(pub) && root._live.el.isConnected) { root._live.update(pub); return; }
+      root._live.destroy();
+      root._live = null;
+    }
     var myTeam = pub ? teamFor(pub, me) : null;
     var kept = collectKept(root);
     root.innerHTML = '';
@@ -1699,6 +1740,7 @@
     var remote = !!pub.tv && !opts.tv;                      // un celular que hace de control
     root.classList.toggle('tp--remote', remote);
     root.classList.toggle('is-playing', pub.phase !== 'lobby');
+    root.classList.toggle('is-live', inPlay);
     if (!remote && window.Tinki3D) window.Tinki3D.load(); // se adelanta mientras eligen ficha
     var dock = el('div', 'tp-dock');
 
@@ -1777,7 +1819,14 @@
     if (pub.phase !== 'over') {
       root.appendChild(renderHud(pub, myTeam));
       if (pub.phase === 'mg' && pub.mg) {
-        if (opts.tv) root.appendChild(renderBoard(pub, true)); // de fondo
+        if (inPlay) {
+          root._live = window.TinkiMg.live({ pub: pub, me: myTeam, tv: opts.tv, remote: remote, send: send });
+          root.appendChild(root._live.el);
+          window.scrollTo(0, 0);
+          return;
+        }
+        // de fondo: el tablero, o la escena del minijuego que se acaba de jugar
+        if (opts.tv) root.appendChild((is3d && pub.mg.x && window.Tinki3D && window.Tinki3D.stage(pub.mg, pub, { tv: true })) || renderBoard(pub, true));
         renderMinigame(root, dock, pub, me, myTeam, priv, send, host, kept);
         return;
       }
@@ -2066,6 +2115,7 @@
     });
   });
 
+  window.TinkiMg.join = joinNames;
   window.TinkiParty = {
     title: 'Tinki Party',
     tokens: TOKENS,
@@ -2076,7 +2126,8 @@
     render: render,
     refresh: renderHost,
     isActive: function () { return !!game; },
-    _debug: function () { return game; }
+    _debug: function () { return game; },
+    _play: function (id) { startMinigame(id, game.players.map(function (p) { return p.name; }), null); } // para probar uno en particular
   };
   window.TinkiOnline = window.TinkiOnline || {};
   window.TinkiOnline['screen-tinki'] = window.TinkiParty;

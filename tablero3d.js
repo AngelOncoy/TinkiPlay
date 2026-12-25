@@ -297,6 +297,11 @@
     s.size = { w: w, h: h };
     s.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, s.quality === 2 ? 2 : s.quality === 1 ? 1.25 : 0.8));
     s.renderer.setSize(w, h, false);
+    if (s.arena) {
+      s.arena.camera.aspect = w / h;
+      s.arena.sized = false;
+      return;
+    }
     s.camera.aspect = w / h;
     s.camera.updateProjectionMatrix();
     var wide = w > h;
@@ -497,7 +502,7 @@
       s.confetti = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.2, 0.13), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), 320);
       s.confetti.frustumCulled = false;
       s.confetti.count = 0;
-      s.scene.add(s.confetti);
+      (s.arena ? s.arena.scene : s.scene).add(s.confetti);
     }
     var tones = ['#ffd34d', '#ff4d6d', '#38d996', '#5b8cff', '#fff6e2'];
     for (var i = 0; i < n && s.bits.length < 320; i++) {
@@ -524,17 +529,95 @@
   /* ==========================================================================
      CUADRO A CUADRO
      ========================================================================== */
+  /* --- escena de un minijuego (mg-*.js) en lugar del tablero --- */
+  function kit() {
+    var own = new THREE.Scene();
+    return {
+      THREE: THREE, label: label, solid: function (g) { var m = new THREE.Mesh(g, S.mat); m.castShadow = m.receiveShadow = true; return m; },
+      decor: function () { return KIT.decor(THREE); },
+      ficha: function (id) { return KIT.ficha(THREE, id); },
+      burst: function (p, n) { burst(p, n); },
+      // Escena con cielo de atardecer, luz y sombras; alcance: hasta dónde hay sombra
+      scene: function (top, low, reach) {
+        var c = document.createElement('canvas'), x = c.getContext('2d'), r = reach || 16;
+        c.width = 4; c.height = 256;
+        var g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, top); g.addColorStop(1, low);
+        x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+        own.background = new THREE.CanvasTexture(c); own.background.colorSpace = THREE.SRGBColorSpace;
+        own.add(new THREE.HemisphereLight('#d8ccff', '#7a5a4a', 1.6));
+        var sun = new THREE.DirectionalLight('#ffe3b3', 2.4), cam = sun.shadow.camera;
+        sun.position.set(-8, 18, 12); sun.castShadow = S.quality > 0; sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = 0.05;
+        cam.left = cam.bottom = -r; cam.right = cam.top = r; cam.far = 60;
+        own.add(sun); own.add(sun.target); own.sun = sun;
+        return own;
+      },
+      // Ficha de un jugador con su base y su nombre
+      token: function (p, size, noTag) {
+        var fi = window.TinkiParty.tokens[p.token], g = new THREE.Group();
+        var base = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.66, 0.12, 24), new THREE.MeshLambertMaterial({ color: fi.color }));
+        base.position.y = 0.06;
+        var body = new THREE.Mesh(KIT.ficha(THREE, fi.id), S.mat);
+        body.position.y = 0.12; body.castShadow = true;
+        g.add(base); g.add(body); g.body = body; g.base = base;
+        if (!noTag) { g.tag = label(p.name.length > 14 ? p.name.slice(0, 13) + '…' : p.name, { bg: fi.color, color: '#1a0f2e', size: 0.55 }); g.tag.position.y = 2.25; g.add(g.tag); }
+        g.scale.setScalar(size || 1);
+        return g;
+      }
+    };
+  }
+  function dropArena() {
+    var s = S;
+    if (!s.arena) return;
+    s.arena.scene.traverse(function (o) {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material && o.material !== s.mat) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+    });
+    if (s.confetti) { s.confetti.parent.remove(s.confetti); s.confetti = null; s.bits = []; }
+    s.arena = null; s.arenaKey = null;
+  }
+  // Muestra el minijuego; devuelve el lienzo, o null si no hay 3D
+  function stage(mg, pub, opts) {
+    if (broken) return null;
+    if (!S) { load(); return null; }
+    var s = S, key = window.TinkiMg.keyOf(pub);
+    if (s.arenaKey !== key) {
+      dropArena();
+      s.arena = window.TinkiMg.games[mg.id].arena(kit());
+      s.arenaKey = key;
+      s.arenaClock = null;
+      s.size.w = 0;
+    }
+    s.tv = !!opts.tv;
+    s.arenaMg = mg;
+    s.arenaPlayers = pub.players.filter(function (p) { return mg.players.indexOf(p.name) !== -1; });
+    if (opts.clock) s.arenaClock = opts.clock;
+    requestAnimationFrame(function () {
+      if (!S || broken || !s.arena || !s.el.isConnected) return;
+      if (s.el.clientWidth !== s.size.w || s.el.clientHeight !== s.size.h) resize();
+      if (s.size.w) run();
+    });
+    return s.el;
+  }
+  function frameArena(dt) {
+    var s = S, a = s.arena;
+    a.update(s.arenaMg.x, dt, s.arenaClock ? s.arenaClock() : 0, s.arenaPlayers, s.arenaMg.step);
+    if (!a.sized) { a.sized = true; a.resize(s.size.w, s.size.h); a.camera.updateProjectionMatrix(); }
+    moveBits(dt);
+    s.renderer.render(a.scene, a.camera);
+  }
+
   function frame(now) {
     var s = S;
     if (!s || broken) return;
     if (!s.el.isConnected || document.hidden || !s.size.w) { s.running = false; return; }
     requestAnimationFrame(frame);
-    var gap = now - (s.last || now - 16);
+    var gap = now - (s.last || now - 40); // el primer cuadro siempre se dibuja
     if (gap < (s.quality === 2 ? 14 : 30)) return; // en equipos modestos, 30 cuadros por segundo
     s.last = now;
     var ms = Math.min(gap, 120), dt = ms / 1000;
     s.time = (s.time || 0) + ms;
     tuneQuality(gap);
+    if (s.arena) { frameArena(dt); return; }
 
     s.tweens.slice().forEach(function (t) {
       t.t += ms;
@@ -639,6 +722,7 @@
   function view(pub, opts) {
     if (broken) return null;
     if (!S) { load(); return null; }
+    if (S.arena) { dropArena(); S.size.w = 0; }
     if (S.tv !== !!opts.tv) { S.tv = !!opts.tv; S.size.w = 0; }
     S.next = pub;
     // El tamaño se conoce recién cuando el tablero vuelve a la página
@@ -653,5 +737,5 @@
     return S.el;
   }
 
-  window.Tinki3D = { view: view, load: load, _debug: function () { return S; } };
+  window.Tinki3D = { view: view, stage: stage, load: load, _debug: function () { return S; } };
 })();

@@ -939,6 +939,7 @@
     try { peer && peer.destroy(); } catch (e) {}
     resetMp();
     store('session', GUEST_SESSION, null);
+    $('g-mini')._mini = null; $('g-mini').textContent = ''; // suelta también el minijuego
     clearUrlParam();
     R.showScreen('screen-players');
     if (reason) alertBanner(reason);

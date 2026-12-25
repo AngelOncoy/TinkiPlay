@@ -2014,3 +2014,44 @@ body.is-tv #app #screen-tinki:has(.is-playing){ --big:1; }
 .mini-frame{ position:fixed; inset:0; z-index:45; width:100%; height:100%; border:0; background:var(--felt-deep); }
 body.is-tv:has(#screen-mini.active){ --side:0px; }
 body.is-tv:has(#screen-mini.active) .tv-side{ display:none; }
+
+/* ==========================================================================
+   MINIJUEGOS 3D DE TINKI PARTY (mg-*.js)
+   ========================================================================== */
+.mgx{ position:relative; display:flex; flex-direction:column; gap:12px; flex:1; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.mgx__stage{ position:relative; width:100%; aspect-ratio:4 / 3; border-radius:22px; overflow:hidden; background:#241046; }
+.mgx__stage > .tp-board--3d{ position:absolute; inset:0; width:100%; min-width:0; height:100%; aspect-ratio:auto; border-radius:0; box-shadow:none; background:none; cursor:default; }
+.mgx__name{ font:800 1.25rem/1.1 var(--font-display); text-align:center; color:var(--gold); }
+.mgx:not(.mgx--remote, .mgx--tv) .mgx__name{ display:none; }
+.mgx__count{ position:absolute; z-index:4; left:0; right:0; top:22%; text-align:center; font:800 clamp(6rem, 34vw, 11rem)/1 var(--font-display); color:var(--gold); -webkit-text-stroke:0.09em #1a0f2e; paint-order:stroke fill; pointer-events:none; }
+.mgx__pad{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; width:100%; }
+.mgx[data-step="ready"] .mgx__pad{ opacity:0.35; }
+.mgx__msg{ min-height:1.4em; font-weight:700; font-size:1.05rem; text-align:center; }
+.mgx__wait{ color:var(--text-muted); text-align:center; }
+.mgx-big{ width:100%; min-height:132px; padding:0 16px; border:none; border-radius:30px; background:var(--gold); color:var(--ink); font:800 1.7rem/1.1 var(--font-display); box-shadow:0 10px 0 #b07c12; touch-action:none; cursor:pointer; transition:transform 0.08s, box-shadow 0.08s; }
+.mgx-big.is-down, .mgx-big:active:not(:disabled){ transform:translateY(8px); box-shadow:0 2px 0 #b07c12; }
+.mgx-big:disabled{ background:#43355f; color:#cfc3ea; box-shadow:0 10px 0 #2b2042; cursor:default; }
+.mgx--remote .mgx__pad{ min-height:min(560px, 62dvh); }
+.tp--remote.is-live > :is(.tp-hud, .tp-bar){ display:none; }
+/* En la tele: escena a pantalla completa */
+.mgx--tv{ position:absolute; inset:0; }
+.mgx--tv .mgx__stage{ position:absolute; inset:0; aspect-ratio:auto; border-radius:0; }
+.mgx--tv .mgx__name{ position:absolute; z-index:3; top:2.4vh; left:2vw; padding:0.3em 0.8em; border-radius:999px; background:rgba(20,10,36,0.82); font-size:calc(var(--tv) * 1.6); }
+.mgx--tv .mgx__count{ top:28%; font-size:34vh; }
+.tp--tv.is-live > .tp-hud{ display:none !important; }
+.tp--tv.is-playing:has(> .tp-mg.is-result)::before{ background:rgba(20,10,36,0.25); }
+@media (min-width:900px){ .tp-root:not(.tp--tv):has(> .mgx){ width:min(100%, 820px); margin:0 auto; } }
+/* Sin 3D */
+.mgx-flat{ position:absolute; inset:0; margin:0; padding:6% 6%; list-style:none; display:flex; flex-direction:column; justify-content:center; gap:3%; }
+.mgx-flat li{ position:relative; display:flex; justify-content:space-between; gap:10px; padding:0.6em 0.9em; border-radius:14px; background:linear-gradient(90deg, var(--tc) calc(var(--v) * 100%), #3a2a5c 0); color:#fff; font-size:clamp(0.95rem, 1.6vw, 2rem); text-shadow:0 1px 3px #1a0f2e; }
+
+/* Sirve la chela */
+.chela{ position:relative; width:min(46vw, 190px); aspect-ratio:3 / 4; border:6px solid #e9e2fb; border-top:none; border-radius:0 0 26px 26px; clip-path:polygon(-40% -30%, 140% -30%, 140% 0, 100% 0, 91% 100%, 9% 100%, 0 0, -40% 0); background:rgba(233,226,251,0.1); }
+.mgx:not(.mgx--remote, .is-focus) .chela{ display:none; }
+.mgx.is-focus > .mgx__stage{ display:none; }
+.mgx.is-focus .mgx__pad{ min-height:min(520px, 60dvh); }
+.chela__beer{ position:absolute; left:0; right:0; bottom:0; height:calc(var(--fill, 0) * 100%); background:linear-gradient(180deg, #ffc94a, #ee9a12); }
+.chela__beer i{ position:absolute; left:0; right:0; top:-5px; height:14px; border-radius:7px; background:#fffaf0; }
+.chela:not([style*="--fill"]) i{ opacity:0; }
+.chela__line{ position:absolute; left:-4%; right:-4%; bottom:calc(var(--line, 0.7) * 100%); height:5px; margin-bottom:-2px; background:#ff4d6d; box-shadow:0 0 0 2px #1a0f2e; }
+.chela.is-spill{ box-shadow:0 -10px 0 4px #fffaf0; }
