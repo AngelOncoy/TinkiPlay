@@ -16,7 +16,8 @@
 (function () {
   'use strict';
 
-  var BOARD = window.TINKI_BOARD;
+  var BOARDS = window.TINKI_BOARDS, BOARD = BOARDS.peru;
+  function useBoard(id) { BOARD = BOARDS[id] || BOARDS.peru; }
   var TOKENS = [
     { id: 'huaco-erotico', name: 'Huaco erótico', color: '#f4b93f' },
     { id: 'cabeza-clava', name: 'Cabeza clava', color: '#38d996' },
@@ -38,7 +39,7 @@
 
   var TYPE_NAMES = {
     salida: 'la salida', azul: 'una casilla azul', roja: 'una casilla roja', evento: 'un evento',
-    mision: 'una misión', duelo: 'un duelo', tienda: 'la bodega', rata: 'la casilla de la rata', ruleta: 'la ruleta loca'
+    mision: 'una misión', duelo: 'un duelo', tienda: 'la bodega', rata: 'la casilla de la rata', ruleta: 'la ruleta loca', metro: 'el Metropolitano', cajero: 'el cajero'
   };
 
   var game = null;      // estado completo (en el celular que manda)
@@ -128,6 +129,7 @@
     var teams = makeTeams(names);
     game = {
       phase: 'lobby',
+      board: BOARD.id,
       rounds: 12,
       pairs: teams.some(function (t) { return t.length > 1; }),
       people: names.slice(),
@@ -146,6 +148,7 @@
   }
 
   function start() {
+    useBoard(game.board);
     game.players.forEach(function (p) {
       p.node = 'L0'; p.soles = START_SOLES; p.vasos = 0; p.sorbos = 0;
       p.rojas = 0; p.azules = 0; p.double = false;
@@ -162,7 +165,7 @@
     game.steps = 0;
     game.event = null;
     game.bonuses = [];
-    game.log = '¡Empieza la Ruta Tinki! Todos salen con ' + soles(START_SOLES) + '. El vaso cuesta ' + soles(VASO_PRICE) + '.';
+    game.log = '¡Empieza la partida! Tablero: ' + BOARD.name + '. Todos salen con ' + soles(START_SOLES) + '. El vaso cuesta ' + soles(VASO_PRICE) + '.';
     beginTurn();
   }
 
@@ -332,6 +335,10 @@
       return rata(p);
     } else if (t === 'ruleta') {
       return ruleta(p);
+    } else if (t === 'metro') {
+      return metro(p);
+    } else if (t === 'cajero') {
+      return cajero(p);
     }
     endLanding(msg);
   }
@@ -952,10 +959,11 @@
     endLanding(p.name + ' voltea un evento. ' + e.name + ': ' + e.run());
   }
 
-  function spinThen(label, fn) {
+  function spinThen(label, text, fn) {
+    if (!fn) { fn = text; text = label + ' está girando…'; }
     game.phase = 'spinning';
     game.event = label;
-    game.log = label + ' está girando…';
+    game.log = text;
     changed();
     later(fn, 1400);
   }
@@ -987,6 +995,26 @@
     });
   }
 
+  // El Metropolitano: viaje gratis a la siguiente estación
+  function metro(p) {
+    spinThen('El Metropolitano', p.name + ' sube al Metropolitano…', function () {
+      do { p.node = nextNode(p.node); } while (nodeType(p.node) !== 'metro');
+      endLanding(p.name + ' viaja gratis hasta la otra estación.');
+    });
+  }
+  // El cajero: casi siempre da; a veces se traga la tarjeta
+  function cajero(p) {
+    spinThen('El cajero', p.name + ' mete su tarjeta en el cajero…', function () {
+      if (rand(5) === 0) {
+        var n = drink(p, 1);
+        endLanding('El cajero se tragó la tarjeta de ' + p.name + ': no saca nada' + (n ? ' y toma ' + sorbos(n) + '.' : '.'));
+        return;
+      }
+      var got = 2 + rand(7);
+      p.soles += got;
+      endLanding(p.name + ' saca ' + soles(got) + ' del cajero.');
+    });
+  }
   function ruleta(p) {
     spinThen('La ruleta loca', function () {
       var idx = game.players.map(function (q, i) { return i; });
@@ -1079,7 +1107,7 @@
     var r = ranking();
     game.winner = r[0].name;
     game.loser = r[r.length - 1].name;
-    game.log = (pre ? pre.trim() + ' ' : '') + '¡' + game.winner + ' gana la Ruta Tinki con ' + r[0].vasos + (r[0].vasos === 1 ? ' vaso' : ' vasos') + '! ' +
+    game.log = (pre ? pre.trim() + ' ' : '') + '¡' + game.winner + ' gana con ' + r[0].vasos + (r[0].vasos === 1 ? ' vaso' : ' vasos') + '! ' +
       game.loser + ' quedó último: elige entre un fondo o el reto que decida ' + game.winner + '.';
     changed();
   }
@@ -1121,6 +1149,7 @@
         return changed();
       }
       if (action === 'rounds' && host) { game.rounds = +value === 6 ? 6 : 12; return changed(); }
+      if (action === 'board' && host && BOARDS[value]) { game.board = value; useBoard(value); return changed(); }
       if (action === 'start' && host) { start(); return changed(); }
       return false;
     }
@@ -1196,6 +1225,7 @@
     var online = onlineNames();
     var pub = {
       phase: game.phase,
+      board: game.board || 'peru',
       rounds: game.rounds,
       round: game.round || 0,
       turn: game.turn || 0,
@@ -1318,6 +1348,8 @@
     ['tienda', 'Bodega', 'Compras objetos para tus turnos'],
     ['rata', 'La rata', 'Te expropia soles o un vaso'],
     ['ruleta', 'Ruleta loca', 'Dos jugadores intercambian soles o vasos'],
+    ['metro', 'Metropolitano', 'Te lleva gratis a la otra estación'],
+    ['cajero', 'Cajero', 'Sacas de 2 a 8 soles, o se traga tu tarjeta y tomas'],
     ['atajo', 'Atajo', 'Cuesta 5 soles y acorta camino']
   ];
 
@@ -1340,8 +1372,8 @@
   function renderFlatBoard(pub) {
     var board = el('div', 'tp-board');
     var bg = el('img', 'tp-board__bg');
-    bg.src = '/tablero/ruta-tinki.svg';
-    bg.alt = 'Tablero Ruta Tinki';
+    bg.src = BOARD.art;
+    bg.alt = 'Tablero ' + BOARD.name;
     bg.draggable = false;
     board.appendChild(bg);
     if (pub.vaso !== undefined) {
@@ -1375,7 +1407,7 @@
     });
     // Centro del tablero: el dado en grande
     var centerDice = pub.die && ['rolling', 'moving', 'choose', 'buy'].indexOf(pub.phase) !== -1;
-    var center = el('div', 'tp-center' + (centerDice ? ' has-dice' : ''));
+    var center = el('div', 'tp-center tp-center--' + BOARD.id + (centerDice ? ' has-dice' : ''));
     if (centerDice) {
       var dice = el('div', 'tp-dice' + (pub.phase === 'rolling' ? ' is-rolling' : ''));
       pub.die.forEach(function (v) { dice.appendChild(dieFace(v)); });
@@ -1385,7 +1417,7 @@
         center.appendChild(el('span', 'tp-center__steps', sum === 1 ? 'Avanza 1 casilla' : 'Avanza ' + sum + ' casillas'));
       }
     } else {
-      center.appendChild(el('span', 'tp-center__title', 'Ruta Tinki'));
+      center.appendChild(el('span', 'tp-center__title', BOARD.name));
       center.appendChild(el('span', 'tp-center__sub', 'Junta 20 soles y compra el vaso'));
     }
     board.appendChild(center);
@@ -1440,7 +1472,9 @@
     var d = el('details', 'tp-legend');
     d.appendChild(el('summary', '', '¿Qué hace cada casilla?'));
     var list = el('div', 'tp-legend__list');
+    var here = ['vaso', 'atajo'].concat(BOARD.loop.map(function (c) { return c.t; }));
     TYPE_LEGEND.forEach(function (t) {
+      if (here.indexOf(t[0]) === -1) return;
       var row = el('div', 'tp-legend__row');
       row.appendChild(el('span', 'tp-legend__dot tp-legend__dot--' + t[0]));
       var tx = el('span', '');
@@ -1722,6 +1756,7 @@
   function render(root, pub, me, priv, send, opts) {
     opts = opts || {};
     lastRender = [root, pub, me, priv, send, opts];
+    if (pub) useBoard(pub.board);
     // Minijuego 3D en curso: la pantalla ya está armada, solo se actualiza
     var is3d = pub && pub.phase === 'mg' && !!window.TinkiMg.games[pub.mg.id];
     var inPlay = is3d && ['ready', 'play', 'end'].indexOf(pub.mg.step) !== -1;
@@ -1741,7 +1776,7 @@
     root.classList.toggle('tp--remote', remote);
     root.classList.toggle('is-playing', pub.phase !== 'lobby');
     root.classList.toggle('is-live', inPlay);
-    if (!remote && window.Tinki3D) window.Tinki3D.load(); // se adelanta mientras eligen ficha
+    if (!remote && window.Tinki3D) window.Tinki3D.load(pub.board); // se adelanta mientras eligen ficha
     var dock = el('div', 'tp-dock');
 
     /* ---------------- Sala de espera ---------------- */
@@ -1775,8 +1810,23 @@
       root.appendChild(how);
       root.appendChild(legend());
       if (host) {
-        dock.appendChild(stable(kept, 'lobby-dock:' + pub.rounds, function () {
+        dock.appendChild(stable(kept, 'lobby-dock:' + pub.rounds + pub.board, function () {
           var w = el('div', 'tp-dock__inner');
+          var maps = el('div', 'tp-boards');
+          maps.setAttribute('role', 'radiogroup');
+          maps.setAttribute('aria-label', 'Tablero');
+          Object.keys(BOARDS).forEach(function (id) {
+            var on = pub.board === id, c = el('button', 'tp-boards__opt' + (on ? ' is-on' : '')), pic = el('img', '');
+            c.type = 'button';
+            c.setAttribute('role', 'radio');
+            c.setAttribute('aria-checked', on ? 'true' : 'false');
+            pic.src = BOARDS[id].art; pic.alt = '';
+            c.appendChild(pic);
+            c.appendChild(el('span', '', BOARDS[id].name));
+            c.addEventListener('click', function () { send('board', id); });
+            maps.appendChild(c);
+          });
+          w.appendChild(maps);
           var seg = el('div', 'tp-seg');
           seg.setAttribute('role', 'radiogroup');
           seg.setAttribute('aria-label', 'Rondas');
@@ -1793,7 +1843,7 @@
           return w;
         }));
       } else {
-        dock.appendChild(el('p', 'tp-dock__wait', 'El anfitrión empieza la partida.'));
+        dock.appendChild(el('p', 'tp-dock__wait', 'Tablero: ' + BOARD.name + '. El anfitrión empieza la partida.'));
       }
       root.appendChild(dock);
       return;
@@ -2068,7 +2118,7 @@
     var box = el('div', 'mp-box');
     box.appendChild(el('p', 'mp-box__title', 'Tienen una partida a medias'));
     box.appendChild(el('p', 'mp-box__text', 'Ronda ' + Math.min(saved.round, saved.rounds) + ' de ' + saved.rounds + '. Le toca a ' + saved.players[saved.turn].name + '.'));
-    box.appendChild(btn('Continuar', 'btn-primary btn-large', function () { game = saved; changed(); }));
+    box.appendChild(btn('Continuar', 'btn-primary btn-large', function () { game = saved; useBoard(game.board); changed(); }));
     box.appendChild(btn('Empezar otra', 'btn-secondary btn-large', function () { dropSave(); newLobby(names); changed(); }));
     root.appendChild(box);
   }
@@ -2078,7 +2128,7 @@
     if (preloaded) return;
     preloaded = true;
     TOKENS.forEach(function (t) { var i = new Image(); i.src = '/tablero/fichas/' + t.id + '.svg'; });
-    ['/tablero/ruta-tinki.svg', '/tablero/vaso.svg'].forEach(function (src) { var i = new Image(); i.src = src; });
+    Object.keys(BOARDS).map(function (id) { return BOARDS[id].art; }).concat('/tablero/vaso.svg').forEach(function (src) { var i = new Image(); i.src = src; });
   }
 
   function open() {

@@ -4,7 +4,8 @@
 // Dibuja la misma partida que tablero.js: recibe el estado público y
 // anima lo que cambió (saltos, dado, vaso, soles). No decide nada.
 //
-// - La isla tiene costa, sierra y selva; la ruta sale de tablero-data.js
+// - Cada tablero tiene su tema (THEMES): suelo, luz y paisaje. La Ruta
+//   Tinki es una isla con costa, sierra y selva. La ruta sale de tablero-data.js
 //   y las casillas usan el mismo dibujo que el tablero 2D.
 // - En pantallas echadas el tablero se gira para llenar el ancho.
 // - Si no hay WebGL o el equipo no da la talla, tablero.js usa el 2D.
@@ -12,7 +13,7 @@
 (function () {
   'use strict';
 
-  var BOARD = window.TINKI_BOARD;
+  var BOARDS = window.TINKI_BOARDS, BOARD = BOARDS.peru;
   var KIT = window.TinkiFichas3D;
   var W = 18.4, L = 22.2;          // tamaño del tablero en el mundo
   var ISLAND = { cx: -2.4, hx: 13.6, hz: 13.6, r: 5 };
@@ -32,6 +33,7 @@
   function at(p) { return { x: (p.x - 50) / 100 * W, z: (p.y - 50) / 100 * L }; }
   // Costa abajo, sierra al medio, selva arriba
   function level(z) {
+    if (BOARD.id === 'lima') return 0.62; // la ciudad es plana
     var u = z / L * 100 + 50;
     return 0.42 + 1.3 * (1 - smooth(56, 80, u)) - 0.75 * (1 - smooth(20, 44, u));
   }
@@ -51,7 +53,7 @@
     }
     g = g.toNonIndexed();
     p = g.attributes.position;
-    var tones = { arena: ['#f0d49a', '#e8c884'], sierra: ['#a9b25f', '#98a552'], selva: ['#46a866', '#3b985a'] };
+    var theme = THEMES[BOARD.id], tones = theme.ground || { arena: ['#f0d49a', '#e8c884'], sierra: ['#a9b25f', '#98a552'], selva: ['#46a866', '#3b985a'] };
     var col = new Float32Array(p.count * 3), c = new THREE.Color();
     for (var t = 0; t < p.count; t += 3) {
       var mx = (p.getX(t) + p.getX(t + 1) + p.getX(t + 2)) / 3, mz = (p.getZ(t) + p.getZ(t + 1) + p.getZ(t + 2)) / 3;
@@ -105,6 +107,55 @@
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
     return g;
+  }
+
+  // Luz, camino y mar de cada tablero
+  var THEMES = {
+    peru: { fog: '#4a2b78', sky: ['#cdbbff', '#7a5a4a', 1.5], sun: ['#ffe3b3', 2.6], sea: '#2f6fd0', foam: 0.55, road: ['#fff0cf', '#4b3580'], cut: ['#f4b93f', '#6b4a2a'] },
+    lima: { fog: '#1a1f4d', sky: ['#a9b4ff', '#5a4a8a', 1.35], sun: ['#c7d2ff', 1.5], sea: '#173a78', foam: 0.3, road: ['#ffd27a', '#2f2f55'], cut: ['#ff9f43', '#2a2a4c'],
+      ground: { arena: ['#8d84b5', '#847bab'], sierra: ['#5f588f', '#585187'], selva: ['#5f588f', '#585187'] } }
+  };
+  // Lima de noche: casonas y parque al medio; edificios altos por fuera, donde no tapan casillas
+  function city() {
+    var b = KIT.decor(THREE), g = KIT.decor(THREE), y = level(0), i; // g: lo que brilla (ventanas, faroles)
+    var walls = ['#7a6cc4', '#c76b98', '#5f86d8', '#d9904f', '#8a5fc0', '#4fa39a'], lit = ['#ffd27a', '#ffe9b0', '#ffb35c', '#a8dcff'];
+    function P(px, py) { return at({ x: px, y: py }); }
+    function tower(px, py, w, h, d, n) {
+      var p = P(px, py), r, c;
+      b.box(walls[n % 6], w, h, d, p.x, y + h / 2, p.z); b.box('#2b2452', w + 0.12, 0.14, d + 0.12, p.x, y + h, p.z);
+      if (n % 3 === 0) b.box('#9a92c8', w * 0.3, 0.5, d * 0.3, p.x, y + h + 0.25, p.z);
+      for (r = 0.42; r < h - 0.25; r += 0.52) {
+        for (c = 0; c < Math.floor(w / 0.42); c++) if ((r * 100 + c * 7 + n * 13 | 0) % 5) g.box(lit[(c + n + (r * 10 | 0)) % 4], 0.2, 0.26, 0.04, p.x + (c - (Math.floor(w / 0.42) - 1) / 2) * 0.42, y + r, p.z + d / 2);
+        for (c = 0; c < Math.floor(d / 0.42); c++) if ((r * 100 + c * 11 + n * 5 | 0) % 5) g.box(lit[(c + n * 2) % 4], 0.04, 0.26, 0.2, p.x + w / 2, y + r, p.z + (c - (Math.floor(d / 0.42) - 1) / 2) * 0.42);
+      }
+    }
+    function lamp(px, py) { var p = P(px, py); b.cyl('#2b2452', 0.05, 0.07, 1.3, p.x, y + 0.65, p.z, null, 6); g.ball('#ffe9b0', 0.17, p.x, y + 1.4, p.z); }
+    function palm(px, py, s, t) { var p = P(px, py); b.palmera(p.x, y, p.z, s, t); }
+    eachTile(function (id, c, r) { var p = at(c); b.cyl('#fff6e2', r + 0.08, r + 0.14, TILE_TOP, p.x, y + TILE_TOP / 2, p.z, null, 24); });
+    // Plaza Mayor: pileta, jardines y palmeras
+    var m = P(50, 77);
+    [[-2.7, -1], [2.7, -1], [-2.7, 1.3], [2.7, 1.3]].forEach(function (q) { b.box('#3f9c5e', 2.1, 0.1, 1.4, m.x + q[0], y + 0.05, m.z + q[1]); b.ball('#ff7ac6', 0.16, m.x + q[0] - 0.5, y + 0.16, m.z + q[1]); b.ball('#ffd34d', 0.16, m.x + q[0] + 0.5, y + 0.16, m.z + q[1]); });
+    b.cyl('#d8cff5', 1.25, 1.35, 0.26, m.x, y + 0.13, m.z, null, 20); g.cyl('#7fd0ff', 1.08, 1.08, 0.06, m.x, y + 0.26, m.z, null, 20);
+    b.cyl('#d8cff5', 0.2, 0.3, 0.9, m.x, y + 0.6, m.z, null, 10); b.cyl('#d8cff5', 0.6, 0.3, 0.16, m.x, y + 1.02, m.z, null, 16); g.ball('#bfe8ff', 0.2, m.x, y + 1.24, m.z);
+    [[24, 71, 0.85, 1], [76, 71, 0.85, 3], [25, 84, 0.8, 4], [75, 84, 0.8, 2]].forEach(function (q) { palm(q[0], q[1], q[2], q[3]); });
+    // Casonas con balcón y la catedral, bajitas para no tapar la ruta
+    var k = P(50, 35), s;
+    b.box('#f2dfb8', 2.6, 1, 1.5, k.x, y + 0.5, k.z);
+    for (s = -1; s < 2; s += 2) { b.box('#f2dfb8', 0.7, 1.7, 0.7, k.x + s * 1.35, y + 0.85, k.z + 0.3); b.cone('#c98b57', 0.5, 0.6, k.x + s * 1.35, y + 2, k.z + 0.3, [0, Math.PI / 4, 0], 4); g.box('#ffd27a', 0.22, 0.34, 0.04, k.x + s * 1.35, y + 1.2, k.z + 0.66); }
+    b.cone('#c98b57', 0.9, 0.5, k.x, y + 1.25, k.z + 0.3, [0, Math.PI / 4, 0], 4); g.box('#ffb35c', 0.42, 0.62, 0.04, k.x, y + 0.31, k.z + 0.76); g.box('#ffb35c', 0.04, 0.5, 0.42, k.x + 1.72, y + 0.4, k.z + 0.3);
+    [[25, 36, '#d9904f'], [76, 36, '#5f86d8'], [31, 15, '#c76b98'], [68, 15, '#4fa39a']].forEach(function (q, n) {
+      var p = P(q[0], q[1]); b.box(q[2], 1.7, 0.95, 1, p.x, y + 0.48, p.z); b.box('#f6f0e4', 1.8, 0.12, 1.1, p.x, y + 1, p.z); b.box('#6b3f22', 0.6, 0.4, 0.28, p.x - 0.4, y + 0.62, p.z + 0.6); b.box('#6b3f22', 0.28, 0.4, 0.6, p.x + 0.95, y + 0.62, p.z);
+      g.box('#ffd27a', 0.26, 0.42, 0.04, p.x + 0.4, y + 0.3, p.z + 0.52); g.box(lit[n % 4], 0.4, 0.2, 0.04, p.x - 0.4, y + 0.64, p.z + 0.75);
+    });
+    [[50, 14], [40, 40], [61, 40], [38, 66], [62, 66], [36, 88], [64, 88], [1, 49], [99, 49]].forEach(function (q) { lamp(q[0], q[1]); });
+    // Edificios: al costado izquierdo (el fondo cuando la pantalla está echada) y en las muescas del reloj
+    for (i = 0; i < 15; i++) tower(-9 - (i % 3) * 9.5, 4 + Math.floor(i / 3) * 21 + (i % 3) * 5, 1.25 + (i * 7 % 3) * 0.2, 1.9 + (i % 3) * 1.35 + (i * 5 % 4) * 0.5, 1.4, i);
+    tower(5, 54.4, 1.3, 1.5, 1.6, 2); tower(94.5, 54.4, 1.3, 1.1, 1.6, 4);
+    // El Morro con su cruz encendida
+    var c = P(-31, 101); b.cone('#6b5a94', 2.6, 2.6, c.x, y + 1.1, c.z, [0, 0.4, 0], 7); g.box('#ffe9b0', 0.12, 1.2, 0.12, c.x, y + 2.9, c.z); g.box('#ffe9b0', 0.12, 0.12, 0.7, c.x, y + 3.05, c.z); g.box('#ffe9b0', 0.7, 0.12, 0.12, c.x, y + 3.05, c.z);
+    [[14, 109, 0.5], [109, 82, 1.3]].forEach(function (q) { var p = P(q[0], q[1]); b.caballito(p.x, 0, p.z, 1, q[2]); });
+    b.glow = g.geometry();
+    return b;
   }
 
   function scenery() {
@@ -189,7 +240,7 @@
   /* ==========================================================================
      MONTAJE
      ========================================================================== */
-  function build(boardTex) {
+  function build() {
     var s = { tokens: {}, tweens: [], quality: 2, slow: 0, frames: 0, phase: null, wide: null, zoom: 1, near: null, overview: false, bits: [] };
     s.el = document.createElement('div');
     s.el.className = 'tp-board tp-board--3d';
@@ -204,7 +255,8 @@
     s.scene.fog = new THREE.Fog('#4a2b78', 38, 95);
     s.camera = new THREE.PerspectiveCamera(32, 1, 1, 160);
 
-    s.scene.add(new THREE.HemisphereLight('#cdbbff', '#7a5a4a', 1.5));
+    s.sky = new THREE.HemisphereLight('#cdbbff', '#7a5a4a', 1.5);
+    s.scene.add(s.sky);
     s.sun = new THREE.DirectionalLight('#ffe3b3', 2.6);
     s.sun.position.set(-13, 24, 12);
     s.sun.castShadow = true;
@@ -217,24 +269,9 @@
     s.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     s.land = new THREE.Group();
     s.scene.add(s.land);
-    function mesh(g, m, cast, receive) { var o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = receive; s.land.add(o); return o; }
-    mesh(terrain(), s.mat, false, true);
-    var loop = BOARD.loop.map(at);
-    var paint = function (c) { return new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }); };
-    mesh(ribbon(loop, true, 2.0, 0.05), paint('#fff0cf'), false, true);
-    mesh(ribbon(loop, true, 1.72, 0.08), paint('#4b3580'), false, true);
-    BOARD.shortcuts.forEach(function (sc) {
-      var line = [BOARD.loop[sc.from]].concat(sc.cells, [BOARD.loop[sc.to]]).map(at);
-      mesh(ribbon(line, false, 1.35, 0.03), paint('#f4b93f'), false, true);
-      mesh(ribbon(line, false, 1.1, 0.045), paint('#6b4a2a'), false, true);
-    });
-    mesh(scenery(), s.mat, true, true);
-    s.top = mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ map: boardTex }), false, true);
     s.sea = new THREE.Mesh(new THREE.CircleGeometry(120, 48), new THREE.MeshLambertMaterial({ color: '#2f6fd0' }));
     s.sea.rotation.x = -Math.PI / 2;
     s.scene.add(s.sea);
-    s.foam = new THREE.Mesh(foamRing(), new THREE.MeshBasicMaterial({ color: '#dff1ff', transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
-    s.land.add(s.foam);
 
     s.vaso = new THREE.Mesh(KIT.vaso(THREE), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#7a4a00', emissiveIntensity: 0.55 }));
     s.vaso.castShadow = true;
@@ -257,6 +294,40 @@
     else window.addEventListener('resize', resize);
     s.el.addEventListener('click', function () { s.overview = !s.overview; }); // un toque aleja o acerca
     return s;
+  }
+  // Monta el tablero vigente (BOARD) y quita el anterior
+  function dress(s, boardTex) {
+    var theme = THEMES[BOARD.id];
+    s.land.children.slice().forEach(function (o) {
+      s.land.remove(o);
+      o.geometry.dispose();
+      if (o.material !== s.mat) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+    });
+    s.board = BOARD.id;
+    s.scene.fog.color.set(theme.fog);
+    s.sky.color.set(theme.sky[0]); s.sky.groundColor.set(theme.sky[1]); s.sky.intensity = theme.sky[2];
+    s.sun.color.set(theme.sun[0]); s.sun.intensity = theme.sun[1];
+    s.sea.material.color.set(theme.sea);
+    s.renderer.domElement.setAttribute('aria-label', 'Tablero ' + BOARD.name + ' en 3D');
+    function mesh(g, m, cast, receive) { var o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = receive; s.land.add(o); return o; }
+    function paint(c) { return new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }); }
+    mesh(terrain(), s.mat, false, true);
+    var loop = BOARD.loop.map(at);
+    mesh(ribbon(loop, true, 2.0, 0.05), paint(theme.road[0]), false, true);
+    mesh(ribbon(loop, true, 1.72, 0.08), paint(theme.road[1]), false, true);
+    BOARD.shortcuts.forEach(function (sc) {
+      var line = [BOARD.loop[sc.from]].concat(sc.cells, [BOARD.loop[sc.to]]).map(at);
+      mesh(ribbon(line, false, 1.35, 0.03), paint(theme.cut[0]), false, true);
+      mesh(ribbon(line, false, 1.1, 0.045), paint(theme.cut[1]), false, true);
+    });
+    if (BOARD.id === 'lima') {
+      var lima = city();
+      mesh(lima.geometry(), s.mat, true, true);
+      mesh(lima.glow, new THREE.MeshBasicMaterial({ vertexColors: true }), false, false);
+    } else mesh(scenery(), s.mat, true, true);
+    s.top = mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ map: boardTex, emissive: '#ffffff', emissiveMap: boardTex, emissiveIntensity: BOARD.id === 'lima' ? 0.35 : 0 }), false, true);
+    s.foam = mesh(foamRing(), new THREE.MeshBasicMaterial({ color: '#dff1ff', transparent: true, opacity: theme.foam, side: THREE.DoubleSide }), false, false);
+    s.wide = null; s.size = { w: 0, h: 0 }; s.near = null; s.vasoAt = undefined; // se vuelve a medir y a acomodar todo
   }
   function foamRing() {
     var pts = [], n = 120, pos = [], idx = [];
@@ -302,6 +373,7 @@
       s.arena.sized = false;
       return;
     }
+    if (!s.board) return;
     s.camera.aspect = w / h;
     s.camera.updateProjectionMatrix();
     var wide = w > h;
@@ -702,26 +774,45 @@
         ok(c);
       };
       img.onerror = fail;
-      img.src = '/tablero/ruta-tinki.svg';
+      img.src = BOARD.art;
     });
   }
-  function load() {
+  function texture(canvas) {
+    var tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
+  function load(id) {
+    if (BOARDS[id]) BOARD = BOARDS[id];
+    if (S && !broken && S.board !== BOARD.id && wearing !== BOARD.id) wear(); // cambió el tablero en la sala de espera
     if (loading || broken) return;
     if (!hasWebGL()) { broken = true; return; }
-    loading = Promise.all([import('/vendor/three.module.min.js'), loadBoardArt()]).then(function (r) {
-      THREE = r[0];
-      var tex = new THREE.CanvasTexture(r[1]);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      S = build(tex);
-      announce();
+    loading = import('/vendor/three.module.min.js').then(function (m) {
+      THREE = m;
+      S = build();
+      return wear();
     }).catch(function (e) { console.warn('[Tinki 3D]', e); broken = true; });
   }
+  // Pone el dibujo del tablero elegido; si lo cambian mientras carga, vale el último
+  function wear() {
+    var id = BOARD.id;
+    wearing = id;
+    return loadBoardArt().then(function (art) {
+      if (BOARD.id !== id) return;
+      wearing = null;
+      dress(S, texture(art));
+      announce();
+    }).catch(function (e) { console.warn('[Tinki 3D]', e); broken = true; announce(); });
+  }
+  var wearing = null;
 
   // Devuelve el tablero 3D al día, o null mientras no esté listo
   function view(pub, opts) {
     if (broken) return null;
+    if (BOARDS[pub.board]) BOARD = BOARDS[pub.board];
     if (!S) { load(); return null; }
+    if (S.board !== BOARD.id) { if (wearing !== BOARD.id) wear(); return null; } // mientras, tablero.js usa el 2D
     if (S.arena) { dropArena(); S.size.w = 0; }
     if (S.tv !== !!opts.tv) { S.tv = !!opts.tv; S.size.w = 0; }
     S.next = pub;
