@@ -28,10 +28,14 @@
     var storeKey = 'tinkiplay_shown_' + key;
     return {
       draw: function () {
-        var pool = source();
+        var base = source(), own = window.TinkiFrases ? window.TinkiFrases.of(key) : [], pool = base.concat(own);
         var shown = safeGet(storeKey, []).filter(function (t) { return pool.indexOf(t) > -1; });
         var left = pool.filter(function (t) { return shown.indexOf(t) === -1; });
         if (!left.length) { shown = []; left = pool.slice(); }
+        // Las que agregó el grupo salen seguido, cerca de una de cada tres
+        var ours = left.filter(function (t) { return own.indexOf(t) > -1; }), rest = left.filter(function (t) { return own.indexOf(t) === -1; });
+        if (!rest.length) { shown = shown.filter(function (t) { return base.indexOf(t) === -1; }); rest = base.slice(); }
+        left = ours.length && Math.random() < 0.35 ? ours : rest;
         var pick = left[Math.floor(Math.random() * left.length)];
         shown.push(pick);
         safeSet(storeKey, shown);

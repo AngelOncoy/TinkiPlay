@@ -2270,3 +2270,31 @@ body.is-tv:has(#screen-mini.active) .tv-side{ display:none; }
   .mgx.mgx--torre:is(.mgx--remote, .is-focus) .mgx__pad > .torre{ grid-column:1; grid-row:1 / span 4; align-self:center; } .mgx.mgx--torre:is(.mgx--remote, .is-focus) .mgx__pad > :is(.mgx__msg, .torre__gauge, .mgx-big){ grid-column:2; grid-row:auto; }
   .mgx--torre .torre__b{ height:min(42px, 8.5dvh); } .mgx--torre:not(.mgx--remote) .torre__b{ height:min(36px, 8dvh); }
 }
+
+/* Tus frases (frases.js) */
+.mode-row--wide{ width:100%; text-align:left; }
+.frases{ position:fixed; inset:0; width:min(100vw, 620px); height:100dvh; max-width:none; max-height:none; margin:0 auto; padding:0 18px calc(18px + env(safe-area-inset-bottom)); border:none; background:var(--felt); color:var(--text-primary); overflow:hidden; }
+.frases[open]{ display:flex; flex-direction:column; gap:12px; }
+.frases::backdrop{ background:rgba(10,5,20,0.8); }
+.frases__head{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:calc(14px + env(safe-area-inset-top)); }
+.frases__head h2{ font-family:var(--font-display); font-size:1.4rem; }
+.frases__head .btn{ width:auto; min-height:44px; padding:0 20px; }
+.frases__tabs{ display:flex; flex-wrap:wrap; gap:8px; }
+.frases__status{ min-height:1.6em; color:var(--text-muted); font-size:0.92rem; }
+.frases__status .link-btn{ display:inline; min-height:0; padding:4px 6px; }
+.frases__status .link-btn.hidden{ display:none; }
+.frases__list{ flex:1; margin:0; padding:0; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:8px; list-style:none; overscroll-behavior:contain; }
+.frases__list li{ display:flex; align-items:center; gap:10px; padding:6px 6px 6px 14px; border-radius:14px; background:rgba(255,255,255,0.07); line-height:1.35; }
+.frases__list li > span{ flex:1; min-width:0; overflow-wrap:anywhere; }
+.frases__list li.frases__empty{ padding:14px; background:none; color:var(--text-muted); }
+.frases__del{ flex:none; display:grid; place-items:center; width:44px; height:44px; border:none; border-radius:12px; background:none; color:var(--text-muted); cursor:pointer; }
+.frases__del:focus-visible{ outline:2px solid var(--gold); }
+body.is-tv #btn-frases{ display:none; }
+
+/* Tinki Party: elegir tablero */
+.tp-boards{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.tp-boards__opt{ display:flex; align-items:center; gap:10px; min-height:60px; padding:6px 10px 6px 6px; border:2px solid var(--panel-line); border-radius:14px; background:var(--panel); color:var(--text-primary); font:inherit; font-weight:700; text-align:left; line-height:1.2; cursor:pointer; }
+.tp-boards__opt img{ width:40px; height:48px; border-radius:8px; }
+.tp-boards__opt.is-on{ border-color:var(--gold); background:#3b2b5e; }
+.tp-legend__dot--metro{ background:#ff9f43; } .tp-legend__dot--cajero{ background:#1fb5a8; }
+.tp-center--lima{ top:29%; bottom:49%; }
