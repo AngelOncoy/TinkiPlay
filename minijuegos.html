@@ -77,7 +77,7 @@
   .personal #view { display:block; position:fixed; inset:0; width:100%; height:100%; }
   .personal header { position:relative; }
   .personal .controls { position:fixed; left:0; right:0; bottom:0; padding:16px 20px calc(24px + env(safe-area-inset-bottom)); justify-content:space-between; align-items:flex-end; flex-wrap:nowrap; }
-  .personal #stick { width:150px; height:150px; opacity:.9; }
+  .personal #stick { width:150px; height:150px; }
   .personal #fire { width:112px; height:112px; font-size:1.05rem; padding:0; opacity:.92; }
   .personal.owner #invite-open { display:block; position:relative; align-self:flex-start; min-height:44px; background:var(--panel); color:var(--text); border:1px solid var(--line); }
   .personal.owner #invite.on { display:grid; position:fixed; inset:0; z-index:2; align-content:center; justify-items:center; gap:16px; background:var(--felt-deep); padding:20px; text-align:center; overflow:auto; }
@@ -101,6 +101,8 @@
     body:has(#pad.on) #toast { transform:translateX(-50%) rotate(90deg); bottom:50%; }
   }
   #stick, body #fire { flex:none; }
+  #stick { opacity:.55; pointer-events:none; transition:opacity .12s ease; } body #stick.is-held { opacity:1; }
+  body.personal #stick.is-held { opacity:.75; }
   body:not(.personal) #stick { width:min(230px, calc(var(--sh) * 58)); height:min(230px, calc(var(--sh) * 58)); }
   body:not(.personal) #fire { width:min(200px, calc(var(--sh) * 52)); height:min(200px, calc(var(--sh) * 52)); }
   #pad .controls { padding-inline:clamp(0px, 4%, 40px); }
@@ -270,6 +272,7 @@
   var TELE = window.parent !== window ? params.get('tele') : null;
   var AUTO_NAME = window.parent !== window ? params.get('nombre') : null;
   var EMBEDDED = !!(TELE || AUTO_NAME);
+  var PORTRAIT = matchMedia('(orientation:portrait)');
   var W = 1280, H = 720, R = 26, SPEED = 210;
   var WALLS = [[300, 150, 60, 200], [920, 370, 60, 200], [540, 330, 200, 60], [540, 100, 200, 40], [540, 580, 200, 40]];
   var SNAP_EVERY = 170; // fotos del juego a los celulares (modo personal), unas 6 por segundo
@@ -654,7 +657,6 @@
     if (banner_) banner(g, banner_, c.clientWidth / 2, c.clientHeight / 2 - 60, 26);
   }
 
-  var PORTRAIT = matchMedia('(orientation:portrait)');
   // Joystick y botón: sirven igual para el anfitrión y para los invitados
   function setupPad(onDir, onFire, onAct, isDirect) {
     var taps = 0, holding = false, corkKey = '', hadTurn = false;
@@ -671,26 +673,51 @@
         if (dir !== sentDir) { sentDir = dir; lastSend = Date.now(); onDir(dir); flush(); }
       }, Math.max(0, lastSend + (isDirect && isDirect() ? SEND_DIRECT : SEND_EVERY) - Date.now()));
     }
-    var stick = $('stick'), knob = $('knob'), pointer = null;
+    // Joystick flotante: toda la mitad izquierda sirve y el centro es donde se
+    // apoya el pulgar. Si el dedo se aleja, la base lo sigue.
+    var stick = $('stick'), knob = $('knob'), zone = $('pad'), pointer = null, home = null, cx = 0, cy = 0;
+    // Punto del dedo en las medidas del control, que en vertical está girado
+    function local(e) { return PORTRAIT.matches ? [e.clientY, window.innerWidth - e.clientX] : [e.clientX, e.clientY]; }
+    function restCenter() {
+      stick.style.transform = '';
+      var r = stick.getBoundingClientRect();
+      return local({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
+    }
+    function place() { stick.style.transform = 'translate(' + (cx - home[0]) + 'px,' + (cy - home[1]) + 'px)'; }
     function move(e) {
       if (e.pointerId !== pointer) return;
-      var r = stick.getBoundingClientRect(), max = r.width * 0.35;
-      var x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
-      if (PORTRAIT.matches) { var up = x; x = y; y = -up; } // el control está girado
-      var len = Math.hypot(x, y), k = len > max ? max / len : 1;
+      var at = local(e), max = stick.offsetWidth * 0.35, x = at[0] - cx, y = at[1] - cy, len = Math.hypot(x, y);
+      if (len > max * 1.35) { // la base se arrastra detrás del dedo: cambiar de lado es inmediato
+        var pull = 1 - max * 1.35 / len;
+        cx += x * pull; cy += y * pull; x = at[0] - cx; y = at[1] - cy; len = max * 1.35;
+        place();
+      }
+      var k = len > max ? max / len : 1;
       knob.style.transform = 'translate(' + x * k + 'px,' + y * k + 'px)';
-      dir = len < max * 0.3 ? -1 : (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
+      dir = len < max * 0.25 ? -1 : (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
       flush();
     }
     function release(e) {
-      if (e.pointerId !== pointer) return;
-      pointer = null; dir = -1; knob.style.transform = '';
+      if (e && e.pointerId !== pointer) return;
+      pointer = null; dir = -1; knob.style.transform = stick.style.transform = '';
+      stick.classList.remove('is-held');
       flush();
     }
-    stick.addEventListener('pointerdown', function (e) { pointer = e.pointerId; stick.setPointerCapture(pointer); move(e); });
-    stick.addEventListener('pointermove', move);
-    stick.addEventListener('pointerup', release);
-    stick.addEventListener('pointercancel', release);
+    zone.addEventListener('pointerdown', function (e) {
+      if (pad() !== 'move' || pointer !== null || e.target.closest('button, #invite')) return;
+      var at = local(e);
+      if (at[0] > zone.offsetWidth * 0.55) return;
+      pointer = e.pointerId;
+      try { zone.setPointerCapture(pointer); } catch (err) {}
+      home = restCenter(); cx = at[0]; cy = at[1];
+      place();
+      stick.classList.add('is-held');
+      move(e);
+    });
+    zone.addEventListener('pointermove', move);
+    zone.addEventListener('pointerup', release);
+    zone.addEventListener('pointercancel', release);
+    PORTRAIT.addEventListener('change', function () { release(); }); // giró el celular: el centro ya no vale
     function shoot() {
       if (Date.now() - lastFire < 600) return;
       lastFire = Date.now();
@@ -710,7 +737,7 @@
     fire.addEventListener('click', function (e) { if (e.detail === 0 && pad() === 'move') shoot(); }); // teclado
     return {
       resend: function () { sentDir = -1; flush(); },
-      game: function (action, kind, name) { document.body.dataset.pad = kind; fire.textContent = action; holding = false; taps = 0; corkKey = ''; $('cork-title').textContent = 'Ya empieza: mira las reglas'; $('cork-load').textContent = LOOK.THEMES.ruleta.how; $('cork-targets').textContent = $('cork-secret').textContent = ''; $('item').disabled = true; theme(name); },
+      game: function (action, kind, name) { document.body.dataset.pad = kind; fire.textContent = action; holding = false; taps = 0; corkKey = ''; if (pointer !== null) release(); $('cork-title').textContent = 'Ya empieza: mira las reglas'; $('cork-load').textContent = LOOK.THEMES.ruleta.how; $('cork-targets').textContent = $('cork-secret').textContent = ''; $('item').disabled = true; theme(name); },
       me: function (m) {
         if (m.turn && !hadTurn) { LOOK.play('turno'); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
         hadTurn = !!m.turn;
