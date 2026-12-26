@@ -116,6 +116,7 @@ Salen al final de cada ronda junto a los de siempre, sin repetirse hasta que sal
 | **¿Cuánto cuesta?** | Tres productos peruanos: cada uno pone su precio en secreto. El más cercano gana y el más lejano toma. Los precios se editan en `precios.js`. |
 | **Que no te chape el huaico** | Cinco carriles y piedras que avisan con su sombra, cada vez más rápido. El último en pie gana; el primero en caer toma. Necesita un celular por persona. |
 | **Carrera de combis** | Acelerar y frenar: para en los paraderos, cuidado con baches y semáforos. Cobran las primeras y toma la última. Necesita un celular por persona. |
+| **Jala la soga** | Dos equipos al azar; se jala tocando al ritmo. El equipo que pierde cae al barro y toma. Desde 4 fichas y con un celular por persona. |
 
 ## Stack
 
