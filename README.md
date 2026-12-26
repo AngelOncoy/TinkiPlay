@@ -65,8 +65,8 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 | **Tinki Party** | El tablero de la previa, como Mario Party: de 2 a 8 fichas peruanas (huaco erótico, cabeza clava, mototaxi, combi, llama, carretilla, rata con terno y cuy) recorren la Ruta Tinki con dado. Las azules dan soles, las rojas quitan soles y te hacen tomar, y hay eventos (Temblor, Huaico, Pollada…), la rata con terno, la ruleta loca, atajos de 5 soles y las últimas 5 rondas. Con 20 soles compras el vaso; gana quien junte más vasos en 12 rondas (o 6). Con sala cada uno tira desde su celular; sin sala se pasa el celular. |
 | **Todito** | Cartas J · Q · K · A: toma el de tu izquierda, el de tu derecha, tú, o eliges a quién. |
 | **Todito Party** | 8 cartas: suma 2 (mujeres), 3 (hombres), 4 (todos) y 5 (pones una regla hasta tu próximo turno). |
-| **Yo nunca nunca** | 55 frases sin repetir hasta agotarlas; confiesa o toma. |
-| **Quién es más probable** | 51 frases; el grupo apunta y toma el elegido. |
+| **Yo nunca nunca** | 100 frases sin repetir hasta agotarlas; confiesa o toma. |
+| **Quién es más probable** | 100 frases; el grupo apunta y toma el elegido. |
 | **Carta mayor** | Números del 1 al 100: ¿el siguiente es mayor, menor o igual? Fallar es 1 sorbo. Si aciertas, pasas turno o sigues la racha: fallar en racha son 2 sorbos y 3 aciertos seguidos te dejan mandar 2 sorbos. Atinarle al Igual también manda 2. |
 | **Papa Caliente** | Sale una categoría y se enciende la papa: di algo de la categoría y pasa el celular. Explota entre 15 y 45 segundos (no se sabe cuándo; el tic-tac se acelera). Quien la tiene toma un fondito o un shot. |
 | **Reto, Verdad o Shot** | Por turnos: eliges verdad (pregunta incómoda) o reto (acción rápida). Si no quieres, botón rojo: shot. |
@@ -168,6 +168,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── tablero.js             # Tinki Party: motor del tablero, turnos, casillas y vista
 ├── tablero3d.js           # Tinki Party en 3D: isla, cámara, dado y animaciones (three.js)
 ├── tablero3d-fichas.js    # Las 8 fichas y el paisaje, modelados con formas simples
+├── frases.js              # Frases propias del grupo
 ├── escaner.js             # Lector de QR dentro de la app (cámara)
 ├── corcho3d.js            # Escena 3D del Cañón de corchos
 ├── mg-base.js             # Base de los minijuegos 3D de Tinki Party: cuenta 3-2-1, control y escena
