@@ -713,6 +713,17 @@ button{ font-family:inherit; }
 }
 .join-error{ color:var(--ember); font-weight:600; font-size:0.9rem; }
 .join-content .btn-large{ margin-top:12px; }
+.btn-scan{ width:100%; display:inline-flex; align-items:center; justify-content:center; gap:10px; }
+
+/* Escáner de QR (escaner.js) */
+.scan{ position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:none; background:#0d0618; color:#fff; overflow:hidden; }
+.scan[open]{ display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:16px; padding:0 20px calc(24px + env(safe-area-inset-bottom)); }
+.scan video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; }
+.scan.is-on video{ opacity:1; }
+.scan__frame{ position:absolute; left:50%; top:44%; width:min(68vw, 46dvh); aspect-ratio:1; transform:translate(-50%, -50%); border:4px solid var(--gold); border-radius:28px; box-shadow:0 0 0 100vmax rgba(13,6,24,0.6); }
+.scan > :is(.scan__msg, .btn){ position:relative; }
+.scan__msg{ max-width:34ch; font-weight:700; text-align:center; text-wrap:balance; }
+.scan .btn{ width:min(100%, 420px); }
 
 /* Vista del invitado */
 .guest-content{

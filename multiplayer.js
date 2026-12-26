@@ -80,8 +80,9 @@
   function cleanName(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 18); }
   function normCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); }
   function genCode() {
-    var c = '';
-    for (var i = 0; i < 5; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    // La M queda para las salas de minijuegos (minijuegos.html): así "Unirme" sabe a dónde ir
+    var c = CODE_CHARS.replace('M', '').charAt(Math.floor(Math.random() * (CODE_CHARS.length - 1)));
+    for (var i = 1; i < 5; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
     return c;
   }
   function roomUrl(code) { return location.origin + '/?sala=' + code; }
@@ -760,6 +761,7 @@
 
   // API para juegos que necesitan sala (tinkuno.js, carta-party.js)
   R.mp = {
+    openJoin: openJoin,
     isHost: function () { return mp.role === 'host'; },
     myName: function () { return mp.myName; },
     connected: function () { return Object.keys(mp.conns); },
@@ -810,7 +812,8 @@
   /* ==========================================================================
      INVITADO
      ========================================================================== */
-  function openJoin(code) {
+  function openJoin(code, mini) {
+    if (mini && normCode(code)) { goMini(normCode(code)); return; }
     $('input-join-code').value = normCode(code || '');
     $('input-join-name').value = recall('local', NAME_KEY) || '';
     show('join-error', false);
@@ -818,6 +821,9 @@
     (code ? $('input-join-name') : $('input-join-code')).focus();
     loadPeer().catch(function () {}); // se adelanta mientras escriben el nombre
   }
+
+  // Las salas de los minijuegos viven en su propia página
+  function goMini(code) { location.href = '/minijuegos.html?sala=' + code; }
 
   function joinError(msg) {
     $('join-error').textContent = msg;
@@ -830,6 +836,11 @@
     if (code.length !== 5) { joinError('El código tiene 5 caracteres.'); return; }
     if (!name) { joinError('Escribe tu nombre.'); return; }
     store('local', NAME_KEY, name);
+    if (code.charAt(0) === 'M') {
+      try { localStorage.setItem('tanques_name', name.slice(0, 12)); } catch (e) {}
+      goMini(code);
+      return;
+    }
     mp.role = 'guest';
     mp.code = code;
     mp.myName = name;
@@ -1363,6 +1374,9 @@
       createRoom(host.name, host.code, host.tv);
     } else if (params.has('tele')) {
       createTv();
+    } else if (params.has('unirme')) {
+      history.replaceState(history.state, '', location.pathname);
+      openJoin('');
     }
   }
 
