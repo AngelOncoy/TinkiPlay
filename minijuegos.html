@@ -256,7 +256,7 @@
   'use strict';
   var PREFIX = 'tinkiplay-tanques-';
   var COLORS = ['#f4b93f', '#38d996', '#ff4d6d', '#6ec6ff', '#b58cff', '#ff9f43', '#f78fd0', '#9be15d'];
-  var SEND_EVERY = 125; // máximo 8 envíos por segundo por celular: cuida la cuota de Supabase
+  var SEND_EVERY = 125, SEND_DIRECT = 33; // por internet: máximo 8 envíos por segundo por celular: cuida la cuota de Supabase
   var $ = function (id) { return document.getElementById(id); };
   var params = new URLSearchParams(location.search);
   var room = (params.get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
@@ -641,7 +641,7 @@
 
   var PORTRAIT = matchMedia('(orientation:portrait)');
   // Joystick y botón: sirven igual para el anfitrión y para los invitados
-  function setupPad(onDir, onFire, onAct) {
+  function setupPad(onDir, onFire, onAct, isDirect) {
     var taps = 0, holding = false, corkKey = '', hadTurn = false;
     function pad() { return document.body.dataset.pad || 'move'; }
     setInterval(function () { if (taps) { onAct({ a: 'taps', n: taps }); taps = 0; } }, 400); // los toques viajan juntos: cuida la cuota
@@ -654,7 +654,7 @@
       timer = setTimeout(function () {
         timer = null;
         if (dir !== sentDir) { sentDir = dir; lastSend = Date.now(); onDir(dir); flush(); }
-      }, Math.max(0, lastSend + SEND_EVERY - Date.now()));
+      }, Math.max(0, lastSend + (isDirect && isDirect() ? SEND_DIRECT : SEND_EVERY) - Date.now()));
     }
     var stick = $('stick'), knob = $('knob'), pointer = null;
     function move(e) {
@@ -782,6 +782,7 @@
         else if (m.t === 'a') act(id, m);
         else if (m.t === 'r') react(id, m.e);
       });
+      conn.on('path', function () { lastSnap = ''; if (id !== null) delete sentMe[id]; });
       conn.on('close', function () {
         if (id !== null && tanks[id] && tanks[id].conn === conn) { delete tanks[id]; board(); }
       });
@@ -977,7 +978,9 @@
       hostPad.game(GAMES[game].action, GAMES[game].pad, game);
       setInterval(function () {
         // con más de 4 jugadores o juegos sin mapa se mandan menos fotos: cuida la cuota
-        if ((mini || Object.keys(tanks).length > 4) && Date.now() - lastSent < 320) return;
+        // con enlace directo no hay cuota: van seguidas y se ve más fluido
+        var direct = Object.keys(tanks).every(function (id) { return !tanks[id].conn || tanks[id].conn.direct; });
+        if (!direct && Date.now() - lastSent < (mini || Object.keys(tanks).length > 4 ? 320 : SNAP_EVERY - 10)) return;
         var snap = {
           t: 's', w: winner, sc: scoreRows(), g: game,
           x: mini && running ? mini.state() : null,
@@ -997,7 +1000,7 @@
         lastSnap = json;
         lastSent = Date.now();
         Object.keys(tanks).forEach(function (id) { if (tanks[id].conn) tanks[id].conn.send(snap); });
-      }, SNAP_EVERY);
+      }, 50);
     }
 
     var g = $('arena').getContext('2d');
@@ -1054,7 +1057,10 @@
         setTimeout(connect, 2000);
       };
       p.on('error', function (e) { retry(e.type === 'peer-unavailable' ? 'No encontramos la sala. Reintentando…' : 'Sin conexión. Reintentando…'); });
-      p.on('disconnected', function () { retry('Sin conexión. Reintentando…'); });
+      p.on('disconnected', function () {
+        if (conn && conn.direct) { setTimeout(function () { if (peer === p) p.reconnect(); }, 1500); return; } // sin internet, pero en la misma WiFi
+        retry('Sin conexión. Reintentando…');
+      });
       p.on('open', function () {
         var c = p.connect(PREFIX + code);
         c.on('open', function () {
@@ -1064,6 +1070,7 @@
           pad.resend();
           ping();
         });
+        c.on('path', function () { pad.resend(); ping(); });
         c.on('close', function () { retry('Se perdió la sala. Reintentando…'); });
         c.on('data', function (m) {
           if (m.t === 'you') {
@@ -1075,7 +1082,7 @@
           else if (m.t === 'game') { pad.game(m.action, m.pad, m.g); shown = {}; snap = null; }
           else if (m.t === 'me') pad.me(m);
           else if (m.t === 'full') { full = true; $('me').textContent = 'La partida está llena (8 jugadores)'; p.destroy(); }
-          else if (m.t === 'q') $('ping').textContent = 'Demora: ' + Math.round(performance.now() - m.ts) + ' ms';
+          else if (m.t === 'q') $('ping').textContent = (conn && conn.direct ? 'Directo: ' : 'Por internet: ') + Math.round(performance.now() - m.ts) + ' ms';
         });
       });
     }
@@ -1121,7 +1128,7 @@
     (AUTO_NAME ? function (go) { go(AUTO_NAME); } : askName)(function (name) {
       myName = name;
       show('pad');
-      pad = setupPad(function (d) { send({ t: 'd', d: d }); }, function () { send({ t: 'f' }); }, function (m) { m.t = 'a'; send(m); });
+      pad = setupPad(function (d) { send({ t: 'd', d: d }); }, function () { send({ t: 'f' }); }, function (m) { m.t = 'a'; send(m); }, function () { return conn && conn.direct; });
       connect();
     });
   }
