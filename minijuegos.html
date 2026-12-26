@@ -107,6 +107,15 @@
   body:not(.personal) #fire { width:min(200px, calc(var(--sh) * 52)); height:min(200px, calc(var(--sh) * 52)); }
   #pad .controls { padding-inline:clamp(0px, 4%, 40px); }
 
+  /* Poderes de Bombas */
+  #power { display:none; flex-wrap:wrap; justify-content:center; gap:8px; max-width:230px; pointer-events:none; }
+  body[data-pad="move"] #power:not(:empty) { display:flex; }
+  #power span { display:inline-flex; align-items:center; gap:5px; padding:6px 11px 6px 8px; border-radius:999px; background:var(--chip); color:var(--ink); font:800 1.05rem/1 var(--display); }
+  #power .ico { width:20px; height:20px; }
+  .personal #power { align-self:flex-end; max-width:none; flex-wrap:nowrap; gap:5px; } .personal #power span { padding:5px 8px 5px 6px; font-size:.9rem; opacity:.92; } .personal #power .ico { width:16px; height:16px; }
+
+  @media (orientation:landscape) { body.personal #toast { bottom:68px; } }
+
   /* Controles según el juego */
   .extra { display:none; }
   body[data-pad="tap"] #stick, body[data-pad="hold"] #stick, body[data-pad="ruleta"] #stick { display:none; }
@@ -237,6 +246,7 @@
     </div>
     <div class="controls">
       <div id="stick" aria-label="Joystick para moverte"><div id="knob"></div></div>
+      <div id="power" role="group" aria-label="Tus poderes"></div>
       <button id="fire" type="button">Disparar</button>
       <div class="extra">
         <p id="cork-title" role="status"></p>
@@ -392,6 +402,15 @@
   var TILE = 80, OX = 40, COLS = 15, ROWS = 9, BR = 28, BSPEED = 210;
 
   var BOMB_SPAWNS = [[0, 0], [COLS - 1, ROWS - 1], [COLS - 1, 0], [0, ROWS - 1], [6, 0], [8, ROWS - 1], [0, 4], [COLS - 1, 4]];
+  // Poderes: salen al romper mazos. key: letra que viaja en la foto; max: tope por ronda
+  var POWERS = {
+    f: { icon: 'fuego', color: '#ff4d6d', name: 'Explosión', got: '¡Explosión más grande!', max: 7, base: 2 },
+    b: { icon: 'bombas', color: '#6ec6ff', name: 'Bombas', got: '¡Una bomba más!', max: 6, base: 1 },
+    v: { icon: 'veloz', color: '#38d996', name: 'Velocidad', got: '¡Más velocidad!', max: 4, base: 0 },
+    k: { icon: 'patada', color: '#ff9f43', name: 'Patada', got: '¡Ahora pateas bombas!', max: 1, base: 0 },
+    s: { icon: 'escudo', color: '#b58cff', name: 'Escudo', got: '¡Escudo! Aguantas una explosión', max: 1, base: 0 }
+  };
+  var DROPS = 'fffbbbvvvkks'; // más letras, más probable
   var UI = { box: box, disc: disc, label: label, colors: COLORS, look: window.TinkiLook, ink: '#241a3d', paper: '#f6f0e4', gold: '#f4b93f' };
 
   buildTools();
@@ -495,7 +514,7 @@
     return bombs.some(function (m) { return touches(x, y, m.cx, m.cy) && !touches(from.x, from.y, m.cx, m.cy); });
   }
   function walk(t, dt, grid, bombs) {
-    var v = vec(t.dir), horizontal = Math.abs(v[0]) >= Math.abs(v[1]), step = BSPEED * dt;
+    var v = vec(t.dir), horizontal = Math.abs(v[0]) >= Math.abs(v[1]), step = (BSPEED + (t.v || 0) * 32) * dt;
     var nx = horizontal ? t.x + Math.sign(v[0]) * step : t.x;
     var ny = horizontal ? t.y : t.y + Math.sign(v[1]) * step;
     if (!blocked(nx, ny, t, grid, bombs)) { t.x = nx; t.y = ny; return; }
@@ -507,7 +526,7 @@
     if (!blocked(px, py, t, grid, bombs)) { t.x = px; t.y = py; }
   }
 
-  function paintBombs(g, grid, players, bombs, fires) {
+  function paintBombs(g, grid, players, bombs, fires, items) {
     g.textAlign = 'center';
     g.fillStyle = '#2b1c4d'; g.fillRect(OX, 0, COLS * TILE, ROWS * TILE);
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
@@ -519,6 +538,13 @@
       if (v === 1) disc(g, l + TILE / 2, t + TILE / 2, 16, INK);
       else { g.fillStyle = (x + y) % 2 ? '#ff4d6d' : INK; g.font = '34px system-ui'; g.fillText('♠♥♣♦'.charAt((x * 3 + y) % 4), l + TILE / 2, t + TILE / 2 + 12); }
     }
+    (items || []).forEach(function (it) {
+      var c = center(it.cx, it.cy), p = POWERS[it.k], bob = Math.sin(performance.now() / 260 + it.cx) * 3;
+      if (!p) return;
+      g.lineWidth = 5; g.strokeStyle = PAPER; g.fillStyle = p.color;
+      box(g, c[0] - 27, c[1] - 27 + bob, 54, 54, 16); g.fill(); g.stroke();
+      LOOK.icon(g, p.icon, c[0], c[1] + bob, 36, INK);
+    });
     bombs.forEach(function (m) {
       var c = center(m.cx, m.cy);
       disc(g, c[0], c[1] + 4, 24, INK);
@@ -534,6 +560,7 @@
       var p = players[id];
       if (p.dead > 0) return;
       disc(g, p.x + 3, p.y + 6, BR, 'rgba(0,0,0,.35)');
+      if (p.guard) { g.beginPath(); g.arc(p.x, p.y, BR + 9, 0, Math.PI * 2); g.lineWidth = 6; g.strokeStyle = POWERS.s.color; g.stroke(); }
       disc(g, p.x, p.y, BR, COLORS[id]); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
       g.setLineDash([10, 10]); g.strokeStyle = PAPER; g.beginPath(); g.arc(p.x, p.y, BR - 7, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
       LOOK.icon(g, LOOK.AVATARS[p.av] || LOOK.AVATARS[0], p.x, p.y, 34, INK);
@@ -647,7 +674,7 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#140a24'; g.fillRect(0, 0, cw, ch); // fuera de la mesa
     g.setTransform(k, 0, 0, k, (vw / 2 - me.x) * k, (vh / 2 - me.y) * k);
-    if (bombsView) paintBombs(g, bombsView.grid, tanks, bombsView.bombs, bombsView.fires); else paint(g, tanks, bullets);
+    if (bombsView) paintBombs(g, bombsView.grid, tanks, bombsView.bombs, bombsView.fires, bombsView.items); else paint(g, tanks, bullets);
     g.strokeStyle = GOLD; g.lineWidth = 10; g.strokeRect(0, 0, W, H);
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.textAlign = 'center';
@@ -719,7 +746,7 @@
     zone.addEventListener('pointercancel', release);
     PORTRAIT.addEventListener('change', function () { release(); }); // giró el celular: el centro ya no vale
     function shoot() {
-      if (Date.now() - lastFire < 600) return;
+      if (Date.now() - lastFire < (current === 'bombas' ? 200 : 600)) return;
       lastFire = Date.now();
       onFire();
       if (navigator.vibrate) navigator.vibrate(25);
@@ -735,9 +762,27 @@
     fire.addEventListener('pointercancel', lift);
     fire.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     fire.addEventListener('click', function (e) { if (e.detail === 0 && pad() === 'move') shoot(); }); // teclado
+    var had = null;
     return {
+      // Poderes de Bombas: solo se muestran los que ya tienes
+      power: function (p) {
+        var box = $('power');
+        box.textContent = '';
+        Object.keys(POWERS).forEach(function (k) {
+          var w = POWERS[k], n = p[k] || 0;
+          if (had && n > (had[k] || 0)) { toast(w.got); LOOK.play('turno'); if (navigator.vibrate) navigator.vibrate(40); }
+          if (!n) return;
+          var s = document.createElement('span');
+          s.style.setProperty('--chip', w.color);
+          s.setAttribute('aria-label', w.name + (w.max > 1 ? ' ' + n : ''));
+          s.innerHTML = LOOK.svg(w.icon);
+          if (w.max > 1) s.appendChild(document.createTextNode(n));
+          box.appendChild(s);
+        });
+        had = p;
+      },
       resend: function () { sentDir = -1; flush(); },
-      game: function (action, kind, name) { document.body.dataset.pad = kind; fire.textContent = action; holding = false; taps = 0; corkKey = ''; if (pointer !== null) release(); $('cork-title').textContent = 'Ya empieza: mira las reglas'; $('cork-load').textContent = LOOK.THEMES.ruleta.how; $('cork-targets').textContent = $('cork-secret').textContent = ''; $('item').disabled = true; theme(name); },
+      game: function (action, kind, name) { document.body.dataset.pad = kind; had = null; $('power').textContent = ''; fire.textContent = action; holding = false; taps = 0; corkKey = ''; if (pointer !== null) release(); $('cork-title').textContent = 'Ya empieza: mira las reglas'; $('cork-load').textContent = LOOK.THEMES.ruleta.how; $('cork-targets').textContent = $('cork-secret').textContent = ''; $('item').disabled = true; theme(name); },
       me: function (m) {
         if (m.turn && !hadTurn) { LOOK.play('turno'); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
         hadTurn = !!m.turn;
@@ -780,7 +825,7 @@
 
   function screenHost(personal, hostName) {
     var BULLET = 520;
-    var turn = 0, game = PLAYLIST[0], cups = {}, grid = newGrid(), bombs = [], fires = [], clock = 0;
+    var turn = 0, game = PLAYLIST[0], cups = {}, grid = newGrid(), bombs = [], fires = [], items = [], clock = 0;
     var mini = null, running = false, countdown = 8, joined = 0, hostPad = null, sentMe = {}, lastSent = 0;
     function isMini() { return !!window.TinkiMini[game]; }
     function gameMsg() { return { t: 'game', g: game, action: GAMES[game].action, pad: GAMES[game].pad }; }
@@ -844,7 +889,11 @@
 
     function spawn(id) {
       var t = tanks[id], s = SPAWNS[id];
-      if (game === 'bombas') { s = center(BOMB_SPAWNS[id][0], BOMB_SPAWNS[id][1]).concat(0); }
+      if (game === 'bombas') {
+        s = center(BOMB_SPAWNS[id][0], BOMB_SPAWNS[id][1]).concat(0);
+        Object.keys(POWERS).forEach(function (k) { t[k] = POWERS[k].base; });
+        t.guard = 0; t.safe = 0; delete sentMe[id];
+      }
       t.x = s[0]; t.y = s[1]; t.face = s[2]; t.dead = 0; t.cool = 0; t.shield = 1.5;
     }
     var reactions = [], seq = 0, lastReact = {};
@@ -863,7 +912,7 @@
       running = false; countdown = 8; sentMe = {};
           }
     function newRound() {
-      grid = newGrid(); bombs = []; fires = []; bullets = []; clock = 0;
+      grid = newGrid(); bombs = []; fires = []; items = []; bullets = []; clock = 0;
       Object.keys(tanks).forEach(spawn);
     }
     // Termina el minijuego: copa al ganador y, si hay más en la lista, pasa al siguiente
@@ -893,12 +942,14 @@
     function fire(id) {
       var t = tanks[id];
       if (mini || winner || t.dead > 0 || t.cool > 0) return;
-      t.cool = 0.6;
       if (game === 'bombas') {
         var at = tileOf(t.x, t.y);
-        if (!bombs.some(function (m) { return m.owner === id; })) bombs.push({ cx: at[0], cy: at[1], fuse: 2.2, owner: id });
+        if (bombs.filter(function (m) { return m.owner === id; }).length >= t.b || bombAt(at[0], at[1])) return;
+        t.cool = 0.15;
+        bombs.push({ cx: at[0], cy: at[1], fuse: 2.2, owner: id, range: t.f, dx: 0, dy: 0 });
         return;
       }
+      t.cool = 0.6;
       var v = vec(t.face);
       bullets.push({ x: t.x + v[0] * R, y: t.y + v[1] * R, vx: v[0] * BULLET, vy: v[1] * BULLET, owner: id, life: 2, bounces: 1 });
     }
@@ -920,20 +971,74 @@
       });
     }
 
+    function bombAt(cx, cy) { return bombs.find(function (m) { return Math.round(m.cx) === cx && Math.round(m.cy) === cy; }); }
+    function itemAt(cx, cy) { return items.find(function (i) { return i.cx === cx && i.cy === cy; }); }
     function explode(m) {
       bombs.splice(bombs.indexOf(m), 1);
-      var hit = [[m.cx, m.cy]];
+      m.cx = Math.round(m.cx); m.cy = Math.round(m.cy); // si venía rodando
+      var hit = [[m.cx, m.cy]], broken = [];
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
-        for (var i = 1; i <= 2; i++) {
+        for (var i = 1; i <= m.range; i++) {
           var cx = m.cx + d[0] * i, cy = m.cy + d[1] * i, v = cell(grid, cx, cy);
           if (v === 1) break;
           hit.push([cx, cy]);
-          if (v === 2) { grid[cy * COLS + cx] = 0; break; }
+          if (v === 2) { grid[cy * COLS + cx] = 0; broken.push([cx, cy]); break; }
         }
+      });
+      items = items.filter(function (it) { return !hit.some(function (h) { return h[0] === it.cx && h[1] === it.cy; }); }); // el fuego quema poderes
+      broken.forEach(function (b) {
+        if (Math.random() < 0.4) items.push({ cx: b[0], cy: b[1], k: DROPS.charAt(Math.floor(Math.random() * DROPS.length)) });
       });
       hit.forEach(function (h) {
         fires.push({ cx: h[0], cy: h[1], life: 0.45 });
-        bombs.filter(function (o) { return o.cx === h[0] && o.cy === h[1]; }).forEach(function (o) { o.fuse = 0; }); // en cadena
+        bombs.filter(function (o) { return Math.round(o.cx) === h[0] && Math.round(o.cy) === h[1]; }).forEach(function (o) { o.fuse = 0; }); // en cadena
+      });
+    }
+    // Patada: la bomba que tienes justo delante sale rodando
+    function kick(t) {
+      var v = vec(t.dir), h = Math.abs(v[0]) >= Math.abs(v[1]), dx = h ? Math.sign(v[0]) : 0, dy = h ? 0 : Math.sign(v[1]);
+      var at = tileOf(t.x, t.y), m = bombAt(at[0] + dx, at[1] + dy);
+      if (!m || m.dx || m.dy || !freeForBomb(m.cx + dx, m.cy + dy)) return;
+      var c = center(m.cx, m.cy);
+      if (Math.abs(c[0] - t.x) + Math.abs(c[1] - t.y) > TILE / 2 + BR + 12) return; // aún no la toca
+      m.dx = dx; m.dy = dy; m.to = [m.cx + dx, m.cy + dy];
+    }
+    function freeForBomb(cx, cy) {
+      return !cell(grid, cx, cy) && !bombAt(cx, cy) && !Object.keys(tanks).some(function (id) {
+        var p = tileOf(tanks[id].x, tanks[id].y);
+        return !tanks[id].dead && p[0] === cx && p[1] === cy;
+      });
+    }
+    function roll(m, dt) {
+      if (!m.dx && !m.dy) return;
+      var left = Math.abs(m.to[0] - m.cx) + Math.abs(m.to[1] - m.cy), go = Math.min(left, 6 * dt);
+      m.cx += m.dx * go; m.cy += m.dy * go;
+      if (left - go > 0.001) return;
+      m.cx = m.to[0]; m.cy = m.to[1];
+      var it = itemAt(m.cx, m.cy);
+      if (it) items.splice(items.indexOf(it), 1); // aplasta lo que pisa
+      var nx = m.cx + m.dx, ny = m.cy + m.dy;
+      if (freeForBomb(nx, ny)) m.to = [nx, ny]; else m.dx = m.dy = 0;
+    }
+    function grab(t) {
+      var at = tileOf(t.x, t.y), it = itemAt(at[0], at[1]);
+      if (!it) return;
+      items.splice(items.indexOf(it), 1);
+      t[it.k] = Math.min(POWERS[it.k].max, t[it.k] + 1);
+      t.guard = t.s;
+      LOOK.play('reaccion');
+    }
+    // Al quedar fuera, parte de lo que juntó vuelve a la mesa
+    function scatter(t) {
+      var got = [];
+      Object.keys(POWERS).forEach(function (k) { for (var i = POWERS[k].base; i < t[k]; i++) got.push(k); });
+      got.sort(function () { return Math.random() - 0.5; }).slice(0, 4).forEach(function (k) {
+        for (var tries = 0; tries < 40; tries++) {
+          var cx = Math.floor(Math.random() * COLS), cy = Math.floor(Math.random() * ROWS);
+          if (cell(grid, cx, cy) || itemAt(cx, cy) || bombAt(cx, cy) || fires.some(function (f) { return f.cx === cx && f.cy === cy; })) continue;
+          items.push({ cx: cx, cy: cy, k: k });
+          return;
+        }
       });
     }
     function stepBombs(dt) {
@@ -941,16 +1046,24 @@
       var ids = Object.keys(tanks);
       ids.forEach(function (id) {
         var t = tanks[id];
-        t.cool -= dt; t.shield -= dt;
-        if (!t.dead && t.dir >= 0) walk(t, dt, grid, bombs);
+        t.cool -= dt; t.shield -= dt; t.safe -= dt;
+        if (t.dead) return;
+        if (t.dir >= 0) { if (t.k) kick(t); walk(t, dt, grid, bombs); }
+        grab(t);
       });
+      bombs.forEach(function (m) { roll(m, dt); });
       bombs.slice().forEach(function (m) { m.fuse -= dt; if (m.fuse <= 0 && bombs.indexOf(m) >= 0) explode(m); });
       fires = fires.filter(function (f) { f.life -= dt; return f.life > 0; });
       ids.forEach(function (id) {
         var t = tanks[id];
         if (t.dead) return;
         var at = tileOf(t.x, t.y);
-        if (fires.some(function (f) { return f.cx === at[0] && f.cy === at[1]; })) t.dead = 999; // fuera hasta la otra ronda
+        if (fires.some(function (f) { return f.cx === at[0] && f.cy === at[1]; }) && t.safe <= 0) {
+          if (t.s) { t.s = t.guard = 0; t.safe = 1.2; return; } // el escudo aguanta una
+          t.dead = 999; // fuera hasta la otra ronda
+          LOOK.play('pum');
+          scatter(t);
+        }
       });
       var alive = ids.filter(function (id) { return !tanks[id].dead; });
       clock += dt;
@@ -977,6 +1090,17 @@
     }
     // Lo que solo ve cada quien (turno, objeto, pista)
     function sendPrivate() {
+      if (game === 'bombas') {
+        Object.keys(tanks).forEach(function (id) {
+          var t = tanks[id], data = { t: 'pw' };
+          Object.keys(POWERS).forEach(function (k) { data[k] = t.dead ? POWERS[k].base : t[k]; });
+          var json = JSON.stringify(data);
+          if (sentMe[id] === json) return;
+          sentMe[id] = json;
+          if (t.conn) t.conn.send(data); else if (hostPad) hostPad.power(data);
+        });
+        return;
+      }
       if (!mini || !running) return;
       Object.keys(tanks).forEach(function (id) {
         var data = mini.me(id, tanks), json = JSON.stringify(data);
@@ -1041,11 +1165,12 @@
           rx: reactions,
           wt: mini && !running ? waiting() : '',
           gr: game === 'bombas' ? grid.join('') : '',
-          bm: bombs.map(function (m) { return [m.cx, m.cy]; }),
+          bm: bombs.map(function (m) { return [+m.cx.toFixed(2), +m.cy.toFixed(2)]; }),
+          it: items.map(function (i) { return [i.cx, i.cy, i.k]; }),
           fr: fires.map(function (f) { return [f.cx, f.cy]; }),
           k: Object.keys(tanks).map(function (id) {
             var t = tanks[id];
-            return [Number(id), t.name, Math.round(t.x), Math.round(t.y), t.face, winner ? -1 : t.dir, t.dead > 0 ? 1 : 0, t.shield > 0 ? 1 : 0, t.av];
+            return [Number(id), t.name, Math.round(t.x), Math.round(t.y), t.face, winner ? -1 : t.dir, t.dead > 0 ? 1 : 0, t.shield > 0 ? 1 : 0, t.av, t.v || 0, t.guard || 0];
           }),
           b: bullets.map(function (b) { return [Math.round(b.x), Math.round(b.y), Math.round(b.vx), Math.round(b.vy)]; })
         };
@@ -1073,10 +1198,10 @@
         if (winner) banner(g, winner, W / 2, H / 2, 60);
         return;
       }
-      var view = game === 'bombas' ? { grid: grid, bombs: bombs, fires: fires } : null;
+      var view = game === 'bombas' ? { grid: grid, bombs: bombs, fires: fires, items: items } : null;
       if (personal) { paintPersonal(tanks, bullets, 0, scoreRows(), winner, view); return; }
       g.fillStyle = '#1c1030'; g.fillRect(0, 0, W, H);
-      if (view) paintBombs(g, view.grid, tanks, view.bombs, view.fires); else paint(g, tanks, bullets);
+      if (view) paintBombs(g, view.grid, tanks, view.bombs, view.fires, view.items); else paint(g, tanks, bullets);
       if (winner) banner(g, winner, W / 2, H / 2 - 60, 60);
     }
 
@@ -1135,6 +1260,7 @@
           else if (m.t === 's') { snap = m; snapAt = performance.now(); }
           else if (m.t === 'game') { pad.game(m.action, m.pad, m.g); shown = {}; snap = null; }
           else if (m.t === 'me') pad.me(m);
+          else if (m.t === 'pw') pad.power(m);
           else if (m.t === 'moved' && /^M[A-Z0-9]{4}$/.test(m.code)) {
             code = m.code;
             if (!EMBEDDED) history.replaceState(null, '', location.pathname + '?sala=' + code); // al recargar sigue en la sala nueva
@@ -1170,10 +1296,11 @@
       if (snap.g === 'bombas') view = {
         grid: snap.gr.split('').map(Number),
         bombs: snap.bm.map(function (m) { return { cx: m[0], cy: m[1] }; }),
-        fires: snap.fr.map(function (f) { return { cx: f[0], cy: f[1] }; })
+        fires: snap.fr.map(function (f) { return { cx: f[0], cy: f[1] }; }),
+        items: (snap.it || []).map(function (i) { return { cx: i[0], cy: i[1], k: i[2] }; })
       };
       snap.k.forEach(function (k) {
-        var t = { name: k[1], x: k[2], y: k[3], face: k[4], dir: k[5], dead: k[6], shield: k[7], av: k[8] };
+        var t = { name: k[1], x: k[2], y: k[3], face: k[4], dir: k[5], dead: k[6], shield: k[7], av: k[8], v: k[9], guard: k[10] };
         if (t.dir >= 0 && !t.dead) { if (view) walk(t, age, view.grid, view.bombs); else drive(t, age); }
         var old = shown[k[0]];
         if (old && Math.hypot(old.x - t.x, old.y - t.y) < 120) { t.x = old.x + (t.x - old.x) * 0.35; t.y = old.y + (t.y - old.y) * 0.35; }
