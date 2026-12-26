@@ -321,6 +321,7 @@
 
   function resetMp() {
     keepAwake(false);
+    if (window.TinkiFrases) window.TinkiFrases.clearRoom();
     clearTimeout(mp.retryTimer);
     mp.role = null; mp.tv = false; mp.peer = null; mp.code = null; mp.myName = null;
     mp.conns = {}; mp.tokens = {}; mp.votes = {}; mp.confess = {};
@@ -389,6 +390,7 @@
 
     if (!conn._name || mp.conns[conn._name] !== conn) return;
     if (msg.t === 'act') handleAction(conn._name, msg.a, msg.v);
+    else if (msg.t === 'frases') window.TinkiFrases.fromGuest(conn._name, msg.list);
   }
 
   function dropConn(conn) {
@@ -679,7 +681,7 @@
       s.progress = txt('statement-progress');
       // Fueguito: solo el anfitrión lo prende; los invitados ven si está activo
       s.picante = !!(window.TinkiPicante && TinkiPicante.isOn());
-      s.hot = !!(ss.baseLen && ss.currentIndex >= ss.baseLen);
+      s.hot = !!ss.lastHot;
       if (ss.category === 'masProbable') {
         s.votes = mp.votes;
         s.voters = voters();
@@ -719,7 +721,7 @@
     // Nueva frase → se reinician votos y confesiones
     if (activeScreen() === 'screen-statement') {
       var ss = st.statement;
-      var key = ss.category + '|' + ss.currentIndex + '|' + ss.shownIndices.length;
+      var key = ss.category + '|' + ss.pool[ss.currentIndex] + '|' + ss.shownIndices.length;
       if (key !== mp.stmtKey) {
         mp.stmtKey = key;
         mp.votes = {};
@@ -762,6 +764,8 @@
   // API para juegos que necesitan sala (tinkuno.js, carta-party.js)
   R.mp = {
     openJoin: openJoin,
+    isGuest: function () { return mp.role === 'guest'; },
+    sendPhrases: sendPhrases,
     isHost: function () { return mp.role === 'host'; },
     myName: function () { return mp.myName; },
     connected: function () { return Object.keys(mp.conns); },
@@ -951,6 +955,9 @@
     }
   }
 
+  function sendPhrases(list) {
+    if (mp.hostConn && mp.hostConn.open) mp.hostConn.send({ t: 'frases', list: list });
+  }
   function sendAction(action, value) {
     if (mp.hostConn && mp.hostConn.open) mp.hostConn.send({ t: 'act', a: action, v: value });
   }
@@ -1028,6 +1035,8 @@
     var s = mp.snap;
     var me = mp.myName;
     $('g-me').textContent = 'Juegas como ' + me;
+    // Las frases se suman en los juegos que las usan y mientras se elige
+    show('btn-g-frases', mp.guestConn === 'online' && !!s && !onlineGame(s.screen) && !/todito|carta-mayor|mini/.test(s.screen));
 
     var statusEl = $('g-status');
     var turnWrap = $('g-turn-wrap');
