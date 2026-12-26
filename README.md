@@ -175,7 +175,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── mg-chela.js            # Sirve la chela
 ├── mg-cuesta.js           # ¿Cuánto cuesta?
 ├── precios.js             # Productos y precios referenciales de ¿Cuánto cuesta?
-├── tablero-data.js        # Posiciones de las casillas de la Ruta Tinki (generado)
+├── tablero-data.js        # Tableros: casillas y atajos de Ruta Tinki y Lima de noche
 ├── tablero/               # Tablero SVG, vaso y las 8 fichas peruanas
 ├── party-decks.js         # Mazos de Papa Caliente, Reto/Verdad/Shot, Toman los que y reglas
 ├── party-games.js         # Papa Caliente, Reto/Verdad/Shot, Toman los que y modo Regla global
