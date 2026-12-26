@@ -2217,3 +2217,14 @@ body.is-tv:has(#screen-mini.active) .tv-side{ display:none; }
   .mgx:is(.mgx--remote, .is-focus) .hua__keys .mgx-big{ grid-row:1 / span 2; grid-column:1; min-height:min(230px, 52dvh); } .mgx:is(.mgx--remote, .is-focus) .hua__keys .mgx-big + .mgx-big{ grid-column:3; }
 }
 .mgx__time{ justify-self:center; }
+
+/* Carrera de combis */
+.combi__road{ width:min(100%, 620px); height:min(210px, 28dvh); border-radius:20px; background:#3b3350; }
+.mgx:not(.mgx--remote) .combi__road{ display:none; }
+.combi__keys .mgx-big{ font-size:1.5rem; }
+.combi__brake{ background:var(--ember); color:#2b0410; box-shadow:0 10px 0 #a3203c; }
+.combi__brake.is-down, .combi__brake:active:not(:disabled){ box-shadow:0 2px 0 #a3203c; }
+@media (orientation:landscape) and (min-width:600px) and (max-height:700px){
+  .mgx:is(.mgx--remote, .is-focus) .mgx__pad:has(> .combi__road){ grid-template-columns:1fr minmax(220px, 1.5fr) 1fr; gap:8px 16px; }
+  .mgx:is(.mgx--remote, .is-focus) .mgx__pad > .combi__road{ grid-column:2; grid-row:1; height:min(210px, 42dvh); } .mgx:is(.mgx--remote, .is-focus) .mgx__pad:has(> .combi__road) > .mgx__msg{ grid-column:2; grid-row:2; }
+}
