@@ -2228,3 +2228,24 @@ body.is-tv:has(#screen-mini.active) .tv-side{ display:none; }
   .mgx:is(.mgx--remote, .is-focus) .mgx__pad:has(> .combi__road){ grid-template-columns:1fr minmax(220px, 1.5fr) 1fr; gap:8px 16px; }
   .mgx:is(.mgx--remote, .is-focus) .mgx__pad > .combi__road{ grid-column:2; grid-row:1; height:min(210px, 42dvh); } .mgx:is(.mgx--remote, .is-focus) .mgx__pad:has(> .combi__road) > .mgx__msg{ grid-column:2; grid-row:2; }
 }
+
+/* Jala la soga */
+.soga__team{ padding:8px 18px; border-radius:999px; background:var(--team, var(--gold)); color:var(--ink); font:800 1.1rem/1.2 var(--font-display); text-align:center; text-wrap:balance; }
+.soga__tap{ --s:min(58vw, 33dvh, 280px); position:relative; flex:none; width:var(--s); aspect-ratio:1; margin:calc(var(--s) * 0.27) 0 calc(var(--s) * 0.24); border:none; border-radius:50%; background:var(--team, var(--gold)); color:var(--ink); font:800 1.8rem/1 var(--font-display); touch-action:none; cursor:pointer; }
+.mgx:not(.mgx--remote) .soga__tap{ --s:min(36vw, 19dvh, 220px); font-size:1.4rem; } .mgx:not(.mgx--remote) .mgx__pad:has(> .soga__tap){ gap:4px; }
+.soga__tap i{ position:absolute; inset:-5px; border:7px solid var(--paper); border-radius:50%; pointer-events:none; }
+.soga__tap.is-now{ filter:brightness(1.25); } .soga__tap:active span{ display:inline-block; transform:scale(0.92); }
+.soga__tap.is-top{ animation:soga-top 0.3s; } .soga__tap.is-bad{ animation:soga-bad 0.25s; }
+@keyframes soga-top{ 40%{ box-shadow:0 0 0 22px rgba(255,211,77,0.55); } }
+@keyframes soga-bad{ 30%{ transform:translateX(-10px); } 70%{ transform:translateX(10px); } }
+@media (orientation:landscape) and (min-width:600px) and (max-height:700px){
+  .mgx:is(.mgx--remote, .is-focus) .mgx__pad > .soga__tap{ grid-column:2; grid-row:1 / span 4; align-self:center; --s:min(40dvh, 240px); }
+}
+/* Mientras se juega en el celular, la escena y el control entran juntos sin bajar */
+@media (max-width:599px){
+  .tp-root:not(.tp--tv):has(> .mgx) > :is(.tp-hud, .tp-bar){ display:none; }
+  .g-body:has(.mgx) > :is(#g-me, #g-link){ display:none; }
+  .mgx:not(.mgx--remote, .mgx--tv) > .mgx__stage{ aspect-ratio:auto; height:min(75vw, 38dvh); }
+  .mgx:not(.mgx--remote, .mgx--tv){ gap:8px; }
+}
+@media (orientation:landscape) and (max-height:500px){ .mgx:not(.mgx--remote) .soga__tap{ --s:34dvh; } .tp-root:not(.tp--tv):has(> .mgx) > .tp-bar{ display:none; } }
