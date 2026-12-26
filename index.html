@@ -21,6 +21,7 @@
 
 <!-- Íconos de la interfaz -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4M8 8h3v3H8zM14 13v3M13 8h3M8 14h2v2"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></symbol>
@@ -111,6 +112,7 @@
           <button id="btn-mp-create" class="btn btn-secondary" type="button">Crear sala</button>
           <button id="btn-mp-join-open" class="btn btn-secondary" type="button">Unirme</button>
         </div>
+        <button class="btn btn-secondary btn-scan" type="button" data-scan><svg class="i" aria-hidden="true"><use href="#i-qr"/></svg> Escanear QR</button>
         <button id="btn-tv" class="btn btn-primary btn-tv" type="button">Usar esta pantalla como tele</button>
         <p class="mp-box__text btn-tv">El juego se ve aquí en grande y cada celular es un control.</p>
       </div>
@@ -710,6 +712,7 @@
     </header>
 
     <form id="form-join" class="content join-content">
+      <button class="btn btn-secondary btn-scan" type="button" data-scan><svg class="i" aria-hidden="true"><use href="#i-qr"/></svg> Escanear QR</button>
       <label class="join-label" for="input-join-code">Código de la sala</label>
       <input type="text" id="input-join-code" class="join-input join-input--code" placeholder="ABC12" maxlength="5" autocomplete="off" autocapitalize="characters" />
       <label class="join-label" for="input-join-name">Tu nombre</label>
@@ -791,6 +794,7 @@
 <script src="navegacion.js"></script>
 <script src="supabase-config.js"></script>
 <script src="multiplayer.js"></script>
+<script src="escaner.js"></script>
 <script src="mesa.js"></script>
 <script src="tinkuno.js"></script>
 <script src="golpeado.js"></script>

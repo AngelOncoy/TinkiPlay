@@ -164,6 +164,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── tablero.js             # Tinki Party: motor del tablero, turnos, casillas y vista
 ├── tablero3d.js           # Tinki Party en 3D: isla, cámara, dado y animaciones (three.js)
 ├── tablero3d-fichas.js    # Las 8 fichas y el paisaje, modelados con formas simples
+├── escaner.js             # Lector de QR dentro de la app (cámara)
 ├── corcho3d.js            # Escena 3D del Cañón de corchos
 ├── mg-base.js             # Base de los minijuegos 3D de Tinki Party: cuenta 3-2-1, control y escena
 ├── mg-chela.js            # Sirve la chela

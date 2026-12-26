@@ -38,6 +38,7 @@
 
   #menu, #join { flex-direction:column; justify-content:center; align-items:center; text-align:center; }
   .logo { width:96px; height:96px; }
+  a.opt { text-decoration:none; width:min(380px,100%); } .opt--join svg { color:#38d996; }
   .back { display:inline-flex; align-items:center; min-height:44px; color:var(--muted); }
   .opts { display:grid; gap:14px; width:min(380px,100%); }
   .opt { display:grid; grid-template-columns:52px 1fr; gap:14px; align-items:center; padding:16px; text-align:left; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:22px; }
@@ -203,6 +204,10 @@
         <span><strong>Personal</strong><small>Cada uno ve el juego en su celular</small></span>
       </button>
     </div>
+    <a class="opt opt--join" href="/?unirme">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4"/></svg>
+      <span><strong>Unirme a una sala</strong><small>Con el código o escaneando el QR</small></span>
+    </a>
     <a class="back" href="/">Volver a TinkiPlay</a>
   </main>
 
@@ -307,8 +312,18 @@
         if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
       }));
       if (EMBEDDED) box.appendChild(exitTool());
+      else if (room) box.appendChild(leaveTool());
       else if (box.parentNode.tagName === 'ASIDE') box.appendChild(tool('compartir', 'Compartir enlace', share));
     });
+  }
+  // Invitado: salir pide un segundo toque, para no irse por accidente
+  function leaveTool() {
+    var at = 0, b = tool('ayuda', 'Salir', function () {
+      if (Date.now() - at < 2200) { location.href = '/'; return; }
+      at = Date.now(); toast('Toca otra vez para salir');
+    });
+    b.innerHTML = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M9 12h11M16 8l4 4-4 4"/></svg>';
+    return b;
   }
   // En la tele vuelve al menú; en el celular abre el aviso para salir o cambiar de juego
   function exitTool() {
@@ -728,6 +743,14 @@
   /* ========================= ANFITRIÓN =========================
      Corre el juego. Con monitor solo lo muestra; en modo personal
      además juega y manda fotos del juego a los demás celulares.  */
+  // Quienes seguían en la sala anterior pasan solos a la nueva
+  function forward(from, to) {
+    var old = new window.TinkiSupabasePeer(PREFIX + from);
+    old.on('error', function () {});
+    old.on('connection', function (c) { c.on('data', function (m) { if (m && m.t === 'hello') c.send({ t: 'moved', code: to }); }); });
+    setTimeout(function () { old.destroy(); }, 180000);
+  }
+
   function screenHost(personal, hostName) {
     var BULLET = 520;
     var turn = 0, game = PLAYLIST[0], cups = {}, grid = newGrid(), bombs = [], fires = [], clock = 0;
@@ -738,11 +761,15 @@
     var SPAWNS = [[90, 90, 1], [W - 90, H - 90, 5], [W - 90, 90, 3], [90, H - 90, 7], [W / 2, 60, 2], [W / 2, H - 60, 6], [90, H / 2, 0], [W - 90, H / 2, 4]];
     var tanks = {}, bullets = [], scores = {}, winner = null, lastSnap = '';
 
-    var code = TELE ? room : sessionStorage.getItem('tanques_code');
+    // Cada sala nueva tiene su código; solo se conserva al recargar la página.
+    // Empieza con M: así "Unirme" (multiplayer.js) sabe que es de un minijuego
+    var before = sessionStorage.getItem('tanques_code') || '', nav = performance.getEntriesByType('navigation')[0];
+    var code = TELE ? room : nav && nav.type === 'reload' && before.charAt(0) === 'M' ? before : '';
     if (!code) {
       var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-      code = Array.from({ length: 5 }, function () { return chars[Math.floor(Math.random() * chars.length)]; }).join('');
+      code = 'M' + Array.from({ length: 4 }, function () { return chars[Math.floor(Math.random() * chars.length)]; }).join('');
       sessionStorage.setItem('tanques_code', code);
+      if (before) forward(before, code);
     }
     var qr = window.qrcode(0, 'H');
     // En la tele se entra por la sala de siempre y de ahí se pasa solo al minijuego
@@ -1081,6 +1108,11 @@
           else if (m.t === 's') { snap = m; snapAt = performance.now(); }
           else if (m.t === 'game') { pad.game(m.action, m.pad, m.g); shown = {}; snap = null; }
           else if (m.t === 'me') pad.me(m);
+          else if (m.t === 'moved' && /^M[A-Z0-9]{4}$/.test(m.code)) {
+            code = m.code;
+            if (!EMBEDDED) history.replaceState(null, '', location.pathname + '?sala=' + code); // al recargar sigue en la sala nueva
+            retry('Pasando a la sala nueva…');
+          }
           else if (m.t === 'full') { full = true; $('me').textContent = 'La partida está llena (8 jugadores)'; p.destroy(); }
           else if (m.t === 'q') $('ping').textContent = (conn && conn.direct ? 'Directo: ' : 'Por internet: ') + Math.round(performance.now() - m.ts) + ' ms';
         });
