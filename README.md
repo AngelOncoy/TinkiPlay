@@ -114,6 +114,7 @@ Salen al final de cada ronda junto a los de siempre, sin repetirse hasta que sal
 |---|---|
 | **Sirve la chela** | Mantienes apretado y sueltas en la línea. El más cercano gana; el más lejano y los que derraman toman. |
 | **¿Cuánto cuesta?** | Tres productos peruanos: cada uno pone su precio en secreto. El más cercano gana y el más lejano toma. Los precios se editan en `precios.js`. |
+| **Que no te chape el huaico** | Cinco carriles y piedras que avisan con su sombra, cada vez más rápido. El último en pie gana; el primero en caer toma. Necesita un celular por persona. |
 
 ## Stack
 
