@@ -28,6 +28,9 @@
     pantalla: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
     compartir: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8',
     // poderes de Bombas
+    triple: 'M4 12h14M14 8l4 4-4 4M4 5l9-1M4 19l9 1',
+    rafaga: 'M3 7h9M3 12h13M3 17h9M17 7l4 5-4 5',
+    rebote: 'M3 5l6 12 5-10 6 11M20 13v5h-5',
     veloz: 'M4 6l6 6-6 6M12 6l6 6-6 6',
     patada: 'M7 3v9l-3 4v4h16v-2c0-2-2-3-5-3l-2-3V3z',
     escudo: 'M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6z',
@@ -47,7 +50,7 @@
 
   var THEMES = {
     carrera: { color: '#ff4d6d', felt: ['#5a1f3d', '#220d1e'], how: 'Toca el botón lo más rápido que puedas. La primera ficha en cruzar la meta gana.' },
-    tanques: { color: '#f4b93f', felt: ['#3a2666', '#1c1030'], how: 'Mueve con el pulgar en cualquier parte de la izquierda y dispara. El primero en acertar 5 veces gana.' },
+    tanques: { color: '#f4b93f', felt: ['#3a2666', '#1c1030'], how: 'Mueve con el pulgar en cualquier parte de la izquierda y dispara. Recoge los poderes de la mesa: triple disparo, ráfaga, velocidad, rebote y escudo. El primero en acertar 5 veces gana.' },
     semaforo: { color: '#38d996', felt: ['#12443c', '#0b1c1e'], how: 'Mantén pulsado solo en verde. Si te mueves en rojo, vuelves al inicio.' },
     bombas: { color: '#6ec6ff', felt: ['#1c3a63', '#0e172c'], how: 'Deja bombas, rompe mazos y no te quemes. Al romperlos salen poderes: explosión más grande, más bombas, velocidad, patear bombas y escudo. Gana quien se lleve 3 rondas.' },
     ruleta: { color: '#b58cff', felt: ['#3d2270', '#180c2e'], how: 'El cañón se carga con corchos y confeti en orden secreto. En tu turno elige a quién le apunta. Corcho: pierde una vida y toma. Confeti: se salva. Si te apuntas a ti y sale confeti, juegas otra vez. Gana el último con vidas.' }

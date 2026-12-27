@@ -107,7 +107,7 @@
   body:not(.personal) #fire { width:min(200px, calc(var(--sh) * 52)); height:min(200px, calc(var(--sh) * 52)); }
   #pad .controls { padding-inline:clamp(0px, 4%, 40px); }
 
-  /* Poderes de Bombas */
+  /* Poderes de Bombas y Tanques */
   #power { display:none; flex-wrap:wrap; justify-content:center; gap:8px; max-width:230px; pointer-events:none; }
   body[data-pad="move"] #power:not(:empty) { display:flex; }
   #power span { display:inline-flex; align-items:center; gap:5px; padding:6px 11px 6px 8px; border-radius:999px; background:var(--chip); color:var(--ink); font:800 1.05rem/1 var(--display); }
@@ -265,6 +265,7 @@
 <script src="/supabase-transport.js"></script>
 <script src="/vendor/qrcode.js"></script>
 <script src="/minijuegos-look.js"></script>
+<script src="/minijuegos-mapas.js"></script>
 <script src="/tablero3d-fichas.js"></script>
 <script src="/corcho3d.js"></script>
 <script src="/minijuegos-extra.js"></script>
@@ -284,7 +285,16 @@
   var EMBEDDED = !!(TELE || AUTO_NAME);
   var PORTRAIT = matchMedia('(orientation:portrait)');
   var W = 1280, H = 720, R = 26, SPEED = 210;
-  var WALLS = [[300, 150, 60, 200], [920, 370, 60, 200], [540, 330, 200, 60], [540, 100, 200, 40], [540, 580, 200, 40]];
+  // Mapa vigente: en el invitado lo dice la foto del anfitrión (minijuegos-mapas.js)
+  var MAP = null, mapAt = 0, WALLS = [];
+  function setMap(game, i) {
+    var list = window.TinkiMaps[game];
+    if (!list) return;
+    var next = list[i] || list[0];
+    if (MAP === next) return;
+    MAP = next; mapAt = performance.now();
+    if (next.walls) WALLS = next.walls;
+  }
   var SNAP_EVERY = 170; // fotos del juego a los celulares (modo personal), unas 6 por segundo
 
   var LOOK = window.TinkiLook, myAv = Number(localStorage.getItem('mini_av') || params.get('ficha')) || 0, current = 'tanques', shareUrl = '';
@@ -411,6 +421,16 @@
     s: { icon: 'escudo', color: '#b58cff', name: 'Escudo', got: '¡Escudo! Aguantas una explosión', max: 1, base: 0 }
   };
   var DROPS = 'fffbbbvvvkks'; // más letras, más probable
+  // Poderes de Tanques: aparecen en la mesa cada tanto. secs: cuánto duran
+  var TANK_POWERS = {
+    t: { icon: 'triple', color: '#ff4d6d', name: 'Triple disparo', got: '¡Triple disparo!', max: 1, secs: 8 },
+    q: { icon: 'rafaga', color: '#ff9f43', name: 'Ráfaga', got: '¡Ráfaga! Dispara sin parar', max: 1, secs: 7 },
+    v: { icon: 'veloz', color: '#38d996', name: 'Velocidad', got: '¡Más velocidad!', max: 1, secs: 9 },
+    r: { icon: 'rebote', color: '#6ec6ff', name: 'Rebote', got: '¡Tus balas rebotan más!', max: 1, secs: 10 },
+    s: { icon: 'escudo', color: '#b58cff', name: 'Escudo', got: '¡Escudo! Aguantas un disparo', max: 1 }
+  };
+  var loot = []; // poderes sobre la mesa de Tanques: { cx, cy, k }
+  function powersOf(game) { return game === 'tanques' ? TANK_POWERS : POWERS; }
   var UI = { box: box, disc: disc, label: label, colors: COLORS, look: window.TinkiLook, ink: '#241a3d', paper: '#f6f0e4', gold: '#f4b93f' };
 
   buildTools();
@@ -468,7 +488,7 @@
     });
   }
   function drive(t, dt) {
-    var v = vec(t.dir), nx = t.x + v[0] * SPEED * dt, ny = t.y + v[1] * SPEED * dt;
+    var v = vec(t.dir), go = SPEED * (t.v > 0 ? 1.4 : 1) * dt, nx = t.x + v[0] * go, ny = t.y + v[1] * go;
     if (!hitsWall(nx, t.y, R)) t.x = nx; // por ejes, para deslizarse contra los muros
     if (!hitsWall(t.x, ny, R)) t.y = ny;
   }
@@ -495,8 +515,9 @@
   function newGrid() {
     var grid = [];
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
-      var corner = BOMB_SPAWNS.some(function (p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) < 2; }); // salidas despejadas
-      grid.push(x % 2 && y % 2 ? 1 : (!corner && Math.random() < 0.6 ? 2 : 0));
+      var out = BOMB_SPAWNS.some(function (p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) < 2; }); // salidas despejadas
+      var c = MAP.rows[y].charAt(x);
+      grid.push(c === '#' ? 1 : c === '.' || out ? 0 : c === 'o' || Math.random() < 0.6 ? 2 : 0);
     }
     return grid;
   }
@@ -526,25 +547,34 @@
     if (!blocked(px, py, t, grid, bombs)) { t.x = px; t.y = py; }
   }
 
+  function paintPower(g, p, x, y) {
+    if (!p) return;
+    y += Math.sin(performance.now() / 260 + x) * 3;
+    g.lineWidth = 5; g.strokeStyle = PAPER; g.fillStyle = p.color;
+    box(g, x - 27, y - 27, 54, 54, 16); g.fill(); g.stroke();
+    LOOK.icon(g, p.icon, x, y, 36, INK);
+  }
+  // Al cambiar de mapa se dice cuál es
+  function paintMapName(g, x, y, size) {
+    var left = 2600 - (performance.now() - mapAt);
+    if (left <= 0) return;
+    g.save(); g.globalAlpha = Math.min(1, left / 500); g.textAlign = 'center';
+    label(g, MAP.name, x, y, size, GOLD);
+    g.restore();
+  }
   function paintBombs(g, grid, players, bombs, fires, items) {
     g.textAlign = 'center';
-    g.fillStyle = '#2b1c4d'; g.fillRect(OX, 0, COLS * TILE, ROWS * TILE);
+    g.fillStyle = MAP.floor; g.fillRect(OX, 0, COLS * TILE, ROWS * TILE);
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
       var v = grid[y * COLS + x], l = OX + x * TILE, t = y * TILE;
       if ((x + y) % 2) { g.fillStyle = 'rgba(255,255,255,.03)'; g.fillRect(l, t, TILE, TILE); }
       if (!v) continue;
       g.lineWidth = 4; g.strokeStyle = INK;
-      g.fillStyle = v === 1 ? GOLD : PAPER; box(g, l + 6, t + 6, TILE - 12, TILE - 12, 12); g.fill(); g.stroke();
+      g.fillStyle = v === 1 ? MAP.wall : PAPER; box(g, l + 6, t + 6, TILE - 12, TILE - 12, 12); g.fill(); g.stroke();
       if (v === 1) disc(g, l + TILE / 2, t + TILE / 2, 16, INK);
       else { g.fillStyle = (x + y) % 2 ? '#ff4d6d' : INK; g.font = '34px system-ui'; g.fillText('♠♥♣♦'.charAt((x * 3 + y) % 4), l + TILE / 2, t + TILE / 2 + 12); }
     }
-    (items || []).forEach(function (it) {
-      var c = center(it.cx, it.cy), p = POWERS[it.k], bob = Math.sin(performance.now() / 260 + it.cx) * 3;
-      if (!p) return;
-      g.lineWidth = 5; g.strokeStyle = PAPER; g.fillStyle = p.color;
-      box(g, c[0] - 27, c[1] - 27 + bob, 54, 54, 16); g.fill(); g.stroke();
-      LOOK.icon(g, p.icon, c[0], c[1] + bob, 36, INK);
-    });
+    (items || []).forEach(function (it) { var c = center(it.cx, it.cy); paintPower(g, POWERS[it.k], c[0], c[1]); });
     bombs.forEach(function (m) {
       var c = center(m.cx, m.cy);
       disc(g, c[0], c[1] + 4, 24, INK);
@@ -571,7 +601,7 @@
   // Dibuja el mundo; en modo personal ya viene con la cámara aplicada
   function paint(g, tanks, bullets) {
     var felt = g.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, W * 0.62);
-    felt.addColorStop(0, '#3a2666'); felt.addColorStop(1, '#1c1030');
+    felt.addColorStop(0, MAP.felt[0]); felt.addColorStop(1, MAP.felt[1]);
     g.fillStyle = felt; g.fillRect(0, 0, W, H);
     g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     g.strokeStyle = 'rgba(244,185,63,.22)'; g.lineWidth = 3; box(g, 24, 24, W - 48, H - 48, 36); g.stroke();
@@ -587,6 +617,7 @@
       g.font = '26px system-ui';
       g.fillText('♠♥♣♦♠'.charAt(i % 5), w[0] + w[2] / 2, w[1] + w[3] / 2 + 9);
     });
+    loot.forEach(function (it) { paintPower(g, TANK_POWERS[it.k], it.cx, it.cy); });
 
     Object.keys(tanks).forEach(function (id) {
       var t = tanks[id];
@@ -594,6 +625,7 @@
       g.save();
       g.globalAlpha = t.shield > 0 ? 0.55 : 1;
       disc(g, t.x + 4, t.y + 8, R + 3, 'rgba(0,0,0,.35)');
+      if (t.guard) { g.beginPath(); g.arc(t.x, t.y, R + 14, 0, Math.PI * 2); g.lineWidth = 6; g.strokeStyle = TANK_POWERS.s.color; g.stroke(); }
       g.translate(t.x, t.y);
       g.rotate(t.face * Math.PI / 4);
       g.fillStyle = INK; box(g, -R - 2, -R - 1, R * 2 + 4, 14, 6); g.fill(); box(g, -R - 2, R - 13, R * 2 + 4, 14, 6); g.fill();
@@ -681,6 +713,7 @@
     scores.forEach(function (sc, i) {
       label(g, sc[1] + '  ' + sc[2], c.clientWidth / 2, 74 + i * 22, 17, COLORS[sc[0]]);
     });
+    if (!banner_) paintMapName(g, c.clientWidth / 2, c.clientHeight * 0.38, 32);
     if (banner_) banner(g, banner_, c.clientWidth / 2, c.clientHeight / 2 - 60, 26);
   }
 
@@ -746,7 +779,7 @@
     zone.addEventListener('pointercancel', release);
     PORTRAIT.addEventListener('change', function () { release(); }); // giró el celular: el centro ya no vale
     function shoot() {
-      if (Date.now() - lastFire < (current === 'bombas' ? 200 : 600)) return;
+      if (Date.now() - lastFire < 200) return; // el ritmo real lo pone el anfitrión
       lastFire = Date.now();
       onFire();
       if (navigator.vibrate) navigator.vibrate(25);
@@ -764,12 +797,12 @@
     fire.addEventListener('click', function (e) { if (e.detail === 0 && pad() === 'move') shoot(); }); // teclado
     var had = null;
     return {
-      // Poderes de Bombas: solo se muestran los que ya tienes
+      // Poderes: solo se muestran los que ya tienes
       power: function (p) {
-        var box = $('power');
+        var box = $('power'), list = powersOf(current);
         box.textContent = '';
-        Object.keys(POWERS).forEach(function (k) {
-          var w = POWERS[k], n = p[k] || 0;
+        Object.keys(list).forEach(function (k) {
+          var w = list[k], n = p[k] || 0;
           if (had && n > (had[k] || 0)) { toast(w.got); LOOK.play('turno'); if (navigator.vibrate) navigator.vibrate(40); }
           if (!n) return;
           var s = document.createElement('span');
@@ -825,7 +858,7 @@
 
   function screenHost(personal, hostName) {
     var BULLET = 520;
-    var turn = 0, game = PLAYLIST[0], cups = {}, grid = newGrid(), bombs = [], fires = [], items = [], clock = 0;
+    var turn = 0, game = PLAYLIST[0], cups = {}, mapNo = Math.floor(Math.random() * 4), grid = [], bombs = [], fires = [], items = [], clock = 0;
     var mini = null, running = false, countdown = 8, joined = 0, hostPad = null, sentMe = {}, lastSent = 0;
     function isMini() { return !!window.TinkiMini[game]; }
     function gameMsg() { return { t: 'game', g: game, action: GAMES[game].action, pad: GAMES[game].pad }; }
@@ -853,7 +886,7 @@
 
     var peer = new window.TinkiSupabasePeer(PREFIX + code);
     peer.on('open', function () { $('status').textContent = 'Escanea para jugar (de 2 a 8)'; });
-    title();
+    newRound(); title();
     peer.on('disconnected', function () {
       $('status').textContent = 'Reconectando…';
       setTimeout(function () { peer.reconnect(); }, 1500);
@@ -893,7 +926,7 @@
         s = center(BOMB_SPAWNS[id][0], BOMB_SPAWNS[id][1]).concat(0);
         Object.keys(POWERS).forEach(function (k) { t[k] = POWERS[k].base; });
         t.guard = 0; t.safe = 0; delete sentMe[id];
-      }
+      } else if (game === 'tanques') Object.keys(TANK_POWERS).forEach(function (k) { t[k] = 0; });
       t.x = s[0]; t.y = s[1]; t.face = s[2]; t.dead = 0; t.cool = 0; t.shield = 1.5;
     }
     var reactions = [], seq = 0, lastReact = {};
@@ -912,7 +945,10 @@
       running = false; countdown = 8; sentMe = {};
           }
     function newRound() {
-      grid = newGrid(); bombs = []; fires = []; items = []; bullets = []; clock = 0;
+      // Otro mapa en cada ronda de Bombas y en cada partida de Tanques
+      if (window.TinkiMaps[game]) { mapNo = (mapNo + 1) % window.TinkiMaps[game].length; setMap(game, mapNo); }
+      grid = game === 'bombas' ? newGrid() : [];
+      bombs = []; fires = []; items = []; loot = items; bullets = []; clock = 0; nextLoot = 4;
       Object.keys(tanks).forEach(spawn);
     }
     // Termina el minijuego: copa al ganador y, si hay más en la lista, pasa al siguiente
@@ -949,9 +985,11 @@
         bombs.push({ cx: at[0], cy: at[1], fuse: 2.2, owner: id, range: t.f, dx: 0, dy: 0 });
         return;
       }
-      t.cool = 0.6;
-      var v = vec(t.face);
-      bullets.push({ x: t.x + v[0] * R, y: t.y + v[1] * R, vx: v[0] * BULLET, vy: v[1] * BULLET, owner: id, life: 2, bounces: 1 });
+      t.cool = t.q > 0 ? 0.22 : 0.6;
+      (t.t > 0 ? [-0.24, 0, 0.24] : [0]).forEach(function (turn) {
+        var a = t.face * Math.PI / 4 + turn, vx = Math.cos(a), vy = Math.sin(a);
+        bullets.push({ x: t.x + vx * R, y: t.y + vy * R, vx: vx * BULLET, vy: vy * BULLET, owner: id, life: t.r > 0 ? 4 : 2, bounces: t.r > 0 ? 5 : 1 });
+      });
     }
     function scoreRows() {
       return Object.keys(tanks).map(function (id) { return [Number(id), tanks[id].name, scores[tanks[id].name] || 0]; });
@@ -1041,6 +1079,28 @@
         }
       });
     }
+    // Tanques: cada pocos segundos aparece un poder, lejos de muros y jugadores
+    var nextLoot = 4;
+    function dropLoot(dt) {
+      var ids = Object.keys(tanks);
+      if (ids.length < 2 || items.length >= 3 || (nextLoot -= dt) > 0) return;
+      nextLoot = 4 + Math.random() * 3;
+      for (var tries = 0; tries < 40; tries++) {
+        var x = 70 + Math.random() * (W - 140), y = 70 + Math.random() * (H - 140);
+        if (hitsWall(x, y, 42)) continue;
+        if (ids.some(function (id) { return Math.hypot(tanks[id].x - x, tanks[id].y - y) < 130; })) continue;
+        if (items.some(function (i) { return Math.hypot(i.cx - x, i.cy - y) < 160; })) continue;
+        items.push({ cx: Math.round(x), cy: Math.round(y), k: 'ttqqvvrrss'.charAt(Math.floor(Math.random() * 10)) });
+        return;
+      }
+    }
+    function grabLoot(t) {
+      var it = items.find(function (i) { return Math.hypot(i.cx - t.x, i.cy - t.y) < R + 28; });
+      if (!it) return;
+      items.splice(items.indexOf(it), 1);
+      t[it.k] = TANK_POWERS[it.k].secs || 1;
+      LOOK.play('reaccion');
+    }
     function stepBombs(dt) {
       if (winner) return;
       var ids = Object.keys(tanks);
@@ -1090,10 +1150,11 @@
     }
     // Lo que solo ve cada quien (turno, objeto, pista)
     function sendPrivate() {
-      if (game === 'bombas') {
+      if (!mini) {
+        var list = powersOf(game);
         Object.keys(tanks).forEach(function (id) {
-          var t = tanks[id], data = { t: 'pw' };
-          Object.keys(POWERS).forEach(function (k) { data[k] = t.dead ? POWERS[k].base : t[k]; });
+          var t = tanks[id], data = { t: 'pw' }; // en Tanques solo se dice si lo tiene
+          Object.keys(list).forEach(function (k) { data[k] = game === 'tanques' ? (t.dead <= 0 && t[k] > 0 ? 1 : 0) : t.dead ? list[k].base : t[k]; });
           var json = JSON.stringify(data);
           if (sentMe[id] === json) return;
           sentMe[id] = json;
@@ -1119,10 +1180,14 @@
         var t = tanks[id];
         if (t.dead > 0) { t.dead -= dt; if (t.dead <= 0) spawn(id); return; }
         t.cool -= dt; t.shield -= dt;
-        if (t.dir < 0 || winner) return;
+        if (winner) return;
+        'tqvr'.split('').forEach(function (k) { t[k] = Math.max(0, t[k] - dt); });
+        grabLoot(t);
+        if (t.dir < 0) return;
         t.face = t.dir;
         drive(t, dt);
       });
+      if (!winner) dropLoot(dt);
       bullets = bullets.filter(function (b) {
         b.life -= dt;
         var nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
@@ -1135,6 +1200,7 @@
           return Number(id) !== b.owner && t.dead <= 0 && t.shield <= 0 && Math.hypot(t.x - b.x, t.y - b.y) < R + 6;
         });
         if (hit === undefined) return b.life > 0;
+        if (tanks[hit].s) { tanks[hit].s = 0; tanks[hit].shield = 0.6; LOOK.play('tap'); return false; } // el escudo aguanta uno
         tanks[hit].dead = 2;
         var shooter = tanks[b.owner];
         if (shooter && !winner) point(shooter.name);
@@ -1160,7 +1226,7 @@
         var direct = Object.keys(tanks).every(function (id) { return !tanks[id].conn || tanks[id].conn.direct; });
         if (!direct && Date.now() - lastSent < (mini || Object.keys(tanks).length > 4 ? 320 : SNAP_EVERY - 10)) return;
         var snap = {
-          t: 's', w: winner, sc: scoreRows(), g: game,
+          t: 's', w: winner, sc: scoreRows(), g: game, mp: mapNo,
           x: mini && running ? mini.state() : null,
           rx: reactions,
           wt: mini && !running ? waiting() : '',
@@ -1170,7 +1236,7 @@
           fr: fires.map(function (f) { return [f.cx, f.cy]; }),
           k: Object.keys(tanks).map(function (id) {
             var t = tanks[id];
-            return [Number(id), t.name, Math.round(t.x), Math.round(t.y), t.face, winner ? -1 : t.dir, t.dead > 0 ? 1 : 0, t.shield > 0 ? 1 : 0, t.av, t.v || 0, t.guard || 0];
+            return [Number(id), t.name, Math.round(t.x), Math.round(t.y), t.face, winner ? -1 : t.dir, t.dead > 0 ? 1 : 0, t.shield > 0 ? 1 : 0, t.av, game === 'tanques' ? (t.v > 0 ? 1 : 0) : t.v || 0, (game === 'tanques' ? t.s : t.guard) ? 1 : 0];
           }),
           b: bullets.map(function (b) { return [Math.round(b.x), Math.round(b.y), Math.round(b.vx), Math.round(b.vy)]; })
         };
@@ -1199,10 +1265,11 @@
         return;
       }
       var view = game === 'bombas' ? { grid: grid, bombs: bombs, fires: fires, items: items } : null;
+      if (game === 'tanques') Object.keys(tanks).forEach(function (id) { tanks[id].guard = tanks[id].s; });
       if (personal) { paintPersonal(tanks, bullets, 0, scoreRows(), winner, view); return; }
       g.fillStyle = '#1c1030'; g.fillRect(0, 0, W, H);
       if (view) paintBombs(g, view.grid, tanks, view.bombs, view.fires, view.items); else paint(g, tanks, bullets);
-      if (winner) banner(g, winner, W / 2, H / 2 - 60, 60);
+      if (winner) banner(g, winner, W / 2, H / 2 - 60, 60); else paintMapName(g, W / 2, H / 2 + 20, 64);
     }
 
     var last = 0;
@@ -1292,6 +1359,8 @@
         overlay(players);
         return;
       }
+      setMap(snap.g, snap.mp | 0);
+      loot = snap.g === 'tanques' ? (snap.it || []).map(function (i) { return { cx: i[0], cy: i[1], k: i[2] }; }) : [];
       var view = null;
       if (snap.g === 'bombas') view = {
         grid: snap.gr.split('').map(Number),
