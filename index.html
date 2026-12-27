@@ -176,6 +176,14 @@
         </button>
       </div>
 
+      <button id="btn-frases" class="mode-row mode-row--wide" type="button" data-frases="">
+        <span class="mode-row__text">
+          <span class="mode-row__title">Tus frases</span>
+          <span id="frases-count" class="mode-row__desc"></span>
+        </span>
+        <svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>
+      </button>
+
       <div class="game-tabs" role="group" aria-label="Tipo de juego">
         <button type="button" data-tab="uno" aria-pressed="true">Un celular</button>
         <button type="button" data-tab="sala" aria-pressed="false">Con sala</button>
@@ -771,6 +779,7 @@
       <div id="g-remote" class="tv-remote hidden"></div>
       </div>
       <div id="g-mini" class="hidden"></div>
+      <button id="btn-g-frases" class="link-btn hidden" type="button" data-frases="">Agregar mis frases a la sala</button>
       <button id="btn-g-leave" class="link-btn" type="button">Salir de la sala</button>
     </div>
 
@@ -778,6 +787,21 @@
   </section>
 
 </div>
+
+<!-- Tus frases (frases.js) -->
+<dialog id="frases" class="frases" aria-labelledby="frases-title">
+  <header class="frases__head">
+    <h2 id="frases-title">Tus frases</h2>
+    <button id="frases-close" class="btn btn-secondary" type="button">Listo</button>
+  </header>
+  <div id="frases-tabs" class="frases__tabs" role="group" aria-label="Juego"></div>
+  <form id="frases-form" class="add-player-form">
+    <input type="text" id="frases-input" aria-label="Escribe tu frase" maxlength="110" autocomplete="off" enterkeyhint="done" />
+    <button type="submit" class="btn btn-icon" aria-label="Agregar frase"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+  </form>
+  <p class="frases__status"><span id="frases-msg" role="status"></span> <button id="frases-undo" class="link-btn hidden" type="button">Deshacer</button></p>
+  <ul id="frases-list" class="frases__list"></ul>
+</dialog>
 
 <!-- Aviso de nueva versión (PWA) -->
 <div id="update-bar" class="update-bar hidden" role="status">
@@ -794,6 +818,7 @@
 <script src="navegacion.js"></script>
 <script src="supabase-config.js"></script>
 <script src="multiplayer.js"></script>
+<script src="frases.js"></script>
 <script src="escaner.js"></script>
 <script src="mesa.js"></script>
 <script src="tinkuno.js"></script>

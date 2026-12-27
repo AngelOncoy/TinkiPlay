@@ -541,68 +541,83 @@
 
   var statementCardEl = document.getElementById('statement-card');
 
-  // Modo picante: las frases picantes van al final del pool (índice >= baseLen)
-  // y se intercalan para que salga más o menos una de cada dos.
-  function initStatement(category){
+  // El mazo junta tres grupos: las del juego [0, baseLen), las picantes
+  // [baseLen, hotEnd) y las que agregó el grupo [hotEnd, fin). Lo ya mostrado
+  // se guarda por texto: agregar o borrar frases no desordena la cuenta.
+  function fillPool(category){
     var pool = category === 'yoNunca' ? YO_NUNCA_STATEMENTS : MAS_PROBABLE_STATEMENTS;
     var picante = window.TinkiPicante ? window.TinkiPicante.extra(category) : [];
+    var own = window.TinkiFrases ? window.TinkiFrases.of(category) : [];
     var s = state.statement;
     s.category = category;
     s.baseLen = pool.length;
+    s.hotEnd = pool.length + picante.length;
     s.storeKey = picante.length ? category + '-picante' : category;
-    s.pool = picante.length ? pool.concat(picante) : pool;
-    s.shownIndices = loadShown(s.storeKey);
-    s.lastHot = false;
+    s.pool = pool.concat(picante, own);
+    s.shownIndices = loadShown(s.storeKey).map(function(t){ return s.pool.indexOf(t); }).filter(function(k, n, all){ return k !== -1 && all.indexOf(k) === n; });
+    return picante.length > 0;
+  }
+  function initStatement(category){
+    var hot = fillPool(category);
+    state.statement.lastHot = false;
     statementTitleEl.textContent = category === 'yoNunca' ? 'Yo nunca nunca' : 'Quién es más probable';
     statementCardEl.setAttribute('data-category', category);
     // Recién encendido el Fueguito, la primera carta ya es picante
-    pickNextStatement(picante.length > 0);
+    pickNextStatement(hot);
   }
 
   function pickNextStatement(forceHot){
     var s = state.statement;
-    var base = s.baseLen || s.pool.length;
-    var normal = [], hot = [];
-    for (var i = 0; i < s.pool.length; i++){
-      if (s.shownIndices.indexOf(i) === -1) (i < base ? normal : hot).push(i);
+    function left(from, to){
+      var out = [];
+      for (var i = from; i < to; i++) if (s.shownIndices.indexOf(i) === -1) out.push(i);
+      return out;
     }
-    var reset = false;
-    if (!normal.length && !hot.length){
-      s.shownIndices = [];
-      reset = true;
-      for (var j = 0; j < s.pool.length; j++){ (j < base ? normal : hot).push(j); }
-    }
-    var wantHot = false;
-    if (s.pool.length > base){
+    // Las propias que faltan salen seguido, cerca de una de cada tres
+    var bucket = forceHot === true ? [] : left(s.hotEnd, s.pool.length), reset = false;
+    if (!bucket.length || Math.random() > 0.35){
       // Después de una normal casi siempre toca picante; dos picantes seguidas, de vez en cuando
-      wantHot = forceHot === true || Math.random() < (s.lastHot ? 0.2 : 0.85);
-    }
-    // Si se acabó un mazo, se rebaraja solo ese para mantener la mezcla
-    var bucket = wantHot ? hot : normal;
-    if (!bucket.length){
-      s.shownIndices = s.shownIndices.filter(function(k){ return wantHot ? k < base : k >= base; });
-      for (var m = wantHot ? base : 0; m < (wantHot ? s.pool.length : base); m++){ bucket.push(m); }
-      reset = true;
+      var hot = s.hotEnd > s.baseLen && (forceHot === true || Math.random() < (s.lastHot ? 0.2 : 0.85));
+      var from = hot ? s.baseLen : 0, to = hot ? s.hotEnd : s.baseLen;
+      bucket = left(from, to);
+      if (!bucket.length){ // se acabó ese grupo: se rebaraja solo él (y las propias, con las del juego)
+        s.shownIndices = s.shownIndices.filter(function(k){ return hot ? k < from || k >= to : k >= s.baseLen && k < s.hotEnd; });
+        bucket = left(from, to);
+        reset = true;
+      }
     }
     var pick = bucket[Math.floor(Math.random() * bucket.length)];
     s.currentIndex = pick;
-    s.lastHot = pick >= base;
+    s.lastHot = pick >= s.baseLen && pick < s.hotEnd;
     s.shownIndices.push(pick);
-    saveShown(s.storeKey || s.category, s.shownIndices);
+    saveShown(s.storeKey, s.shownIndices.map(function(k){ return s.pool[k]; }));
 
     statementTextEl.textContent = s.pool[pick];
     statementCardEl.classList.toggle('is-hot', s.lastHot);
     statementCardEl.classList.remove('is-dealt'); void statementCardEl.offsetWidth; statementCardEl.classList.add('is-dealt');
+    showStatementProgress(reset);
+  }
+  function showStatementProgress(reset){
+    var s = state.statement;
     statementProgressEl.textContent = (reset ? 'Nueva ronda de frases. ' : '') +
       s.shownIndices.length + ' de ' + s.pool.length + ' mostradas';
+  }
+  function playingStatement(){
+    var active = document.querySelector('.screen.active');
+    return active && active.id === 'screen-statement' && state.statement.category;
   }
 
   // Fueguito o interruptor del menú: si se está jugando, cambia el mazo al toque
   document.addEventListener('tinki:picante', function(){
-    var active = document.querySelector('.screen.active');
-    if (active && active.id === 'screen-statement' && state.statement.category){
-      initStatement(state.statement.category);
-    }
+    if (playingStatement()) initStatement(state.statement.category);
+  });
+  // Frases nuevas a media partida: entran al mazo sin cambiar la carta que se está viendo
+  document.addEventListener('tinki:frases', function(){
+    if (!playingStatement()) return;
+    var s = state.statement, now = s.pool[s.currentIndex];
+    fillPool(s.category);
+    s.currentIndex = s.pool.indexOf(now);
+    showStatementProgress(false);
   });
 
   btnStatementNext.addEventListener('click', function(){ pickNextStatement(); turnTick(); });
