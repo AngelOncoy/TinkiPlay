@@ -2290,3 +2290,11 @@ body.is-tv:has(#screen-mini.active) .tv-side{ display:none; }
 .frases__del{ flex:none; display:grid; place-items:center; width:44px; height:44px; border:none; border-radius:12px; background:none; color:var(--text-muted); cursor:pointer; }
 .frases__del:focus-visible{ outline:2px solid var(--gold); }
 body.is-tv #btn-frases{ display:none; }
+
+/* Tinki Party: elegir tablero */
+.tp-boards{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.tp-boards__opt{ display:flex; align-items:center; gap:10px; min-height:60px; padding:6px 10px 6px 6px; border:2px solid var(--panel-line); border-radius:14px; background:var(--panel); color:var(--text-primary); font:inherit; font-weight:700; text-align:left; line-height:1.2; cursor:pointer; }
+.tp-boards__opt img{ width:40px; height:48px; border-radius:8px; }
+.tp-boards__opt.is-on{ border-color:var(--gold); background:#3b2b5e; }
+.tp-legend__dot--metro{ background:#ff9f43; } .tp-legend__dot--cajero{ background:#1fb5a8; }
+.tp-center--lima{ top:29%; bottom:49%; }
