@@ -130,12 +130,47 @@
       <div id="mp-room" class="mp-room hidden">
         <p class="mp-box__title mp-room__title">Únanse a la sala</p>
         <p class="mp-room__status"><span id="mp-host-dot" class="mp-dot"></span> <span id="mp-room-status">Creando sala…</span></p>
-        <div class="mp-qr-wrap">
-          <div id="mp-qr" class="mp-qr"></div>
-          <img src="/icons/isotipo.svg" alt="" class="mp-qr__logo" />
+        <div class="mp-steps">
+          <div id="mp-wifi-step" class="mp-step hidden">
+            <p class="mp-step__title">1. Conéctate al WiFi</p>
+            <div class="mp-qr-wrap"><div id="mp-wifi-qr" class="mp-qr"></div></div>
+            <p class="mp-step__net"><strong id="mp-wifi-name"></strong><span id="mp-wifi-pass"></span></p>
+            <p class="mp-step__note">Con la cámara de tu celular</p>
+          </div>
+          <div class="mp-step">
+            <p id="mp-room-step" class="mp-step__title hidden">2. Entra a la sala</p>
+            <div class="mp-qr-wrap">
+              <div id="mp-qr" class="mp-qr"></div>
+              <img src="/icons/isotipo.svg" alt="" class="mp-qr__logo" />
+            </div>
+            <p class="mp-code">Código <strong id="mp-room-code">·····</strong></p>
+          </div>
         </div>
-        <p class="mp-code">Código <strong id="mp-room-code">·····</strong></p>
         <p class="mp-box__text">Escanea el QR con la cámara y entra. No hace falta instalar nada: sirve con WiFi o con datos.</p>
+
+        <!-- WiFi de la sala (wifi.js) -->
+        <div class="mp-wifi">
+          <p class="mp-wifi__tip"><strong>Se juega más fluido en la misma red WiFi.</strong> ¿No hay? Que uno comparta sus datos y los demás se conecten a él.</p>
+          <div id="mp-wifi-actions" class="mp-wifi__actions">
+            <button id="btn-wifi-open" class="link-btn" type="button">Agregar mi WiFi</button>
+            <button id="btn-wifi-remove" class="link-btn hidden" type="button">Quitar WiFi</button>
+          </div>
+          <form id="mp-wifi-form" class="mp-wifi__form hidden">
+            <p class="mp-box__text">Abre el QR de tu WiFi: en Android, en Ajustes &gt; WiFi &gt; Compartir; en iPhone, en la app Contraseñas. Si está en otro celular, escanéalo; si está en este, usa una captura.</p>
+            <div class="mp-box__actions">
+              <button id="btn-wifi-scan" class="btn btn-secondary" type="button">Escanear QR</button>
+              <button id="btn-wifi-image" class="btn btn-secondary" type="button">Usar captura</button>
+            </div>
+            <input id="input-wifi-image" class="hidden" type="file" accept="image/*" />
+            <p class="mp-box__text">O escribe los datos:</p>
+            <input id="input-wifi-name" class="mp-wifi__input" type="text" aria-label="Nombre de la red" placeholder="Nombre de la red" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" />
+            <input id="input-wifi-pass" class="mp-wifi__input" type="text" aria-label="Clave del WiFi" placeholder="Clave (vacía si no tiene)" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" />
+            <p id="mp-wifi-error" class="join-error hidden" role="alert"></p>
+            <button type="submit" class="btn btn-primary">Mostrar QR del WiFi</button>
+            <button id="btn-wifi-cancel" class="link-btn" type="button">Cancelar</button>
+            <p class="mp-wifi__tip">La clave no sale de este aparato y se borra al cerrar la sala.</p>
+          </form>
+        </div>
         <div class="mp-box__actions">
           <button id="btn-mp-share" class="btn btn-secondary" type="button"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg>Compartir</button>
           <button id="btn-mp-close" class="btn btn-danger" type="button">Cerrar sala</button>
@@ -821,6 +856,7 @@
 <script src="multiplayer.js"></script>
 <script src="frases.js"></script>
 <script src="escaner.js"></script>
+<script src="wifi.js"></script>
 <script src="mesa.js"></script>
 <script src="tinkuno.js"></script>
 <script src="golpeado.js"></script>

@@ -673,6 +673,20 @@ button{ font-family:inherit; }
   margin-left:6px;
 }
 
+/* WiFi de la sala (wifi.js): paso 1 la red, paso 2 la sala */
+.mp-steps{ display:flex; flex-wrap:wrap; justify-content:center; gap:28px; }
+.mp-step{ display:flex; flex-direction:column; align-items:center; gap:10px; min-width:0; }
+.mp-step__title{ font-family:var(--font-display); font-weight:800; font-size:1.1rem; color:var(--gold-soft); }
+.mp-step__net{ display:flex; flex-direction:column; max-width:min(260px, 70vw); overflow-wrap:anywhere; font-size:0.95rem; }
+.mp-step__note{ color:var(--text-muted); font-size:0.85rem; }
+.mp-wifi{ width:100%; display:flex; flex-direction:column; align-items:center; gap:8px; padding-top:12px; border-top:1px solid var(--panel-line); }
+.mp-wifi__tip{ color:var(--text-muted); font-size:0.88rem; line-height:1.4; text-wrap:pretty; }
+.mp-wifi__tip strong{ color:var(--text-primary); }
+.mp-wifi__actions{ display:flex; flex-wrap:wrap; justify-content:center; gap:4px 20px; }
+.mp-wifi__form{ width:100%; display:flex; flex-direction:column; gap:10px; }
+.mp-wifi__input{ width:100%; min-height:var(--tap); padding:0 16px; border:1px solid var(--panel-line); border-radius:var(--radius-md); background:var(--felt); color:var(--text-primary); font:inherit; font-size:1rem; }
+.mp-wifi__input::placeholder{ color:var(--text-muted); }
+
 .mp-dot{
   width:10px; height:10px;
   border-radius:50%;
@@ -1936,6 +1950,14 @@ body.is-tv #screen-players .mp-room{ grid-area:1 / 1 / span 5 / 2; margin:0; pad
 body.is-tv #screen-players .mp-qr-wrap{ width:min(42vh, 34vw); }
 body.is-tv .mp-room > .mp-box__text{ display:none; }
 body.is-tv #screen-players .content > :not(.mp-room){ grid-column:2; }
+body.is-tv .mp-room.has-wifi .mp-steps{ flex-wrap:nowrap; gap:2.5vw; }
+body.is-tv #screen-players .mp-room.has-wifi .mp-qr-wrap{ width:min(34vh, 19vw); }
+body.is-tv .mp-step__title{ font-size:clamp(1.1rem, 1.6vw, 2rem); }
+body.is-tv .mp-step__net{ font-size:clamp(1rem, 1.3vw, 1.7rem); max-width:19vw; }
+body.is-tv .mp-wifi{ max-width:min(44vw, 640px); }
+body.is-tv .mp-room.has-wifi .mp-wifi > .mp-wifi__tip{ display:none; }
+body.is-tv .mp-room:has(#mp-wifi-form:not(.hidden)) .mp-steps{ display:none; } /* el formulario entra sin bajar */
+body.is-tv #screen-players .mp-wifi .mp-box__text{ max-width:none; font-size:1rem; }
 body.is-tv .mp-code{ font-size:clamp(1.2rem, 1.8vw, 2.4rem); }
 body.is-tv .mp-room__title{ font-size:clamp(1.3rem, 2vw, 2.6rem); }
 body.is-tv #screen-players :is(.mp-box__text, .hint){ font-size:clamp(1rem, 1.3vw, 1.7rem); max-width:26ch; margin:0 auto; }
@@ -2132,6 +2154,8 @@ body.is-tv:has(#screen-mini.active) .tv-side{ display:none; }
   body:not(.is-tv) #screen-players > .content > *{ grid-column:1; }
   body:not(.is-tv) #screen-players > .content > :is(#mp-box, #mp-host-form, #mp-room){ grid-column:2; grid-row:1 / span 12; align-self:start; margin:0; }
   body:not(.is-tv) #mp-room .mp-qr-wrap{ width:min(100%, 34vh); }
+  body:not(.is-tv) #mp-room.has-wifi .mp-steps{ flex-wrap:nowrap; gap:20px; }
+  body:not(.is-tv) #mp-room.has-wifi .mp-step{ flex:1 1 0; }
 
   /* Invitado en una compu */
   body:not(.is-tv) #screen-guest{ --big:1.1; }

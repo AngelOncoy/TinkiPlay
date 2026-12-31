@@ -1,12 +1,26 @@
 // ============================================================
-// Escáner de QR dentro de la app: abre la cámara y entra a la sala.
+// Escáner de QR dentro de la app: abre la cámara y entra a la sala, o lee
+// el WiFi del anfitrión (wifi.js).
 // - Usa el lector del navegador (Android) y, si no hay, jsQR (iPhone).
-// - Solo acepta códigos de sala de TinkiPlay: nunca abre otros enlaces.
+// - Solo acepta lo que se le pide (sala o WiFi): nunca abre otros enlaces.
 // - La imagen se analiza en el celular; no se guarda ni se envía.
 // ============================================================
 (function () {
   'use strict';
-  var box = null, video = null, stream = null, timer = null, session = 0;
+  var box = null, video = null, stream = null, timer = null, session = 0, mode = null;
+
+  // Modo normal: entrar a una sala. take devuelve null si el QR sirvió o el motivo si no
+  var ROOM = {
+    label: 'Escanear el QR de la sala', hint: 'Apunta al QR de la sala', other: 'Escribir el código',
+    onOther: function () { window.TinkiPlay.mp.openJoin(''); },
+    take: function (text) {
+      if (/^WIFI:/i.test(text)) return 'Ese es el QR del WiFi: escanéalo con la cámara de tu celular';
+      var found = parse(text);
+      if (!found) return 'Ese QR no es de una sala de TinkiPlay';
+      window.TinkiPlay.mp.openJoin(found.code, found.mini);
+      return null;
+    }
+  };
 
   // Devuelve { code, mini } o null si el QR no es de una sala
   function parse(text) {
@@ -51,14 +65,13 @@
   function build() {
     box = document.createElement('dialog');
     box.className = 'scan';
-    box.setAttribute('aria-label', 'Escanear el QR de la sala');
     box.innerHTML = '<video playsinline muted></video><div class="scan__frame" aria-hidden="true"></div>' +
-      '<p class="scan__msg" role="status"></p><button type="button" class="btn btn-secondary scan__close">Escribir el código</button>';
+      '<p class="scan__msg" role="status"></p><button type="button" class="btn btn-secondary scan__close"></button>';
     document.body.appendChild(box);
     video = box.querySelector('video');
     box.querySelector('.scan__close').addEventListener('click', function () {
       box.close();
-      window.TinkiPlay.mp.openJoin('');
+      mode.onOther();
     });
     box.addEventListener('close', stop);
   }
@@ -71,14 +84,17 @@
     video.srcObject = null;
   }
 
-  function open() {
+  function open(opts) {
     if (!box) build();
     if (box.open) return;
+    mode = opts || ROOM;
+    box.setAttribute('aria-label', mode.label);
+    box.querySelector('.scan__close').textContent = mode.other;
     var mine = ++session;
     box.classList.remove('is-on');
     say('Abriendo la cámara…');
     box.showModal();
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('Este navegador no deja usar la cámara. Escribe el código.'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('Este navegador no deja usar la cámara. Usa el botón de abajo.'); return; }
     var reader = loadReader();
     reader.catch(function () {});
     navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false }).then(function (s) {
@@ -88,30 +104,51 @@
       return video.play().catch(function () {}).then(function () { return reader; }).then(function (read) {
         if (mine !== session) return;
         box.classList.add('is-on');
-        say('Apunta al QR de la sala');
+        say(mode.hint);
         (function look() {
           if (mine !== session) return;
           (video.readyState >= 2 && video.videoWidth ? read(video) : Promise.resolve(null)).catch(function () { return null; }).then(function (text) {
             if (mine !== session) return;
-            var found = text && parse(text);
-            if (found) {
+            var problem = text && mode.take(text);
+            if (text && !problem) {
               if (navigator.vibrate) navigator.vibrate(60);
               box.close();
-              window.TinkiPlay.mp.openJoin(found.code, found.mini);
               return;
             }
-            if (text) say('Ese QR no es de una sala de TinkiPlay');
+            if (text) say(problem);
             timer = setTimeout(look, 150);
           });
         })();
       });
     }).catch(function (e) {
       if (mine !== session) return;
-      say(e && e.name === 'NotAllowedError' ? 'Falta el permiso de la cámara. Actívalo en el navegador o escribe el código.' : 'No se pudo abrir la cámara. Escribe el código.');
+      say(e && e.name === 'NotAllowedError' ? 'Falta el permiso de la cámara. Actívalo en el navegador o usa el botón de abajo.' : 'No se pudo abrir la cámara. Usa el botón de abajo.');
     });
+  }
+
+  // Lee el QR de una foto o captura. Resuelve con el texto, o null si no hay
+  function readImage(file) {
+    var url = URL.createObjectURL(file), img = new Image();
+    return new Promise(function (resolve, reject) {
+      img.onload = resolve; img.onerror = reject; img.src = url;
+    }).then(loadJs).then(function () {
+      var canvas = document.createElement('canvas'), g = canvas.getContext('2d', { willReadFrequently: true });
+      // jsQR se pierde si hay otro QR cerca: tras la imagen entera se prueba por franjas
+      var W = img.naturalWidth, H = img.naturalHeight;
+      var parts = [[0, 1], [0, 0.5], [0.25, 0.5], [0.5, 0.5], [0, 0.65], [0.35, 0.65]], sizes = [1000, 1600, 600];
+      for (var i = 0; i < parts.length * sizes.length; i++) {
+        var p = parts[i % parts.length], h = H * p[1], k = Math.min(1, sizes[Math.floor(i / parts.length)] / Math.max(W, h));
+        canvas.width = Math.max(1, Math.round(W * k)); canvas.height = Math.max(1, Math.round(h * k));
+        g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height);
+        g.drawImage(img, 0, H * p[0], W, h, 0, 0, canvas.width, canvas.height);
+        var r = window.jsQR(g.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+        if (r && r.data) return r.data;
+      }
+      return null;
+    }).finally(function () { URL.revokeObjectURL(url); });
   }
 
   document.addEventListener('visibilitychange', function () { if (document.hidden && box && box.open) box.close(); });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-scan]')) open(); });
-  window.TinkiScan = { open: open, parse: parse };
+  window.TinkiScan = { open: open, parse: parse, readImage: readImage };
 })();

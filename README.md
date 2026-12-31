@@ -92,7 +92,7 @@ Concepto: **mesa de cartas nocturna**, fieltro morado profundo con acentos de ca
 <summary>Pasos en texto</summary>
 
 1. **Crear sala**: en la pantalla de jugadores, el anfitrión toca "Crear sala" y pone su nombre.
-2. **Escanear el QR**: cada amigo lo escanea con la cámara o toca "Unirme" y escribe el código de 5 letras.
+2. **Escanear el QR**: cada amigo lo escanea con la cámara o toca "Unirme" y escribe el código de 5 letras. Si el anfitrión agregó su WiFi, la sala muestra antes otro QR para entrar a la misma red, donde el juego va más fluido.
 3. **Jugar tu turno**: en Todito sacas carta, eliges quién toma o pones la regla; en Carta mayor adivinas mayor, menor o igual y decides si sigues la racha.
 4. **Votar en vivo**: en "Quién es más probable" todos votan y se revela quién toma; en "Yo nunca nunca" marcas "Yo sí lo hice".
 
@@ -171,6 +171,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── tablero3d-fichas.js    # Las 8 fichas y el paisaje, modelados con formas simples
 ├── frases.js              # Frases propias del grupo
 ├── escaner.js             # Lector de QR dentro de la app (cámara)
+├── wifi.js                # QR del WiFi en la sala: la clave no sale del anfitrión
 ├── corcho3d.js            # Escena 3D del Cañón de corchos
 ├── mg-base.js             # Base de los minijuegos 3D de Tinki Party: cuenta 3-2-1, control y escena
 ├── mg-chela.js            # Sirve la chela
