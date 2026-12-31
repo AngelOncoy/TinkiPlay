@@ -4,14 +4,15 @@
 //   escaneando el QR que muestra un celular, con una captura o a mano.
 // - Los amigos lo leen con la cámara de su celular, que es la que conecta.
 // - La clave se queda en este aparato: no viaja por la sala y se borra al
-//   cerrarla.
+//   cerrarla. El nombre y la clave salen ocultos: basta con el QR.
 // ============================================================
 (function () {
   'use strict';
   var KEY = 'tinkiplay_mp_wifi';
-  var net = null; // { type, name, pass, hidden }
+  var net = null; // { type, name, pass, hidden, shown }; shown: nombre y clave a la vista
 
   function $(id) { return document.getElementById(id); }
+  var box = $('wifi'), tabs = Array.prototype.slice.call($('mp-tabs').children);
   function show(id, on) { $(id).classList.toggle('hidden', !on); }
 
   // Lee "WIFI:T:WPA;S:MiRed;P:clave;;". Devuelve null si no es un QR de WiFi
@@ -51,27 +52,45 @@
     } finally { lib.stringToBytes = before; }
   }
 
+  function eye(button, on) {
+    button.setAttribute('aria-pressed', String(on));
+    button.querySelector('use').setAttribute('href', on ? '#i-eye-off' : '#i-eye');
+  }
+  function peek(on) { $('input-wifi-pass').type = on ? 'text' : 'password'; eye($('btn-wifi-peek'), on); }
+
+  // Qué QR se ve en el celular: 'wifi' o 'room'
+  function step(name) {
+    $('mp-steps').setAttribute('data-step', name);
+    tabs.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-step') === name)); });
+  }
+
   function render() {
     $('mp-room').classList.toggle('has-wifi', !!net);
-    show('mp-wifi-step', !!net);
-    show('mp-room-step', !!net);
-    show('mp-wifi-form', false);
-    show('mp-wifi-actions', true);
-    show('btn-wifi-remove', !!net);
-    $('btn-wifi-open').textContent = net ? 'Cambiar WiFi' : 'Agregar mi WiFi';
-    if (!net) { $('mp-wifi-qr').textContent = ''; return; }
-    $('mp-wifi-name').textContent = net.name;
-    $('mp-wifi-pass').textContent = net.pass ? 'Clave: ' + net.pass : 'Sin clave';
+    ['mp-tabs', 'mp-wifi-step', 'mp-room-step', 'btn-wifi-show', 'btn-wifi-remove'].forEach(function (id) { show(id, !!net); });
+    show('mp-room-help', !net);
+    $('mp-wifi-title').textContent = net ? 'WiFi listo' : 'Se juega más fluido en la misma red WiFi';
+    $('mp-wifi-sub').textContent = !net ? '¿No hay? Que uno comparta sus datos.' : net.shown ? 'Clave a la vista' : 'Clave oculta';
+    $('btn-wifi-open').textContent = net ? 'Cambiar' : 'Compartir mi WiFi';
+    if (!net) { $('mp-wifi-qr').textContent = $('mp-wifi-name').textContent = $('mp-wifi-pass').textContent = ''; return; }
+    show('mp-wifi-net', !!net.shown);
+    eye($('btn-wifi-show'), !!net.shown);
+    $('mp-wifi-name').textContent = net.shown ? net.name : '';
+    $('mp-wifi-pass').textContent = !net.shown ? '' : net.pass ? 'Clave: ' + net.pass : 'Sin clave';
     window.TinkiPlay.mp.loadQR().then(function () { if (net) drawQR(); }).catch(function () {
-      $('mp-wifi-qr').textContent = 'No se pudo dibujar el QR. Usen el nombre y la clave.';
+      $('mp-wifi-qr').textContent = 'No se pudo dibujar el QR. Muestra el nombre y la clave con el ojo.';
     });
   }
 
-  function save(n) {
+  function store(n) {
     net = n;
     try { if (n) sessionStorage.setItem(KEY, JSON.stringify(n)); else sessionStorage.removeItem(KEY); } catch (e) { /* sin almacenamiento */ }
     render();
-    if (n) $('mp-wifi-step').scrollIntoView({ block: 'center' }); // que no quede bajo la cabecera
+  }
+  function save(n) {
+    store(n);
+    step(n ? 'wifi' : 'room');
+    if (box.open) box.close();
+    if (n) $('mp-steps').scrollIntoView({ block: 'center' }); // que el QR no quede bajo la cabecera
   }
   function fail(text) { $('mp-wifi-error').textContent = text; show('mp-wifi-error', !!text); }
 
@@ -85,15 +104,24 @@
   }
 
   function openForm() {
-    $('input-wifi-name').value = net ? net.name : '';
-    $('input-wifi-pass').value = net ? net.pass : '';
+    // Si están ocultos, el formulario tampoco los muestra
+    $('input-wifi-name').value = net && net.shown ? net.name : '';
+    $('input-wifi-pass').value = net && net.shown ? net.pass : '';
+    peek(false);
     fail('');
-    show('mp-wifi-actions', false);
-    show('mp-wifi-form', true);
+    box.showModal();
   }
 
+  var android = 'En Android: Ajustes > WiFi > Compartir.', iphone = 'En iPhone: app Contraseñas > Wi-Fi.', ua = navigator.userAgent;
+  $('wifi-where').textContent = '¿Dónde está ese QR? ' + (/Android/i.test(ua) ? android : /iPhone|iPad/i.test(ua) ? iphone : android + ' ' + iphone);
+
+  tabs.forEach(function (b) { b.addEventListener('click', function () { step(b.getAttribute('data-step')); }); });
   $('btn-wifi-open').addEventListener('click', openForm);
-  $('btn-wifi-cancel').addEventListener('click', render);
+  $('btn-wifi-cancel').addEventListener('click', function () { box.close(); });
+  box.addEventListener('click', function (e) { if (e.target === box) box.close(); }); // tocar fuera
+  box.addEventListener('close', function () { $('input-wifi-pass').value = ''; peek(false); });
+  $('btn-wifi-show').addEventListener('click', function () { net.shown = !net.shown; store(net); if (net.shown) step('wifi'); });
+  $('btn-wifi-peek').addEventListener('click', function () { peek($('input-wifi-pass').type === 'password'); });
   $('btn-wifi-remove').addEventListener('click', function () { save(null); });
   $('btn-wifi-scan').addEventListener('click', function () {
     window.TinkiScan.open({
@@ -107,7 +135,7 @@
     this.value = '';
     if (!file) return;
     fail('');
-    window.TinkiScan.readImage(file).then(function (text) {
+    window.TinkiScan.readImage(file, parse).then(function (text) {
       fail(text ? take(text) || '' : 'No encontramos un QR en esa imagen');
     }).catch(function () { fail('No se pudo leer esa imagen'); });
   });
@@ -122,6 +150,7 @@
 
   try { net = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) { net = null; }
   render();
+  step(net ? 'wifi' : 'room');
 
   window.TinkiWifi = { parse: parse, format: format, clear: function () { save(null); } };
 })();

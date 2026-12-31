@@ -126,8 +126,9 @@
     });
   }
 
-  // Lee el QR de una foto o captura. Resuelve con el texto, o null si no hay
-  function readImage(file) {
+  // Lee el QR de una foto o captura. Si hay varios, busca el que acepte wanted.
+  // Resuelve con el texto, o null si no hay ninguno
+  function readImage(file, wanted) {
     var url = URL.createObjectURL(file), img = new Image();
     return new Promise(function (resolve, reject) {
       img.onload = resolve; img.onerror = reject; img.src = url;
@@ -135,16 +136,16 @@
       var canvas = document.createElement('canvas'), g = canvas.getContext('2d', { willReadFrequently: true });
       // jsQR se pierde si hay otro QR cerca: tras la imagen entera se prueba por franjas
       var W = img.naturalWidth, H = img.naturalHeight;
-      var parts = [[0, 1], [0, 0.5], [0.25, 0.5], [0.5, 0.5], [0, 0.65], [0.35, 0.65]], sizes = [1000, 1600, 600];
+      var parts = [[0, 1], [0, 0.5], [0.25, 0.5], [0.5, 0.5], [0, 0.65], [0.35, 0.65]], sizes = [1000, 1600, 600], other = null;
       for (var i = 0; i < parts.length * sizes.length; i++) {
         var p = parts[i % parts.length], h = H * p[1], k = Math.min(1, sizes[Math.floor(i / parts.length)] / Math.max(W, h));
         canvas.width = Math.max(1, Math.round(W * k)); canvas.height = Math.max(1, Math.round(h * k));
         g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height);
         g.drawImage(img, 0, H * p[0], W, h, 0, 0, canvas.width, canvas.height);
         var r = window.jsQR(g.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
-        if (r && r.data) return r.data;
+        if (r && r.data) { if (!wanted || wanted(r.data)) return r.data; other = r.data; }
       }
-      return null;
+      return other;
     }).finally(function () { URL.revokeObjectURL(url); });
   }
 
