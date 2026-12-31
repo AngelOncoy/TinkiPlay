@@ -122,6 +122,10 @@
     v.exit = btn('', 'tu-exit', function () { history.back(); }); // navegacion.js avisa si es invitado
     v.exit.innerHTML = window.TinkiPlay.icon('back');
     v.exit.setAttribute('aria-label', 'Salir de la mesa');
+    v.invite = btn('', 'tu-invite', function () {}); // lo abre sala.js
+    v.invite.innerHTML = window.TinkiPlay.icon('people');
+    v.invite.setAttribute('aria-label', 'Sumar gente');
+    v.invite.setAttribute('data-sala', '');
     v.table.appendChild(v.pile);
     v.table.appendChild(v.deck);
     v.log = el('p', 'tu-log');
@@ -131,7 +135,7 @@
     v.actions = el('div', 'tu-actions');
     v.hand = el('div', 'tu-hand');
     var turnPhone = el('div', 'tu-turnphone', 'Gira tu celular');
-    [v.exit, v.help, v.seats, v.info, v.table, v.actions, v.hand, v.toast, v.rules, turnPhone]
+    [v.exit, v.help, v.invite, v.seats, v.info, v.table, v.actions, v.hand, v.toast, v.rules, turnPhone]
       .forEach(function (n) { v.box.appendChild(n); });
     root.appendChild(v.box);
     return v;
@@ -345,6 +349,10 @@
     return !!game && game.phase !== 'over' && (window.TinkiPlay.mp.isTv() || game.players.indexOf(window.TinkiPlay.mp.myName()) !== -1) &&
       game.players.every(function (p) { return window.TinkiPlay.state.players.indexOf(p) !== -1; });
   }
+  // Los que llegaron y todavía no están en la mesa, hasta donde alcancen los sitios
+  function newcomers(game, max) {
+    return participants().filter(function (n) { return game.players.indexOf(n) === -1; }).slice(0, Math.max(0, max - game.players.length));
+  }
   function joinNames(list) {
     return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' y ' + list[list.length - 1];
   }
@@ -361,6 +369,6 @@
     CALM: CALM, el: el, btn: btn, twoTaps: twoTaps, build: build, isMine: isMine, when: when,
     drawSeats: drawSeats, seatOf: seatOf, drawPile: drawPile, throwCard: throwCard, dealCards: dealCards,
     drawHand: drawHand, between: between, pickPlayers: pickPlayers, participants: participants,
-    ready: ready, sameTable: sameTable, joinNames: joinNames, shuffle: shuffle
+    ready: ready, newcomers: newcomers, sameTable: sameTable, joinNames: joinNames, shuffle: shuffle
   };
 })();

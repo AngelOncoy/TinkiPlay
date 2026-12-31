@@ -248,6 +248,21 @@
     return true;
   }
 
+  // Llegó gente a media ronda: entra al final del orden con su mano
+  function admit() {
+    if (!game || game.phase !== 'play') return false;
+    var fresh = M.newcomers(game, MAX_PLAYERS);
+    if (!fresh.length) return false;
+    fresh.forEach(function (n) {
+      game.players.push(n);
+      game.hands[n] = [];
+      drawCards(n, HAND);
+    });
+    say({ text: M.joinNames(fresh) + (fresh.length > 1 ? ' entraron' : ' entró') + ' a la ronda.' }, { to: fresh[0], n: HAND });
+    changed();
+    return true;
+  }
+
   function changed() {
     renderHost();
     if (mp()) mp().sync();
@@ -448,7 +463,7 @@
   function open() {
     T().showScreen('screen-tinkuno');
     if (!M.ready(document.getElementById('tu-root'), 'TinkUNO')) { game = null; return; }
-    if (M.sameTable(game)) { changed(); return; } // volver al menú sin querer no borra la ronda
+    if (M.sameTable(game)) { if (!admit()) changed(); return; } // volver al menú sin querer no borra la ronda
     newGame();
     changed();
   }
@@ -461,6 +476,7 @@
     privateFor: handOf,
     render: render,
     refresh: renderHost,
+    admit: admit,
     // El de una carta sigue con el celular para decir "¡Uno!"
     needs: function (pub) { return pub.phase === 'play' ? [pub.turn].concat(pub.last && pub.last !== pub.turn ? [pub.last] : []) : []; },
     secret: function (pub) { return pub.phase === 'play'; },

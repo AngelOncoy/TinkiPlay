@@ -175,7 +175,10 @@
   var formAddPlayer = document.getElementById('form-add-player');
   var inputPlayerName = document.getElementById('input-player-name');
 
+  var seated = []; // la lista como estaba la última vez
   function renderPlayers(){
+    reseat(seated);
+    seated = state.players.slice();
     playersListEl.innerHTML = '';
     state.players.forEach(function(name, index){
       var li = document.createElement('li');
@@ -211,6 +214,43 @@
     // Hook del multijugador (marca quién está conectado desde su celular)
     if (window.TinkiPlay && typeof window.TinkiPlay.onPlayersRendered === 'function'){
       window.TinkiPlay.onPlayersRendered(playersListEl);
+    }
+    document.dispatchEvent(new CustomEvent('tinki:players'));
+  }
+
+  // Alguien entró, salió o cambió de sitio a media partida: el turno sigue
+  // siendo de la misma persona
+  function reseat(old){
+    var now = state.players, t = state.todito, cm = state.cartaMayor;
+    if (!now.length){ t.started = cm.started = false; return; }
+    if (!old.length || old.join('|') === now.join('|')) return;
+    function at(i){ return now[i] === old[i] ? i : now.indexOf(old[i]); }
+    if (t.started){
+      if (t.activeRule){
+        t.activeRule.ownerIndex = at(t.activeRule.ownerIndex);
+        if (t.activeRule.ownerIndex === -1) t.activeRule = null;
+      }
+      var i = at(t.currentIndex);
+      if (t.selectedDrinker !== null && (t.selectedDrinker = at(t.selectedDrinker)) === -1) t.selectedDrinker = null;
+      if (i === -1){ // se fue justo el del turno: sigue el siguiente
+        t.currentIndex %= now.length;
+        t.hasDrawn = false; t.selectedDrinker = null;
+        renderToditoTurn();
+      } else {
+        t.currentIndex = i;
+        renderTurnRing(toditoRingEl, now.length, i);
+        updateRuleBanner();
+        if (!toditoChooseEl.classList.contains('hidden')) renderChooseDrinker();
+      }
+    }
+    if (cm.started){
+      var j = at(cm.currentIndex);
+      if (j === -1){ cm.currentIndex %= now.length; renderCartaMayorTurn(); }
+      else {
+        cm.currentIndex = j;
+        renderTurnRing(cmRingEl, now.length, j);
+        if (cm.phase === 'give') openCmGive();
+      }
     }
   }
 
@@ -376,7 +416,10 @@
   var btnSaveRule = document.getElementById('btn-save-rule');
 
   function initTodito(type){
+    var old = state.todito;
+    if (old.started && old.type === type && state.players[old.currentIndex]) return; // volver del menú no reinicia
     state.todito = {
+      started: true,
       type: type,
       deck: type === 'todito-party' ? TODITO_PARTY_CARDS : TODITO_CARDS,
       currentIndex: 0,
@@ -495,6 +538,7 @@
       btn.type = 'button';
       btn.className = 'chip';
       btn.textContent = name;
+      btn.classList.toggle('chip--selected', state.todito.selectedDrinker === idx);
       btn.addEventListener('click', function(){
         state.todito.selectedDrinker = idx;
         var chips = toditoChooseEl.querySelectorAll('.chip');
@@ -560,7 +604,13 @@
     return picante.length > 0;
   }
   function initStatement(category){
+    var s = state.statement, same = s.category === category && s.currentIndex !== null, now = same && s.pool[s.currentIndex], key = s.storeKey;
     var hot = fillPool(category);
+    if (same && s.storeKey === key && s.pool.indexOf(now) !== -1){ // volver del menú: sigue la misma frase
+      s.currentIndex = s.pool.indexOf(now);
+      showStatementProgress(false);
+      return;
+    }
     state.statement.lastHot = false;
     statementTitleEl.textContent = category === 'yoNunca' ? 'Yo nunca nunca' : 'Quién es más probable';
     statementCardEl.setAttribute('data-category', category);
@@ -649,7 +699,10 @@
   function randomNumber(){ return 1 + Math.floor(Math.random() * 100); }
 
   function initCartaMayor(){
+    var old = state.cartaMayor;
+    if (old.started && state.players[old.currentIndex]) return; // volver del menú no reinicia
     state.cartaMayor = {
+      started: true,
       currentIndex: 0,
       current: randomNumber(),
       streak: 0,

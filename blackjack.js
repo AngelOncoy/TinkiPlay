@@ -162,6 +162,16 @@
     changed();
     return true;
   }
+  // Quien llega mientras apuestan entra ahí mismo; si ya se repartió, en la siguiente
+  function admit() {
+    if (!game || game.phase !== 'bet') return false;
+    var fresh = M.newcomers(game, MAX_PLAYERS);
+    if (!fresh.length) return false;
+    game.players = game.players.concat(fresh);
+    say(M.joinNames(fresh) + (fresh.length > 1 ? ' se sumaron.' : ' se sumó.'));
+    changed();
+    return true;
+  }
   function changed() {
     renderHost();
     if (mp()) mp().sync();
@@ -391,7 +401,7 @@
   function open() {
     T().showScreen('screen-blackjack');
     if (!M.ready(document.getElementById('bj-root'), '21')) { game = null; return; }
-    if (M.sameTable(game)) { changed(); return; } // volver al menú sin querer no borra la ronda
+    if (M.sameTable(game)) { if (!admit()) changed(); return; } // volver al menú sin querer no borra la ronda
     newRound();
     changed();
   }
@@ -404,6 +414,7 @@
     privateFor: function () { return null; },
     render: render,
     refresh: renderHost,
+    admit: admit,
     needs: function (pub) {
       if (pub.phase === 'play') return [pub.turn];
       return pub.players.filter(function (p) { return pub.phase === 'bet' ? !p.bet : p.give > 0; }).map(function (p) { return p.name; });

@@ -291,6 +291,23 @@
     changed();
     return true;
   }
+  // Llegó gente a media ronda: entra al final del orden con su mano
+  function admit() {
+    if (!game || game.phase !== 'play') return false;
+    var fresh = M.newcomers(game, MAX_PLAYERS)
+      // si no alcanzan las cartas, esperan a la siguiente ronda
+      .slice(0, Math.max(0, Math.floor((game.deck.length - 8) / HAND)));
+    if (!fresh.length) return false;
+    fresh.forEach(function (n) {
+      game.players.push(n);
+      game.hands[n] = [];
+      game.hands[n] = game.deck.splice(0, HAND);
+    });
+    say({ text: M.joinNames(fresh) + (fresh.length > 1 ? ' entraron' : ' entró') + ' a la ronda.' }, { to: fresh[0], n: HAND });
+    changed();
+    return true;
+  }
+
   function changed() {
     renderHost();
     if (mp()) mp().sync();
@@ -571,7 +588,7 @@
   function open() {
     T().showScreen('screen-golpeado');
     if (!M.ready(document.getElementById('gp-root'), 'Golpeado')) { game = null; return; }
-    if (M.sameTable(game)) { changed(); return; } // volver al menú sin querer no borra la ronda
+    if (M.sameTable(game)) { if (!admit()) changed(); return; } // volver al menú sin querer no borra la ronda
     newGame();
     changed();
   }
@@ -584,6 +601,7 @@
     privateFor: handOf,
     render: render,
     refresh: renderHost,
+    admit: admit,
     needs: function (pub) { return pub.phase === 'play' ? [pub.turn] : []; },
     secret: function (pub) { return pub.phase === 'play'; },
     isActive: function () { return !!game; },
