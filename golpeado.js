@@ -562,8 +562,10 @@
      ========================================================================== */
   function renderHost() {
     if (!game) return;
-    var me = mp().myName();
-    render(document.getElementById('gp-root'), publicState(), me, handOf(me), function (a, v) { handle(me, a, v); }, { isHost: true, tv: mp().isTv() });
+    var root = document.getElementById('gp-root');
+    mp().play('screen-golpeado', root, function (me, pub, send) {
+      render(root, pub, me, handOf(me), send, { isHost: true, tv: mp().isTv() });
+    });
   }
 
   function open() {
@@ -582,6 +584,8 @@
     privateFor: handOf,
     render: render,
     refresh: renderHost,
+    needs: function (pub) { return pub.phase === 'play' ? [pub.turn] : []; },
+    secret: function (pub) { return pub.phase === 'play'; },
     isActive: function () { return !!game; },
     // Reglas puras, para probarlas
     rules: { asGroup: asGroup, complete: complete, winning: winning, arrange: arrange, stealOptions: stealOptions }

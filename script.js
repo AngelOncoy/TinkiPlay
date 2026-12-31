@@ -305,7 +305,9 @@
 
   formAddPlayer.addEventListener('submit', function(e){
     e.preventDefault();
-    addPlayer(inputPlayerName.value);
+    var mp = window.TinkiPlay.mp;
+    if (mp && mp.isHost()) mp.addMate(inputPlayerName.value); // en sala: juega en el celular de otro
+    else addPlayer(inputPlayerName.value);
     inputPlayerName.value = '';
     inputPlayerName.focus();
   });

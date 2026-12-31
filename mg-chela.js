@@ -28,7 +28,7 @@
     },
     start: function (a) {
       if (a.offline) return; // se pasa el celular sin apuro
-      a.after(LIMIT_MS, function () { a.players.forEach(function (n) { if (!(n in a.d.fills)) a.d.fills[n] = 0; }); close(a); });
+      a.after(LIMIT_MS * a.hands, function () { a.players.forEach(function (n) { if (!(n in a.d.fills)) a.d.fills[n] = 0; }); close(a); });
     },
     pub: function (d) { return { line: d.line, speed: d.speed, fills: d.fills, pour: d.pour, turn: d.turn }; },
     act: function (a, team, v) {

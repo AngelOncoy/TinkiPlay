@@ -335,7 +335,7 @@
       return false;
     }
     if (participants().length < 2) {
-      notice(root, title, 'Se necesitan al menos 2 personas conectadas a la sala. Que escaneen el QR y vuelve a entrar.', 'Ver la sala');
+      notice(root, title, 'Se necesitan al menos 2 personas en la sala. Que escaneen el QR, o agrega a alguien sin celular para que juegue en el tuyo.', 'Ver la sala');
       return false;
     }
     return true;

@@ -593,10 +593,29 @@
   var TRABALENGUAS = ['Tres tristes tigres tragaban trigo en un trigal.', 'Pablito clavó un clavito en la calva de un calvito.', 'El perro de San Roque no tiene rabo porque Ramón Ramírez se lo ha cortado.', 'Erre con erre cigarro, erre con erre barril, rápido ruedan los carros cargados de azúcar del ferrocarril.', 'Si Pancha plancha con cuatro planchas, ¿con cuántas planchas plancha Pancha?', 'Compadre, cómprame un coco; compadre, coco no compro, que el que poco coco come poco coco compra.', 'Cuando cuentes cuentos, cuenta cuántos cuentos cuentas.', 'Pepe Pecas pica papas con un pico.'];
   var CARD_NAMES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
+  /* --- Celulares compartidos --- */
+  // Con quién comparte celular cada ficha: [[Ana, Caro], [Beto]]
+  function byPhone() {
+    var groups = {};
+    game.players.forEach(function (p) {
+      var mem = p.members || [p.name], own = mem.filter(function (n) { return mp().phoneOf(n) === n; })[0];
+      var phone = own || mp().phoneOf(mem[0]);
+      var key = own ? p.name : phone && teamOf(phone) || p.name;
+      (groups[key] = groups[key] || []).push(p.name);
+    });
+    return Object.keys(groups).map(function (k) { return groups[k]; });
+  }
+  // Los de reflejos necesitan un celular por ficha: quienes comparten van en dupla
+  function isRealtime(id) { return id === 'dedo' || id === 'tutifruti' || !!(window.TinkiMg.games[id] || {}).online; }
+
   function pickRoundGame() {
     // No se repite ninguno hasta que hayan salido todos
     var used = game.mgUsed = game.mgUsed || [];
     var all = ROUND_GAMES.concat(window.TinkiMg.available(game.players.length, isOffline()));
+    if (!isOffline()) {
+      var phones = byPhone().length;
+      all = all.filter(function (id) { return !isRealtime(id) || phones >= ((window.TinkiMg.games[id] || {}).min || 2); });
+    }
     if (all.every(function (id) { return used.indexOf(id) !== -1 || id === game.lastMg; })) used.length = 0;
     var pool = all.filter(function (id) {
       if (id === game.lastMg || used.indexOf(id) !== -1) return false;
@@ -612,8 +631,15 @@
   }
 
   function startMinigame(id, participants, duelInfo) {
-    var info = MG_INFO[id] || window.TinkiMg.games[id];
-    game.mg = { id: id, name: info.name, rules: info.rules, step: 'intro', players: participants, duel: duelInfo, data: {}, remaining: null };
+    var info = MG_INFO[id] || window.TinkiMg.games[id], duos = null;
+    if (!duelInfo && !isOffline() && isRealtime(id)) {
+      participants = byPhone().map(function (group) {
+        var one = group[game.round % group.length]; // se turnan el celular entre rondas
+        if (group.length > 1) { duos = duos || {}; duos[one] = group.filter(function (n) { return n !== one; }); }
+        return one;
+      });
+    }
+    game.mg = { id: id, name: info.name, rules: info.rules, step: 'intro', players: participants, duel: duelInfo, duos: duos, data: {}, remaining: null };
     game.pre = snapshotStats();
     game.phase = 'mg';
     game.event = info.name;
@@ -638,6 +664,8 @@
     var g = window.TinkiMg.games[mg.id];
     var a = window.TinkiMg.api({
       mg: mg, offline: isOffline(), changed: changed, finish: mgFinish,
+      // Fichas que juegan una tras otra en el mismo celular: necesitan más tiempo
+      hands: isOffline() ? 1 : Math.max.apply(null, byPhone().map(function (g) { return g.length; })),
       alive: function () { return !!game && game.mg === mg; },
       online: function (n) { return isOffline() || isOnlineTeam(byName(n)); },
       members: function (n) { return byName(n).members || [n]; }
@@ -720,6 +748,13 @@
   // Cierra el minijuego: aplica soles y tragos y sigue con la ronda o el duelo
   function mgFinish(text, effects) {
     var mg = game.mg;
+    Object.keys(mg.duos || {}).forEach(function (one) { // la dupla cobra y toma igual
+      var with_ = mg.duos[one];
+      ['soles', 'drinks'].forEach(function (k) {
+        (effects[k] || []).slice().forEach(function (e) { if (e[0] === one) with_.forEach(function (n) { effects[k].push([n, e[1]]); }); });
+      });
+      text += ' A ' + joinNames(with_) + ' le' + (with_.length > 1 ? 's' : '') + ' toca lo mismo que a ' + one + '.';
+    });
     (effects.soles || []).forEach(function (e) { var q = byName(e[0]); if (q) q.soles = Math.max(0, q.soles + e[1]); });
     var drank = [];
     (effects.drinks || []).forEach(function (e) { var q = byName(e[0]); if (q && drink(q, e[1])) drank.push(q.name); });
@@ -1268,6 +1303,7 @@
   function mgPublic() {
     var mg = game.mg, d = mg.data;
     var o = { id: mg.id, name: mg.name, rules: mg.rules, step: mg.step, players: mg.players, duel: !!mg.duel, remaining: mg.remaining, result: mg.result || null };
+    if (mg.duos) o.duos = mg.duos;
     if (mg.x) o.x = mg.x;
     if (mg.id === 'tutifruti') { o.letter = d.letter; o.cats = d.cats; o.basta = d.basta || null; o.done = Object.keys(d.answers || {}); if (mg.step === 'result') o.answers = d.answers; }
     if (mg.id === 'carta') o.cards = mg.step === 'play' ? null : d.cards;
@@ -1524,7 +1560,7 @@
     return mgLocal;
   }
 
-  function renderMinigame(root, dock, pub, me, myTeam, priv, send, host, kept) {
+  function renderMinigame(root, dock, pub, me, myTeam, priv, send, host, kept, opts) {
     var mg = pub.mg;
     var L = mgLocalFor(pub);
     L.tv = root.classList.contains('tp--tv');
@@ -1556,6 +1592,7 @@
 
     if (mg.step === 'intro') {
       line(mg.rules);
+      Object.keys(mg.duos || {}).forEach(function (n) { line(n + ' juega también por ' + joinNames(mg.duos[n]) + ': comparten celular.'); });
     } else if (mg.step === 'result') {
       body.appendChild(el('p', 'tp-mg__result', mg.result));
       if (pub.deltas.length) body.appendChild(deltaChips(pub.deltas));
@@ -1730,7 +1767,7 @@
           }));
         } else {
           w.appendChild(el('p', 'tp-dock__ask', pub.offline || who !== myTeam ? 'Turno de ' + who : 'Tu turno'));
-          w.appendChild(btn('Iniciar cronómetro', 'btn-primary btn-large tp-crono', function () { L.cronoStart = performance.now(); L.cronoWho = who; if (game) renderHost(); else { var r = document.getElementById('g-game'); if (r) render(r, pub, me, priv, send, {}); } }));
+          w.appendChild(btn('Iniciar cronómetro', 'btn-primary btn-large tp-crono', function () { L.cronoStart = performance.now(); L.cronoWho = who; if (game) renderHost(); else { var r = document.getElementById('g-game'); if (r) render(r, pub, me, priv, send, opts); } }));
         }
         return w;
       }
@@ -1877,7 +1914,7 @@
         }
         // de fondo: el tablero, o la escena del minijuego que se acaba de jugar
         if (opts.tv) root.appendChild((is3d && pub.mg.x && window.Tinki3D && window.Tinki3D.stage(pub.mg, pub, { tv: true })) || renderBoard(pub, true));
-        renderMinigame(root, dock, pub, me, myTeam, priv, send, host, kept);
+        renderMinigame(root, dock, pub, me, myTeam, priv, send, host, kept, opts);
         return;
       }
       if (!remote) root.appendChild(renderBoard(pub, opts.tv));
@@ -2091,15 +2128,44 @@
   function renderHost() {
     var root = document.getElementById('tp-root');
     if (!root || !game) return;
-    var me = mp() && mp().isHost() ? mp().myName() : null;
-    var actor = function (a, v) { handle(isOffline() ? (game.players[game.turn || 0] || {}).name : me, a, v); };
+    if (!isOffline()) {
+      mp().play('screen-tinki', root, function (me, pub, send, covered) {
+        render(root, pub, me, covered ? null : privateFor(me), send, { isHost: true, tv: mp().isTv() });
+      });
+      return;
+    }
+    var actor = function (a, v) { handle((game.players[game.turn || 0] || {}).name, a, v); };
     var priv;
-    if (isOffline()) {
-      if (game.phase === 'mission') priv = privateFor(current().name);
-      else if (game.phase === 'mg' && game.mg && game.mg.id === 'mimica') priv = { word: game.mg.data.word };
-      else priv = null;
-    } else priv = me ? privateFor(me) : null;
-    render(root, publicState(), me, priv, actor, { isHost: true, tv: !isOffline() && mp().isTv() });
+    if (game.phase === 'mission') priv = privateFor(current().name);
+    else if (game.phase === 'mg' && game.mg && game.mg.id === 'mimica') priv = { word: game.mg.data.word };
+    else priv = null;
+    render(root, publicState(), null, priv, actor, { isHost: true, tv: false });
+  }
+
+  // Quiénes tienen algo que hacer ahora (asientos.js)
+  function needs(pub) {
+    if (pub.phase === 'lobby' || pub.phase === 'over') return [];
+    if (pub.phase === 'vote' && pub.vote) return pub.vote.need.filter(function (n) { return pub.vote.voted.indexOf(n) === -1; });
+    var teams = [pub.current], mg = pub.phase === 'mg' && pub.mg;
+    var left = function (done) { return mg.players.filter(function (n) { return done.indexOf(n) === -1; }); };
+    if (pub.phase === 'duel' && pub.duel) teams = [pub.duel.a, pub.duel.b].filter(function (n) { return !(n in pub.duel.rolls); });
+    else if (mg) {
+      if (mg.step === 'result') return [];
+      if (mg.id === 'elegido' && mg.step === 'play') {
+        return [].concat.apply([], pub.players.map(function (p) { return p.members; })).filter(function (n) { return mg.voted.indexOf(n) === -1; });
+      }
+      teams = mg.step !== 'play' ? mg.players
+        : mg.id === 'mimica' ? [mg.actor]
+        : mg.id === 'cronometro' ? left(mg.timed)
+        : mg.id === 'chela' ? left(Object.keys(mg.x.fills))
+        : mg.id === 'cuesta' && mg.x.phase === 'ask' ? left(mg.x.done)
+        : mg.id === 'torre' ? [mg.x.turn] : mg.players;
+    }
+    return [].concat.apply([], pub.players.filter(function (p) { return teams.indexOf(p.name) !== -1; }).map(function (p) { return p.members; }));
+  }
+  function secret(pub, name) {
+    var team = teamFor(pub, name), mg = pub.phase === 'mg' && pub.mg;
+    return (pub.phase === 'mission' && team === pub.current) || !!(mg && mg.id === 'mimica' && mg.step === 'play' && !mg.seen && mg.actor === team);
   }
 
   function showNotice(title, text, label, target) {
@@ -2175,6 +2241,8 @@
     privateFor: privateFor,
     render: render,
     refresh: renderHost,
+    needs: needs,
+    secret: secret,
     isActive: function () { return !!game; },
     _debug: function () { return game; },
     _play: function (id) { startMinigame(id, game.players.map(function (p) { return p.name; }), null); } // para probar uno en particular

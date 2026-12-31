@@ -338,8 +338,7 @@
   function renderHost() {
     var root = document.getElementById('cp-root');
     if (!root || !game) return;
-    var me = mp().myName();
-    render(root, publicState(), me, null, function (a, v) { handle(me, a, v); }, { isHost: true });
+    mp().play('screen-cmp', root, function (me, pub, send) { render(root, pub, me, null, send, { isHost: true }); });
   }
 
   function showNotice(text, label) {
@@ -362,7 +361,7 @@
     }
     if (participants().length < 2) {
       clearTimers(); game = null;
-      showNotice('Se necesitan al menos 2 personas conectadas a la sala. Que escaneen el QR y vuelve a entrar.', 'Ver la sala');
+      showNotice('Se necesitan al menos 2 personas en la sala. Que escaneen el QR, o agrega a alguien sin celular para que juegue en el tuyo.', 'Ver la sala');
       return;
     }
     newGame();
@@ -377,6 +376,9 @@
     privateFor: function () { return null; },
     render: render,
     refresh: renderHost,
+    needs: function (pub) {
+      return pub.phase === 'pick' ? pub.players.filter(function (p) { return p.inRound && !p.ready; }).map(function (p) { return p.name; }) : [];
+    },
     isActive: function () { return !!game; }
   };
   window.TinkiOnline = window.TinkiOnline || {};

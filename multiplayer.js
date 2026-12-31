@@ -37,6 +37,7 @@
     // anfitrión
     conns: {},           // nombre -> DataConnection
     tokens: {},          // nombre -> token del celular (para reconectar)
+    mates: {},           // quien juega sin celular -> dueño del celular que usa
     votes: {},           // votante -> nombre votado
     confess: {},         // nombre -> true ("yo sí lo hice")
     revealed: false,
@@ -215,6 +216,7 @@
     // Sala online: los jugadores entran por QR. Se guarda la lista de un solo
     // celular y la sala empieza solo con el anfitrión (al recargar se conserva).
     var restoring = !!code;
+    mp.mates = restoring ? (recall('session', HOST_SESSION) || {}).mates || {} : {};
     if (!restoring) {
       store('local', OFFLINE_PLAYERS, R.state.players.slice());
       R.setPlayers(tv ? [] : [name]);
@@ -245,7 +247,7 @@
       renderQR(code);
       setHostStatus('online');
       keepAwake(true);
-      store('session', HOST_SESSION, { code: code, name: mp.myName, tv: mp.tv });
+      saveRoom();
       teleRefresh();
     });
     peer.on('connection', onGuestConnection);
@@ -268,6 +270,8 @@
       }
     });
   }
+
+  function saveRoom() { store('session', HOST_SESSION, { code: mp.code, name: mp.myName, tv: mp.tv, mates: mp.mates }); }
 
   function renderQR(code) {
     try {
@@ -316,6 +320,7 @@
   function setRoomMode(online) {
     document.body.classList.toggle('room-online', online);
     document.body.classList.toggle('is-tv', online && mp.tv);
+    $('input-player-name').placeholder = online ? 'Alguien sin celular' : 'Nombre o apodo';
     R.renderPlayers();
   }
 
@@ -324,7 +329,7 @@
     if (window.TinkiFrases) window.TinkiFrases.clearRoom();
     clearTimeout(mp.retryTimer);
     mp.role = null; mp.tv = false; mp.peer = null; mp.code = null; mp.myName = null;
-    mp.conns = {}; mp.tokens = {}; mp.votes = {}; mp.confess = {};
+    mp.conns = {}; mp.tokens = {}; mp.mates = {}; mp.as = null; mp.votes = {}; mp.confess = {};
     mp.revealed = false; mp.stmtKey = null; mp.lastJson = null;
     mp.hostConn = null; mp.everConnected = false; mp.retryTimer = null;
     mp.snap = null; mp.extraKey = null; mp.actionsKey = null;
@@ -338,6 +343,38 @@
       if (players.indexOf(candidate) === -1 && !mp.conns[candidate]) return candidate;
     }
     return base.slice(0, 12) + ' ' + Date.now().toString().slice(-4);
+  }
+
+  /* --- Jugar sin celular: en el de otro --- */
+  // En qué celular juega cada uno: el suyo, el que le prestan o ninguno (null)
+  function phoneOf(name) {
+    if (R.state.players.indexOf(name) === -1) return null;
+    if (mp.conns[name] || (!mp.tv && name === mp.myName)) return name;
+    if (mp.mates[name] === undefined) return null; // tenía celular y se desconectó
+    var owner = mp.mates[name];
+    return mp.conns[owner] || (!mp.tv && owner === mp.myName) ? owner : captain();
+  }
+  // Todos los que juegan en ese celular, primero su dueño
+  function seatsOf(phone) {
+    return [phone].concat(R.state.players.filter(function (n) { return n !== phone && phoneOf(n) === phone; }));
+  }
+  function borrowed() { return R.state.players.filter(function (n) { return !mp.conns[n] && n !== mp.myName && phoneOf(n); }); }
+  function connected() { return Object.keys(mp.conns).concat(borrowed()); }
+
+  function addMate(raw, owner) {
+    var name = cleanName(raw);
+    if (!name) return;
+    if (name === mp.myName || mp.conns[name] || (mp.mates[name] !== undefined && R.state.players.indexOf(name) !== -1)) name = uniqueName(name);
+    lend(name, owner);
+    if (R.state.players.indexOf(name) === -1) R.addPlayer(name);
+  }
+  // owner: dueño del celular, o null si vuelve a esperar el suyo
+  function lend(name, owner) {
+    if (owner === null) delete mp.mates[name]; else mp.mates[name] = owner;
+    saveRoom();
+    R.renderPlayers();
+    refreshOnline();
+    scheduleSync();
   }
 
   function onGuestConnection(conn) {
@@ -372,6 +409,7 @@
       conn._name = name;
       mp.conns[name] = conn;
       mp.tokens[name] = token;
+      if (mp.mates[name] !== undefined) { delete mp.mates[name]; saveRoom(); } // ya juega en el suyo
 
       if (R.state.players.indexOf(name) === -1) R.addPlayer(name);
       else R.renderPlayers();
@@ -389,7 +427,16 @@
     }
 
     if (!conn._name || mp.conns[conn._name] !== conn) return;
-    if (msg.t === 'act') handleAction(conn._name, msg.a, msg.v);
+    if (msg.t === 'act') {
+      var who = typeof msg.as === 'string' && !/^tv-/.test(msg.a) && phoneOf(msg.as) === conn._name ? msg.as : conn._name;
+      handleAction(who, msg.a, msg.v);
+    } else if (msg.t === 'mate') {
+      if (msg.add) addMate(msg.add, conn._name);
+      else if (mp.mates[msg.del] === conn._name && R.state.players.indexOf(msg.del) !== -1) {
+        R.setPlayers(R.state.players.filter(function (n) { return n !== msg.del; }));
+        scheduleSync();
+      }
+    }
     else if (msg.t === 'frases') window.TinkiFrases.fromGuest(conn._name, msg.list);
   }
 
@@ -461,16 +508,16 @@
     if (mp.role !== 'host') return null;
     return mp.tv ? R.state.players.filter(function (n) { return mp.conns[n]; })[0] || null : mp.myName;
   }
-  function isBoss(name) { return !!name && (name === mp.myName || name === captain()); }
+  function isBoss(name) { return !!name && (name === mp.myName || (captain() !== null && phoneOf(name) === captain())); }
   // En su turno juega cada uno; con tele, el capitán cubre a quien se desconectó
-  function playsFor(name, turn) { return turn === name || (mp.tv && name === captain() && !mp.conns[turn]); }
+  function playsFor(name, turn) { return turn === name || (mp.tv && isBoss(name) && !phoneOf(turn)); }
   function teleRefresh() { if (mp.tv && window.TinkiTele) window.TinkiTele.refresh(); }
 
   /* --- Votación "Quién es más probable" / confesiones "Yo nunca nunca" --- */
   function voters() {
     var list = [];
     if (mp.myName && R.state.players.indexOf(mp.myName) !== -1) list.push(mp.myName);
-    Object.keys(mp.conns).forEach(function (n) {
+    connected().forEach(function (n) {
       if (list.indexOf(n) === -1 && R.state.players.indexOf(n) !== -1) list.push(n);
     });
     return list;
@@ -527,6 +574,15 @@
     return list.length ? 'Toman: ' + list.join(', ') : 'Nadie ha confesado todavía.';
   }
 
+  function confessLabel(name, done, shared) {
+    return (shared ? name + ': ' : '') + (done ? (shared ? 'me' : 'Me') + ' equivoqué' : (shared ? 'yo' : 'Yo') + ' sí lo hice');
+  }
+  // Los que comparten celular votan uno tras otro
+  var TAP_MS = 450; // un doble toque no vota por el siguiente
+  function nextVoter(seats, votes) {
+    return seats.filter(function (n) { return !votes || votes[n] === undefined; })[0] || seats[0];
+  }
+
   function chip(label, selected, onClick) {
     var b = document.createElement('button');
     b.type = 'button';
@@ -539,7 +595,7 @@
   // Panel en vivo del anfitrión (debajo de la frase)
   function renderLive() {
     var el = $('mp-live');
-    if (mp.role !== 'host' || activeScreen() !== 'screen-statement' || !Object.keys(mp.conns).length) {
+    if (mp.role !== 'host' || activeScreen() !== 'screen-statement' || !connected().length) {
       show(el, false);
       return;
     }
@@ -574,12 +630,13 @@
         if (mp.tv) return; // en la tele no se vota: cada uno desde su celular
         var label = document.createElement('p');
         label.className = 'mp-live__label';
-        label.textContent = 'Tu voto, ' + mp.myName + ':';
+        var seats = seatsOf(mp.myName), voter = nextVoter(seats, mp.votes), builtAt = Date.now();
+        label.textContent = seats.length > 1 ? 'Voto de ' + voter + ':' : 'Tu voto, ' + voter + ':';
         el.appendChild(label);
         var chips = document.createElement('div');
         chips.className = 'choose-drinker';
         R.state.players.forEach(function (name, idx) {
-          chips.appendChild(chip(name, mp.votes[mp.myName] === name, function () { castVote(mp.myName, idx); }));
+          chips.appendChild(chip(name, mp.votes[voter] === name, function () { if (seats.length < 2 || Date.now() - builtAt > TAP_MS) castVote(voter, idx); }));
         });
         el.appendChild(chips);
         if (votedCount > 0) {
@@ -598,13 +655,15 @@
       p.textContent = confessText(list);
       el.appendChild(p);
       if (mp.tv) return;
-      var mine = !!mp.confess[mp.myName];
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn btn-secondary';
-      b.textContent = mine ? 'Me equivoqué' : 'Yo sí lo hice';
-      b.addEventListener('click', function () { setConfess(mp.myName, !mine); });
-      el.appendChild(b);
+      seatsOf(mp.myName).forEach(function (n, i, all) {
+        var mine = !!mp.confess[n];
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-secondary';
+        b.textContent = confessLabel(n, mine, all.length > 1);
+        b.addEventListener('click', function () { setConfess(n, !mine); });
+        el.appendChild(b);
+      });
     }
   }
 
@@ -616,7 +675,8 @@
   function buildSnap() {
     var st = R.state;
     var screen = activeScreen();
-    var s = { screen: screen, players: st.players.slice(), online: Object.keys(mp.conns), host: captain() || mp.myName };
+    var s = { screen: screen, players: st.players.slice(), online: connected(), mates: {}, host: captain() || mp.myName };
+    borrowed().forEach(function (n) { s.mates[n] = phoneOf(n); });
     if (mp.tv) { s.tv = true; s.remote = window.TinkiTele.remote(); s.mini = window.TinkiTele.mini(); }
     s.grule = R.globalRule ? R.globalRule() : null;
 
@@ -753,7 +813,8 @@
     if (!g || !snap.game || !g.privateFor) return snap;
     var copy = {};
     for (var k in snap) copy[k] = snap[k];
-    copy.priv = g.privateFor(name);
+    copy.priv = {};
+    seatsOf(name).forEach(function (n) { copy.priv[n] = g.privateFor(n); });
     return copy;
   }
 
@@ -768,7 +829,10 @@
     sendPhrases: sendPhrases,
     isHost: function () { return mp.role === 'host'; },
     myName: function () { return mp.myName; },
-    connected: function () { return Object.keys(mp.conns); },
+    connected: connected,
+    phoneOf: phoneOf,
+    addMate: function (name) { addMate(name, mp.tv ? '' : mp.myName); },
+    play: hostPlay,
     sync: function () { scheduleSync(); },
     create: function (name) { createRoom(name); },
     createTv: function () { createTv(); },
@@ -776,9 +840,42 @@
     isTv: function () { return mp.role === 'host' && mp.tv; },
     captain: captain,
     isBoss: isBoss,
-    people: function () { return (mp.tv ? [] : [mp.myName]).concat(Object.keys(mp.conns)); },
+    people: function () { return (mp.tv ? [] : [mp.myName]).concat(connected()); },
     lastName: function () { return recall('local', NAME_KEY) || ''; }
   };
+
+  /* --- Dibujar un juego a nombre de quien le toca en este celular --- */
+  // draw(me, pub, send, covered): covered si lo secreto todavía no se debe ver
+  function playSeats(screen, root, names, pub, send, redraw, draw) {
+    var g = onlineGame(screen);
+    window.TinkiSeats.show(root, {
+      key: screen, names: names,
+      needs: pub && g.needs ? g.needs(pub) : [],
+      secret: function (n) { return !!(pub && g.secret && g.secret(pub, n)); },
+      linger: pub && g.linger ? g.linger(pub) : 0,
+      redraw: redraw
+    }, function (me, covered) {
+      draw(me, pub, function (a, v) { if (!covered) send(me, a, v); }, covered);
+    });
+  }
+  function hostPlay(screen, root, draw) {
+    var g = onlineGame(screen);
+    playSeats(screen, root, mp.tv ? [mp.myName] : seatsOf(mp.myName), g.publicState(), g.handle, g.refresh, draw);
+  }
+
+  // Selector de en qué celular juega alguien que no está con el suyo
+  function phonePicker(name) {
+    var sel = document.createElement('select');
+    sel.className = 'player-row__phone';
+    sel.setAttribute('aria-label', 'En qué celular juega ' + name);
+    var phones = (mp.tv ? [] : [mp.myName]).concat(Object.keys(mp.conns));
+    if (mp.mates[name] === undefined || mp.tokens[name]) sel.add(new Option('Sin conexión', ''));
+    phones.forEach(function (p) { sel.add(new Option(p === mp.myName ? 'En tu celular' : 'Con ' + p, p)); });
+    sel.value = phoneOf(name) || '';
+    sel.addEventListener('change', function () { lend(name, sel.value || null); });
+    return sel;
+  }
+
   function refreshOnline() {
     var g = onlineGame(activeScreen());
     if (mp.role === 'host' && g && g.isActive()) {
@@ -808,7 +905,7 @@
         span.title = linkText(link);
         if (link && link.type === 'relay') span.appendChild(document.createTextNode('lenta'));
       }
-      else return;
+      else { nameEl.appendChild(phonePicker(name)); return; }
       nameEl.appendChild(span);
     });
   };
@@ -958,8 +1055,9 @@
   function sendPhrases(list) {
     if (mp.hostConn && mp.hostConn.open) mp.hostConn.send({ t: 'frases', list: list });
   }
-  function sendAction(action, value) {
-    if (mp.hostConn && mp.hostConn.open) mp.hostConn.send({ t: 'act', a: action, v: value });
+  // as: a nombre de quién, si en este celular juega más de uno
+  function sendAction(action, value, as) {
+    if (mp.hostConn && mp.hostConn.open) mp.hostConn.send({ t: 'act', a: action, v: value, as: as || mp.as || undefined });
   }
 
   function leaveRoom(reason) {
@@ -1034,7 +1132,12 @@
     renderLoading();
     var s = mp.snap;
     var me = mp.myName;
-    $('g-me').textContent = 'Juegas como ' + me;
+    // Los que juegan en este celular: su dueño y a quienes se lo presta
+    var seats = [me].concat(s ? s.players.filter(function (n) { return s.mates && s.mates[n] === me; }) : []);
+    var guests = seats.slice(1);
+    mp.as = s && guests.indexOf(s.turn) !== -1 ? s.turn : null;
+    $('g-me').textContent = 'Juegas como ' + me + (guests.length ? '. ' + guests.join(', ') + (guests.length > 1 ? ' también juegan aquí.' : ' también juega aquí.') : '');
+    window.TinkiSeats.begin();
     // Las frases se suman en los juegos que las usan y mientras se elige
     show('btn-g-frases', mp.guestConn === 'online' && !!s && !onlineGame(s.screen) && !/todito|carta-mayor|mini/.test(s.screen));
 
@@ -1069,7 +1172,7 @@
       $('g-title').textContent = 'Sala ' + (mp.code || '');
       statusEl.textContent = mp.guestMsg || 'Conectando con la sala…';
     } else if (s.screen === 'screen-todito' || s.screen === 'screen-carta-mayor') {
-      var myTurn = s.turn === me || (s.tv && s.host === me && s.online.indexOf(s.turn) === -1);
+      var myTurn = seats.indexOf(s.turn) !== -1 || (s.tv && s.host === me && s.online.indexOf(s.turn) === -1);
       $('g-title').textContent = s.title || '';
       show(turnWrap, true);
       $('g-turn').textContent = s.turn === me ? '¡Tú!' : (s.turn || '—');
@@ -1146,7 +1249,9 @@
       $('g-title').textContent = s.title || '';
       statusEl.textContent = '';
       show('g-game', true);
-      onlineGame(s.screen).render($('g-game'), s.game, me, s.priv, sendAction, { isHost: !!s.tv && s.host === me });
+      playSeats(s.screen, $('g-game'), seats, s.game, function (as, a, v) { sendAction(a, v, as); }, renderGuest, function (who, pub, send, covered) {
+        onlineGame(s.screen).render($('g-game'), pub, who, s.priv && !covered ? s.priv[who] : null, send, { isHost: !!s.tv && s.host === me });
+      });
 
     } else if (s.mirror !== undefined) {
       $('g-title').textContent = s.title || '';
@@ -1183,21 +1288,22 @@
       statusEl.textContent = '';
 
       if (s.category === 'masProbable') {
-        var myVote = s.votes ? s.votes[me] : undefined;
+        var voter = nextVoter(seats, s.votes), builtAt = Date.now();
+        var myVote = s.votes ? s.votes[voter] : undefined;
         var voted = (s.voters || []).filter(function (n) { return s.votes && s.votes[n] !== undefined; }).length;
         if (s.revealed) {
           renderResult(s.result);
           statusEl.textContent = 'Esperando la siguiente frase…';
         } else {
           statusEl.textContent = myVote ? 'Votaste por ' + myVote + '. Van ' + voted + ' de ' + (s.voters || []).length + '.'
-                                        : 'Toca a quien crees que es más probable.';
+                                        : guests.length ? 'Voto de ' + voter + ': toca a quien crees que es más probable.' : 'Toca a quien crees que es más probable.';
           extra = {
-            key: 'vote|' + s.text + '|' + s.players.join(',') + '|' + myVote,
+            key: 'vote|' + s.text + '|' + s.players.join(',') + '|' + myVote + '|' + voter,
             build: function (el) {
               var wrap = document.createElement('div');
               wrap.className = 'choose-drinker';
               s.players.forEach(function (name, idx) {
-                wrap.appendChild(chip(name, myVote === name, function () { sendAction('vote', idx); }));
+                wrap.appendChild(chip(name, myVote === name, function () { if (!guests.length || Date.now() - builtAt > TAP_MS) sendAction('vote', idx, voter); }));
               });
               el.appendChild(wrap);
             }
@@ -1205,13 +1311,15 @@
         }
       } else {
         var list = s.confess || [];
-        var mine = list.indexOf(me) !== -1;
         renderResult({ text: confessText(list), drink: list.length > 0 });
         actions = {
-          key: 'confess|' + mine,
+          key: 'confess|' + seats.map(function (n) { return n + list.indexOf(n); }).join('|'),
           build: function (el) {
-            el.appendChild(actionButton(mine ? 'Me equivoqué' : 'Yo sí lo hice', mine ? 'btn-secondary' : 'btn-primary',
-              function () { sendAction('confess', !mine); }));
+            seats.forEach(function (n) {
+              var mine = list.indexOf(n) !== -1;
+              el.appendChild(actionButton(confessLabel(n, mine, guests.length > 0), mine ? 'btn-secondary' : 'btn-primary',
+                function () { sendAction('confess', !mine, n); }));
+            });
           }
         };
       }
@@ -1223,7 +1331,7 @@
         ? (s.host || 'El anfitrión') + ' está eligiendo el juego.'
         : 'Esperando a que ' + (s.host || 'el anfitrión') + ' empiece.';
       extra = {
-        key: 'lobby|' + s.players.join(',') + '|' + (s.online || []).join(','),
+        key: 'lobby|' + s.players.join(',') + '|' + (s.online || []).join(',') + '|' + JSON.stringify(s.mates),
         build: function (el) {
           var ul = document.createElement('ul');
           ul.className = 'mp-lobby';
@@ -1237,17 +1345,21 @@
             nm.className = 'mp-lobby__name';
             nm.textContent = name + (name === me ? ' (tú)' : '');
             li.appendChild(num); li.appendChild(nm);
-            if (online) { var ph = document.createElement('span'); ph.className = 'mp-lobby__on'; ph.innerHTML = icon('phone'); li.appendChild(ph); }
+            var owner = s.mates && s.mates[name];
+            if (owner) li.appendChild(mateTag(name, owner, me));
+            else if (online) { var ph = document.createElement('span'); ph.className = 'mp-lobby__on'; ph.innerHTML = icon('phone'); li.appendChild(ph); }
             ul.appendChild(li);
           });
           el.appendChild(ul);
+          el.appendChild(mateForm());
         }
       };
     }
+    window.TinkiSeats.end();
 
     // Con tele, el capitán ve en su celular los controles de la pantalla
     var cap = !!(s && s.tv && s.host === me && !mp.guestMsg);
-    var remoteKey = cap ? JSON.stringify([s.remote, s.online.length < 2]) : null;
+    var remoteKey = cap ? JSON.stringify([s.remote, s.online.length, Object.keys(s.mates).length]) : null;
     document.body.classList.toggle('is-captain', cap);
     show('g-remote', cap);
     if (remoteKey !== mp.remoteKey) {
@@ -1266,6 +1378,37 @@
       if (actions.build) actions.build($('g-actions'));
     }
     show('g-actions', !!actions.build);
+  }
+
+  // En la lista de la sala: con quién juega y, si es en este celular, cómo quitarlo
+  function mateTag(name, owner, me) {
+    var tag = document.createElement('span');
+    tag.className = 'mp-lobby__mate';
+    tag.textContent = owner === me ? 'en tu celular' : 'con ' + owner;
+    if (owner !== me) return tag;
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.innerHTML = icon('x');
+    x.setAttribute('aria-label', 'Quitar a ' + name);
+    x.addEventListener('click', function () { if (mp.hostConn && mp.hostConn.open) mp.hostConn.send({ t: 'mate', del: name }); });
+    tag.appendChild(x);
+    return tag;
+  }
+  function mateForm() {
+    var form = document.createElement('form'), input = document.createElement('input'), b = document.createElement('button');
+    form.className = 'add-player-form';
+    input.type = 'text'; input.maxLength = 18; input.autocomplete = 'off'; input.placeholder = 'Alguien sin celular';
+    input.setAttribute('aria-label', 'Agregar a alguien sin celular, juega en el tuyo');
+    b.type = 'submit'; b.className = 'btn btn-icon'; b.innerHTML = icon('plus');
+    b.setAttribute('aria-label', 'Agregar');
+    form.appendChild(input); form.appendChild(b);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = cleanName(input.value);
+      if (name && mp.hostConn && mp.hostConn.open) mp.hostConn.send({ t: 'mate', add: name });
+      input.value = '';
+    });
+    return form;
   }
 
   function renderCards(cards) {

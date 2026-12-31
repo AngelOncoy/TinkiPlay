@@ -33,12 +33,12 @@
 
   /* ==========================================================================
      ANFITRIÓN
-     host: { mg, offline, online(name), changed, finish(text, effects), alive }
+     host: { mg, offline, hands, online(name), changed, finish(text, effects), alive }
      ========================================================================== */
   function api(host) {
     var mg = host.mg, g = games[mg.id], timers = [];
     var a = {
-      d: mg.data, players: mg.players, offline: host.offline, online: host.online, members: host.members,
+      d: mg.data, players: mg.players, offline: host.offline, online: host.online, members: host.members, hands: host.hands || 1,
       now: function () { return mg.t0 ? performance.now() - mg.t0 : 0; },
       publish: function () { mg.x = g.pub(a.d, a); mg.x.t = Math.round(a.now()); host.changed(); },
       after: function (ms, fn) { timers.push(setTimeout(function () { if (host.alive() && !a.over) fn(); }, ms)); },
