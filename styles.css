@@ -1987,6 +1987,10 @@ body.is-tv #screen-players .mp-room.has-wifi .mp-qr-wrap{ width:min(36vh, 19vw);
 body.is-tv .mp-step__title{ font-size:clamp(1.1rem, 1.6vw, 2rem); }
 body.is-tv .mp-step__net{ font-size:clamp(1rem, 1.3vw, 1.7rem); max-width:19vw; }
 body.is-tv .mp-wifi{ max-width:min(44vw, 640px); }
+body.is-tv .mp-wifi__open{ flex:none; padding:0 18px; }
+/* La tarjeta del WiFi y Cerrar sala entran sin quedar bajo ¡A jugar! */
+body.is-tv #screen-players .mp-room:not(.has-wifi) .mp-qr-wrap{ width:min(36vh, 34vw); }
+body.is-tv #screen-players .mp-room{ padding:2vh 3vw; }
 body.is-tv .mp-code{ font-size:clamp(1.2rem, 1.8vw, 2.4rem); }
 body.is-tv .mp-room__title{ font-size:clamp(1.3rem, 2vw, 2.6rem); }
 body.is-tv #screen-players :is(.mp-box__text, .hint){ font-size:clamp(1rem, 1.3vw, 1.7rem); max-width:26ch; margin:0 auto; }
