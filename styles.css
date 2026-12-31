@@ -2361,7 +2361,7 @@ body.is-tv #btn-frases{ display:none; }
 .tp-boards__opt img{ width:40px; height:48px; border-radius:8px; }
 .tp-boards__opt.is-on{ border-color:var(--gold); background:#3b2b5e; }
 .tp-legend__dot--metro{ background:#ff9f43; } .tp-legend__dot--cajero{ background:#1fb5a8; }
-.tp-center--lima{ top:29%; bottom:49%; }
+.tp-center--lima{ top:55%; bottom:34%; }
 
 /* Un celular, varios jugadores (asientos.js) */
 .seat-bar{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; width:100%; }
@@ -2414,4 +2414,4 @@ body:not(.is-tv) .tu .tu-seats{ margin-left:140px; }
 .tp-boards__opt{ flex-direction:column; justify-content:center; gap:4px; padding:6px; text-align:center; font-size:0.88rem; }
 @media (min-width:700px){ .tp-boards__opt{ flex-direction:row; gap:10px; font-size:1rem; } }
 .tp-center--gira{ top:43%; bottom:43%; } .tp-center--gira .tp-center__title{ font-size:1.25rem; }
-.tp-center--gira > *{ text-shadow:0 0 6px #241a3d, 0 0 6px #241a3d, 0 2px 10px #241a3d; }
+.tp-center > *{ text-shadow:0 0 6px #241a3d, 0 0 6px #241a3d, 0 2px 10px #241a3d; }
