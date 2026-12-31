@@ -480,6 +480,7 @@
     t.currentCard = card;
     t.hasDrawn = true;
 
+    window.TinkiPlay.sound.play('carta');
     setCard(toditoCardEl, card, randomSuit());
     toditoCardEl.classList.remove('hidden');
     toditoCardEl.classList.add('is-revealed');
@@ -645,6 +646,7 @@
     saveShown(s.storeKey, s.shownIndices.map(function(k){ return s.pool[k]; }));
 
     statementTextEl.textContent = s.pool[pick];
+    window.TinkiPlay.sound.play('carta');
     statementCardEl.classList.toggle('is-hot', s.lastHot);
     statementCardEl.classList.remove('is-dealt'); void statementCardEl.offsetWidth; statementCardEl.classList.add('is-dealt');
     showStatementProgress(reset);
@@ -811,6 +813,7 @@
       return;
     }
 
+    window.TinkiPlay.sound.play('bien');
     if (direction === 'equal'){
       cmResult({ text: '¡Le atinaste al ' + next + '! ' + name + ' manda 2 sorbos.' });
       openCmGive();

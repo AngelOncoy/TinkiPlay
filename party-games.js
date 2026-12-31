@@ -64,16 +64,7 @@
   /* ========================================================================
      SONIDO · tic-tac y explosión con WebAudio (sin archivos)
      ======================================================================== */
-  var audio = null;
-  function ctx() {
-    if (!audio) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      audio = new AC();
-    }
-    if (audio.state === 'suspended') audio.resume();
-    return audio;
-  }
+  function ctx() { return T.sound.audio(); } // null si está en silencio
   function tickSound(high) {
     var a = ctx(); if (!a) return;
     var t = a.currentTime;
@@ -212,6 +203,7 @@
     card.setAttribute('data-category', kind);
     $('rvs-label').textContent = kind === 'verdad' ? 'Verdad' : 'Reto';
     $('rvs-text').textContent = decks[kind].draw();
+    T.sound.play('carta');
     hide(card, false);
     card.classList.remove('is-dealt'); void card.offsetWidth; card.classList.add('is-dealt');
     $('rvs-status').textContent = kind === 'verdad'
@@ -247,6 +239,7 @@
   function tomanDraw(count) {
     var card = $('toman-card');
     $('toman-text').textContent = decks.toman.draw();
+    T.sound.play('carta');
     card.classList.remove('is-dealt'); void card.offsetWidth; card.classList.add('is-dealt');
     if (count) tick();
   }
@@ -302,6 +295,7 @@
 
   function drawRule(isNew) {
     rg.rule = { text: decks.regla.draw(), until: Date.now() + RULE_MS };
+    T.sound.play('regla', 0, 200);
     safeSet(RULE_KEY, rg.rule);
     renderRg();
     openModal(isNew !== false);

@@ -56,7 +56,7 @@
       out.games = cards().map(function (c) {
         return { id: idOf(c), mini: !!miniOf(c), title: c.querySelector('.game-card__title').textContent, range: c.querySelector('.game-card__players span').textContent, off: c.classList.contains('is-off-range') };
       });
-      out.modes = ['mode-regla', 'mode-picante'].map(function (m) {
+      out.modes = ['mode-regla', 'mode-picante', 'mode-sonido'].map(function (m) {
         return { id: m, label: $(m).querySelector('.mode-row__title').textContent, on: $(m).getAttribute('aria-checked') === 'true' };
       });
     }
@@ -73,7 +73,7 @@
       if (card && on.length > 1) card.click();
       return;
     }
-    if (action === 'tv-mode' && (value === 'mode-regla' || value === 'mode-picante')) { $(value).click(); return; }
+    if (action === 'tv-mode' && /^mode-(regla|picante|sonido)$/.test(value)) { $(value).click(); return; }
     if (action === 'tv-press') {
       var b = pressable().filter(function (x) { return labelOf(x) === value; })[0];
       if (b) b.click();

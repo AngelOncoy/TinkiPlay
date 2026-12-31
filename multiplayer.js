@@ -554,10 +554,14 @@
     scheduleSync();
   }
 
+  function reveal() {
+    mp.revealed = true;
+    if (Object.keys(mp.votes).length) R.sound.play('toma');
+  }
   function checkReveal() {
     if (mp.revealed || R.state.statement.category !== 'masProbable') return;
     var v = voters();
-    if (v.length && v.every(function (n) { return mp.votes[n] !== undefined; })) mp.revealed = true;
+    if (v.length && v.every(function (n) { return mp.votes[n] !== undefined; })) reveal();
   }
 
   function tally() {
@@ -658,7 +662,7 @@
           btn.type = 'button';
           btn.className = 'link-btn';
           btn.textContent = 'Revelar ahora';
-          btn.addEventListener('click', function () { mp.revealed = true; renderLive(); scheduleSync(); });
+          btn.addEventListener('click', function () { reveal(); renderLive(); scheduleSync(); });
           el.appendChild(btn);
         }
       }
@@ -844,6 +848,7 @@
     myName: function () { return mp.myName; },
     connected: connected,
     phoneOf: phoneOf,
+    seats: function () { return mp.role === 'guest' ? mp.seats || [mp.myName] : mp.role === 'host' && !mp.tv ? seatsOf(mp.myName) : []; },
     addMate: function (name) {
       if (mp.role === 'guest') toHost({ t: 'mate', add: cleanName(name) });
       else addMate(name, mp.tv ? '' : mp.myName);
@@ -1163,6 +1168,7 @@
     // Los que juegan en este celular: su dueño y a quienes se lo presta
     var seats = [me].concat(s ? s.players.filter(function (n) { return s.mates && s.mates[n] === me; }) : []);
     var guests = seats.slice(1);
+    mp.seats = seats;
     mp.as = s && guests.indexOf(s.turn) !== -1 ? s.turn : null;
     $('g-me').textContent = 'Juegas como ' + me + (guests.length ? '. ' + guests.join(', ') + (guests.length > 1 ? ' también juegan aquí.' : ' también juega aquí.') : '');
     window.TinkiSeats.begin();
