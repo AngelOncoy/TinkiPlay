@@ -172,12 +172,25 @@
      ======================================================================== */
   var rvs = { index: 0, phase: 'choose' };
 
-  function rvsOpen() { rvs.index = 0; rvsTurn(); T.showScreen('screen-rvs'); }
+  function rvsOpen() {
+    if (rvs.who === undefined || T.state.players[rvs.index] !== rvs.who) { rvs.index = 0; rvsTurn(); } // volver del menú no reinicia
+    T.showScreen('screen-rvs');
+  }
+  // Alguien entró o salió a media partida: el turno sigue siendo de la misma persona
+  document.addEventListener('tinki:players', function () {
+    var players = T.state.players;
+    if (rvs.who === undefined || !players.length) return;
+    var at = players[rvs.index] === rvs.who ? rvs.index : players.indexOf(rvs.who);
+    if (at === -1) { rvsTurn(); return; }
+    rvs.index = at;
+    T.renderTurnRing($('rvs-ring'), players.length, at);
+  });
 
   function rvsTurn() {
     var players = T.state.players;
     if (rvs.index >= players.length) rvs.index = 0;
     rvs.phase = 'choose';
+    rvs.who = players[rvs.index];
     $('rvs-player').textContent = players[rvs.index];
     T.renderTurnRing($('rvs-ring'), players.length, rvs.index);
     hide($('rvs-card'), true);
