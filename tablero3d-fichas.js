@@ -282,6 +282,41 @@
       b.add(b.leaf(1.7 * s, 0.4 * s), '#e0b45a', x - 0.7 * s * Math.cos(t), y + 0.05, z + 0.7 * s * Math.sin(t), [0, t, 0.12]);
       b.cone('#cf9f43', 0.16 * s, 0.9 * s, x + 0.9 * s * Math.cos(t), y + 0.42 * s, z - 0.9 * s * Math.sin(t), [0, t, -0.6], 7);
     },
+    // --- Vuelta al Perú ---
+    casona: function (b, x, y, z, c, h) {
+      b.box(c, 1.05, h, 0.95, x, y + h / 2, z);
+      b.box(PAPER, 1.16, 0.1, 1.06, x, y + h, z);
+      [-0.26, 0.26].forEach(function (o) {
+        b.box('#ffe9b0', 0.24, 0.3, 0.03, x + o, y + 0.3, z + 0.48); b.box('#6b3f22', 0.3, 0.26, 0.16, x + o, y + h - 0.32, z + 0.54);
+        b.box('#ffe9b0', 0.03, 0.3, 0.24, x + 0.53, y + 0.3, z + o); b.box('#6b3f22', 0.16, 0.26, 0.3, x + 0.59, y + h - 0.32, z + o);
+      });
+    },
+    faro: function (b, x, y, z) {
+      for (var i = 0; i < 5; i++) b.cyl(i % 2 ? '#3b74d8' : PAPER, 0.3 - i * 0.03, 0.33 - i * 0.03, 0.42, x, y + 0.21 + i * 0.42, z, null, 12);
+      b.cyl(INK, 0.28, 0.28, 0.07, x, y + 2.12, z, null, 12); b.cyl('#ffe08a', 0.15, 0.15, 0.3, x, y + 2.3, z, null, 10); b.cone('#3b74d8', 0.24, 0.24, x, y + 2.56, z);
+    },
+    chanchan: function (b, x, y, z) { // muros de adobe con almenas
+      var c = '#c98b57', d = '#b87a48';
+      [[2.5, 0, -0.85], [2.5, 0, 0.85]].forEach(function (w) { b.box(c, w[0], 0.55, 0.16, x + w[1], y + 0.24, z + w[2]); for (var i = 0; i < 6; i++) b.box(d, 0.2, 0.18, 0.18, x - 1.05 + i * 0.42, y + 0.58, z + w[2]); });
+      [-1.17, 1.17].forEach(function (o) { b.box(c, 0.16, 0.55, 1.55, x + o, y + 0.24, z); [-0.45, 0, 0.45].forEach(function (k) { b.box(d, 0.18, 0.18, 0.2, x + o, y + 0.58, z + k); }); });
+      [[1.2, 0.26], [0.7, 0.5]].forEach(function (w, i) { b.box(i % 2 ? c : d, w[0], 0.3, w[0] * 0.75, x, y + w[1] - 0.12, z); });
+    },
+    andenes: function (b, x, y, z) {
+      for (var i = 0; i < 4; i++) { b.cyl(i % 2 ? '#a89cb8' : '#94879f', 1.6 - i * 0.33, 1.68 - i * 0.33, 0.36, x, y + 0.1 + i * 0.34, z, null, 18); b.cyl('#4fb866', 1.54 - i * 0.33, 1.54 - i * 0.33, 0.05, x, y + 0.3 + i * 0.34, z, null, 18); }
+      b.cone('#3d9a5c', 0.6, 1.7, x - 0.35, y + 2.1, z + 0.1, [0, 0.5, 0.08], 6);
+      [[0.3, 0.1], [0.12, 0.42]].forEach(function (q) { b.box('#cfc4dc', 0.3, 0.26, 0.24, x + q[0], y + 1.44, z + q[1]); });
+    },
+    maloca: function (b, x, y, z) {
+      b.cyl('#c98b57', 0.62, 0.62, 0.5, x, y + 0.25, z, null, 12); b.cone('#a8743c', 0.95, 0.95, x, y + 0.95, z, null, 10); b.cone('#c79452', 0.5, 0.5, x, y + 1.24, z, null, 10);
+      b.box(INK, 0.28, 0.4, 0.1, x, y + 0.2, z + 0.6); b.box(INK, 0.1, 0.4, 0.28, x + 0.6, y + 0.2, z);
+    },
+    huascaran: function (b, x, y, z) {
+      [[-0.4, -0.1, 1.75, 3.7, 0.3], [0.95, 0.15, 1.3, 2.7, 1]].forEach(function (q) {
+        b.cone('#6a5a9e', q[2], q[3], x + q[0], y + q[3] / 2 - 0.3, z + q[1], [0, q[4], 0], 7);
+        b.cone('#f6f4ff', q[2] * 0.56, q[3] * 0.56, x + q[0], y + q[3] * 0.72 - 0.28, z + q[1], [0, q[4], 0], 7);
+      });
+      b.rock('#7a6aae', 0.7, x + 2, y + 0.1, z - 0.4); b.rock('#e9e6f8', 0.45, x - 1.9, y + 0.2, z - 0.5);
+    },
     // andenes en forma de chakana, al centro de la isla
     chakana: function (b, x, y, z) {
       var tones = ['#7a5aa8', '#8d6bbd', '#a47fd3', '#bd98e6'];

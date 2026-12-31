@@ -16,7 +16,8 @@
   var BOARDS = window.TINKI_BOARDS, BOARD = BOARDS.peru;
   var KIT = window.TinkiFichas3D;
   var W = 18.4, L = 22.2;          // tamaño del tablero en el mundo
-  var ISLAND = { cx: -2.4, hx: 13.6, hz: 13.6, r: 5 };
+  var ISLAND = { cx: -2.4, hx: 13.6, hz: 13.6, r: 5 }; // un tema puede traer la suya
+  var HOME = ISLAND;
   var TILE_TOP = 0.26;             // alto de la casilla sobre el suelo
   var CALM = window.matchMedia('(prefers-reduced-motion: reduce)');
   // Qué tan cerca va la cámara según el momento (1 = todo el tablero)
@@ -32,33 +33,55 @@
   function mix(a, b, t) { return a + (b - a) * t; }
   function at(p) { return { x: (p.x - 50) / 100 * W, z: (p.y - 50) / 100 * L }; }
   // Costa abajo, sierra al medio, selva arriba
-  function level(z) {
+  function level(x, z) {
+    if (BOARD.loop[0].h !== undefined) return relief(x, z);
     if (BOARD.id === 'lima') return 0.62; // la ciudad es plana
     var u = z / L * 100 + 50;
     return 0.42 + 1.3 * (1 - smooth(56, 80, u)) - 0.75 * (1 - smooth(20, 44, u));
   }
+  // Relieve: cerca del camino manda la altura de sus casillas; lejos, los cerros del tema.
+  // Así la ruta queda como un andén por el que se puede caminar.
+  var trail = { id: null, list: [] };
+  function relief(x, z) {
+    if (trail.id !== BOARD.id) {
+      trail = { id: BOARD.id, list: [] };
+      var link = function (a, b) { var p = at(a), q = at(b); trail.list.push([p.x, p.z, q.x - p.x, q.z - p.z, a.h, b.h]); };
+      BOARD.loop.forEach(function (c, i) { link(c, BOARD.loop[(i + 1) % BOARD.loop.length]); });
+      BOARD.shortcuts.forEach(function (s) { [BOARD.loop[s.from]].concat(s.cells, [BOARD.loop[s.to]]).forEach(function (c, i, all) { if (i) link(all[i - 1], c); }); });
+    }
+    var sum = 0, total = 0, near = 1e9;
+    trail.list.forEach(function (s) {
+      var k = Math.min(1, Math.max(0, ((x - s[0]) * s[2] + (z - s[1]) * s[3]) / (s[2] * s[2] + s[3] * s[3])));
+      var d = Math.hypot(x - s[0] - s[2] * k, z - s[1] - s[3] * k), w = 1 / (d * d * d * d + 0.0004);
+      sum += w * (s[4] + (s[5] - s[4]) * k); total += w; near = Math.min(near, d);
+    });
+    var base = 0.5;
+    THEMES[BOARD.id].hills.forEach(function (h) { var c = at({ x: h[0], y: h[1] }), d = Math.hypot(x - c.x, z - c.z) / h[2]; base += h[3] * Math.exp(-d * d * 2); });
+    return mix(sum / total, base, smooth(1.15, 3.2, near));
+  }
   function edge(x, z) { // distancia al borde de la isla: negativa adentro
     var dx = Math.abs(x - ISLAND.cx) - ISLAND.hx + ISLAND.r, dz = Math.abs(z) - ISLAND.hz + ISLAND.r;
-    return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0) - ISLAND.r;
+    return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0) - ISLAND.r + (ISLAND.wavy ? 0.45 * Math.sin(z * 0.9 + 0.6) + 0.25 * Math.sin(z * 1.9) : 0);
   }
   function noise(x, z) { return Math.sin(x * 1.7 + z * 0.6) * 0.5 + Math.sin(z * 1.9 - x * 0.8) * 0.5; }
 
   function terrain() {
-    var nx = 64, nz = 60, x0 = -17.5, x1 = 13, z0 = -15, z1 = 15;
+    var hilly = BOARD.loop[0].h !== undefined, nx = hilly ? 84 : 64, nz = hilly ? 92 : 60, x0 = -17.5, x1 = 13, z0 = -15, z1 = 15;
     var g = new THREE.PlaneGeometry(1, 1, nx, nz), p = g.attributes.position;
     for (var i = 0; i < p.count; i++) {
       var x = mix(x0, x1, p.getX(i) + 0.5), z = mix(z0, z1, 0.5 - p.getY(i));
       var inside = smooth(0.4, -1.5, edge(x, z)), far = smooth(W / 2 + 1, W / 2 + 2.4, Math.abs(x));
-      p.setXYZ(i, x, mix(-1.4, level(z) + noise(x, z) * (0.05 + 0.2 * far), inside), z);
+      p.setXYZ(i, x, mix(-1.4, level(x, z) - (hilly ? 0.07 : 0) + noise(x, z) * (hilly ? 0.03 : 0.05 + 0.2 * far), inside), z);
     }
     g = g.toNonIndexed();
     p = g.attributes.position;
-    var theme = THEMES[BOARD.id], tones = theme.ground || { arena: ['#f0d49a', '#e8c884'], sierra: ['#a9b25f', '#98a552'], selva: ['#46a866', '#3b985a'] };
+    var theme = THEMES[BOARD.id], up = p.array, tones = theme.ground || { arena: ['#f0d49a', '#e8c884'], sierra: ['#a9b25f', '#98a552'], selva: ['#46a866', '#3b985a'] };
     var col = new Float32Array(p.count * 3), c = new THREE.Color();
     for (var t = 0; t < p.count; t += 3) {
       var mx = (p.getX(t) + p.getX(t + 1) + p.getX(t + 2)) / 3, mz = (p.getZ(t) + p.getZ(t + 1) + p.getZ(t + 2)) / 3;
       var u = mz / L * 100 + 50 + noise(mx, mz) * 4;
       var zone = edge(mx, mz) > -1.15 || u > 71 ? tones.arena : u > 33 ? tones.sierra : tones.selva;
+      if (theme.zone) zone = theme.zone(mx / W * 100 + 50 + noise(mx, mz) * 3.5, mz / L * 100 + 50 + noise(mz, mx) * 3.5, (up[t * 3 + 1] + up[t * 3 + 4] + up[t * 3 + 7]) / 3, edge(mx, mz));
       c.set(zone[(t / 3) % 2]);
       for (var k = 0; k < 3; k++) { col[(t + k) * 3] = c.r; col[(t + k) * 3 + 1] = c.g; col[(t + k) * 3 + 2] = c.b; }
     }
@@ -73,7 +96,7 @@
     var n = points.length * 7, pos = [], idx = [];
     for (var i = 0; i <= n; i++) {
       var a = curve.getPoint(i / n), t = curve.getTangent(i / n);
-      [-1, 1].forEach(function (s) { pos.push(a.x - t.z * s * width / 2, level(a.z) + lift, a.z + t.x * s * width / 2); });
+      [-1, 1].forEach(function (s) { pos.push(a.x - t.z * s * width / 2, level(a.x, a.z) + lift, a.z + t.x * s * width / 2); });
       if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     }
     var g = new THREE.BufferGeometry();
@@ -94,7 +117,7 @@
   function tileTops(yaw) {
     var pos = [], uv = [], N = 28;
     eachTile(function (id, c, r, px) {
-      var p = at(c), y = level(p.z) + TILE_TOP + 0.005;
+      var p = at(c), y = level(p.x, p.z) + TILE_TOP + 0.005;
       function put(a, k) {
         var ex = Math.cos(a) * k, ez = Math.sin(a) * k;
         pos.push(p.x + (ex * Math.cos(yaw) - ez * Math.sin(yaw)) * r, y, p.z + (ex * Math.sin(yaw) + ez * Math.cos(yaw)) * r);
@@ -113,11 +136,22 @@
   var THEMES = {
     peru: { fog: '#4a2b78', sky: ['#cdbbff', '#7a5a4a', 1.5], sun: ['#ffe3b3', 2.6], sea: '#2f6fd0', foam: 0.55, road: ['#fff0cf', '#4b3580'], cut: ['#f4b93f', '#6b4a2a'] },
     lima: { fog: '#1a1f4d', sky: ['#a9b4ff', '#5a4a8a', 1.35], sun: ['#c7d2ff', 1.5], sea: '#173a78', foam: 0.3, road: ['#ffd27a', '#2f2f55'], cut: ['#ff9f43', '#2a2a4c'],
-      ground: { arena: ['#8d84b5', '#847bab'], sierra: ['#5f588f', '#585187'], selva: ['#5f588f', '#585187'] } }
+      ground: { arena: ['#8d84b5', '#847bab'], sierra: ['#5f588f', '#585187'], selva: ['#5f588f', '#585187'] } },
+    // Vuelta al Perú: hills son cerros [x %, y %, radio, alto]; zone pinta cada triángulo
+    vuelta: { fog: '#5a3f8c', sky: ['#dfe6ff', '#8a6a4a', 1.6], sun: ['#ffe9c4', 2.5], sea: '#2a74d8', foam: 0.6, road: ['#fff0cf', '#4b3580'], cut: ['#f4b93f', '#6b4a2a'],
+      island: { cx: 0.5, hx: 11.6, hz: 13.5, r: 5, wavy: true },
+      hills: [[46, 1, 4.6, 2.2], [33, 17, 3, 1], [44, 50, 4.4, 0.8], [82, 84, 3.6, 1.6], [90, 40, 4, -0.1], [71, 97, 3, -0.3]],
+      zone: function (x, y, h, e) {
+        if (x < (y < 45 ? 24 : 24 + (y - 45) * 0.72)) return e > -1.1 ? ['#f6dfae', '#efd59d'] : y > 62 ? ['#e2b36b', '#d9a85f'] : ['#ecc98a', '#e4bf7d'];
+        if (Math.hypot(x - 42, (y - 9) * 1.2) < 19) return h > 2.35 ? ['#f6f4ff', '#e9e6f8'] : h > 1.7 ? ['#a79fc6', '#9a92bb'] : ['#8b9a6a', '#7e8e62'];
+        if (x > 63 && y < 47) return e > -0.8 ? ['#2f9a5c', '#2a8e54'] : ['#37a561', '#2f9858'];
+        if (Math.hypot(x - 83, y - 74) < 19) return ['#a3b458', '#96a84f'];
+        return ['#b1b45f', '#a3a755'];
+      } }
   };
   // Lima de noche: casonas y parque al medio; edificios altos por fuera, donde no tapan casillas
   function city() {
-    var b = KIT.decor(THREE), g = KIT.decor(THREE), y = level(0), i; // g: lo que brilla (ventanas, faroles)
+    var b = KIT.decor(THREE), g = KIT.decor(THREE), y = level(0, 0), i; // g: lo que brilla (ventanas, faroles)
     var walls = ['#7a6cc4', '#c76b98', '#5f86d8', '#d9904f', '#8a5fc0', '#4fa39a'], lit = ['#ffd27a', '#ffe9b0', '#ffb35c', '#a8dcff'];
     function P(px, py) { return at({ x: px, y: py }); }
     function tower(px, py, w, h, d, n) {
@@ -158,17 +192,57 @@
     return b;
   }
 
+  // Vuelta al Perú: cada zona con lo suyo. Lo alto va al norte o a la costa,
+  // que quedan al fondo de pie y echado, para no tapar casillas.
+  function tour() {
+    var b = KIT.decor(THREE);
+    function put(kind, px, py, a, c) { var p = at({ x: px, y: py }); b[kind](p.x, level(p.x, p.z), p.z, a, c); }
+    eachTile(function (id, c, r) { var p = at(c); b.cyl('#fff6e2', r + 0.08, r + 0.14, TILE_TOP + 0.4, p.x, level(p.x, p.z) + TILE_TOP / 2 - 0.2, p.z, null, 24); });
+    // Lima: casonas frente al mar, faro del malecón y sombrillas
+    [[-3.5, 48, '#c76b98', 1.15], [-4, 54, '#5f86d8', 1.6], [-3.5, 60, '#d9904f', 1.05], [28, 52, '#4fa39a', 0.7], [28, 59, '#f2dfb8', 0.7]].forEach(function (q) { put('casona', q[0], q[1], q[2], q[3]); });
+    put('faro', -4, 67.5, 1);
+    [[-2, 75, 0.8, 1], [-3, 41, 0.8, 2]].forEach(function (q) { put('sombrilla', q[0], q[1], q[2], q[3]); });
+    [[1, 84, 0.8, 2], [21, 64, 0.6, 4]].forEach(function (q) { put('palmera', q[0], q[1], q[2], q[3]); });
+    // Nazca: el colibrí trazado en la pampa
+    var n = at({ x: 31, y: 80 }), k = 0.021, turn = 0.35;
+    [[-78, 0, -22, 0], [-22, 0, -14, -8], [-14, -8, -6, -6], [-22, 0, -14, 8], [-14, 8, -6, 6], [-6, -6, 26, -7], [-6, 6, 26, 7], [26, -7, 26, 7], [-4, -6, -16, -50], [6, -6, 0, -54], [16, -6, 16, -50],
+      [-4, 6, -16, 50], [6, 6, 0, 54], [16, 6, 16, 50], [26, -5, 62, -14], [26, 0, 68, 0], [26, 5, 62, 14]].forEach(function (s) {
+      function spin(x, y) { return { x: n.x + (x * Math.cos(turn) + y * Math.sin(turn)) * k, z: n.z + (y * Math.cos(turn) - x * Math.sin(turn)) * k }; }
+      var p = spin(s[0], s[1]), q = spin(s[2], s[3]), mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2;
+      b.box('#fff6e2', Math.hypot(q.x - p.x, q.z - p.z) + 0.05, 0.1, 0.075, mx, level(mx, mz) - 0.02, mz, [0, -Math.atan2(q.z - p.z, q.x - p.x), 0]);
+    });
+    [[3, 90, 0.9], [12, 97, 0.75], [47, 78, 0.7], [55, 100, 0.8]].forEach(function (q) { put('cactus', q[0], q[1], q[2]); });
+    // Cusco: andenes con su picacho, casitas y el Titicaca al sur
+    put('andenes', 81, 84.5, 1);
+    [[70, 57, 0.75, 0.5], [83, 60, 0.75, -0.3], [76, 52, 0.7, 0.2], [69, 80, 0.75, 2.4]].forEach(function (q) { put('casa', q[0], q[1], q[2], q[3]); });
+    // Sierra del centro: pueblito entre los dos atajos
+    [[41, 55, 0.95, 0.4], [48, 49, 0.8, -0.5], [38, 47, 0.75, 1.1]].forEach(function (q) { put('casa', q[0], q[1], q[2], q[3]); });
+    [[53, 45, 0.7, 3], [44, 62, 0.75, 6], [35, 57, 0.65, 4], [46, 43, 0.6, 5]].forEach(function (q) { put('arbol', q[0], q[1], q[2], q[3]); });
+    // Selva: maloca y árboles
+    put('maloca', 80, 15, 1);
+    [[71, 17, 0.85, 1], [73, 11.5, 0.7, 2], [102, 5, 1, 3], [101, 18, 1.05, 4], [97, 26.5, 0.9, 5], [102, 37, 1, 6], [92, 40, 0.95, 7], [84, 38, 0.8, 8], [97, 46, 0.85, 9], [66, 26, 0.7, 10], [62, 23, 0.6, 1], [88, -3, 0.95, 2], [99, -3, 0.9, 5], [70, -4, 0.85, 4], [79, -5, 0.8, 3]].forEach(function (q) { put('arbol', q[0], q[1], q[2], q[3]); });
+    // Huascarán: el pico más alto, al fondo
+    put('huascaran', 50, 0.5, 1);
+    put('nevado', 64, -4, 0.5, 0.4); put('nevado', 37, -4.5, 0.55, 1.2);
+    // Trujillo: Chan Chan y caballitos de totora
+    put('chanchan', 22, 41, 1);
+    put('palmera', 9, 14, 0.85, 1); put('sombrilla', 2, 21, 0.8, 3);
+    [[-15, 24, 0.5], [-14, 36, 0.9], [-15, 78, 0.3]].forEach(function (q) { var p = at({ x: q[0], y: q[1] }); b.caballito(p.x, 0, p.z, 1, q[2]); });
+    var t = at({ x: 71, y: 97 }); b.caballito(t.x, level(t.x, t.z) + 0.2, t.z, 0.7, 0.6);
+    return b.geometry();
+  }
+
   function scenery() {
     var b = KIT.decor(THREE), i;
-    function put(kind, px, py, a, c) { var p = at({ x: px, y: py }); b[kind](p.x, level(p.z), p.z, a, c); }
-    eachTile(function (id, c, r) { var p = at(c); b.cyl('#fff6e2', r + 0.08, r + 0.14, TILE_TOP, p.x, level(p.z) + TILE_TOP / 2, p.z, null, 24); });
+    function put(kind, px, py, a, c) { var p = at({ x: px, y: py }); b[kind](p.x, level(p.x, p.z), p.z, a, c); }
+    eachTile(function (id, c, r) { var p = at(c); b.cyl('#fff6e2', r + 0.08, r + 0.14, TILE_TOP, p.x, level(p.x, p.z) + TILE_TOP / 2, p.z, null, 24); });
     // Costa
     [[27, 85, 1.05, 1], [34, 78, 0.9, 3], [80, 77, 1.1, 5], [70, 85, 0.85, 2], [-9, 90, 1.2, 4], [-14, 78, 1, 2]].forEach(function (q) { put('palmera', q[0], q[1], q[2], q[3]); });
     [[42, 80, 1, 1], [57, 84, 1, 2], [48, 86, 0.8, 3]].forEach(function (q) { put('sombrilla', q[0], q[1], q[2], q[3]); });
     [[20, 77, 0.9, 0], [75, 80, 0.8, 0], [-12, 66, 1, 0]].forEach(function (q) { put('cactus', q[0], q[1], q[2], q[3]); });
     // Sierra: chakana al centro y nevados al fondo
     var mid = at({ x: 50, y: 49.5 });
-    b.chakana(mid.x, level(mid.z) - 0.05, mid.z);
+    b.chakana(mid.x, level(mid.x, mid.z) - 0.05, mid.z);
     [[-14, 58, 1.05, 0.3], [-24, 47, 1.35, 1.1], [-13, 38, 1.15, 0.7], [-27, 62, 0.9, 0.1], [-26, 33, 1, 2]].forEach(function (q) { put('nevado', q[0], q[1], q[2], q[3]); });
     [[24, 42, 0.95, 0.4], [23, 57, 0.85, 2.4], [77, 42, 0.95, -0.4], [78, 57, 0.8, 0.8]].forEach(function (q) { put('casa', q[0], q[1], q[2], q[3]); });
     [[32, 60, 0.8, 0], [68, 39, 0.8, 0]].forEach(function (q) { put('cactus', q[0], q[1], q[2], q[3]); });
@@ -176,8 +250,8 @@
     [[20, 14, 1, 1], [28, 24, 1.15, 2], [38, 13, 0.9, 3], [47, 23, 1.2, 4], [56, 13, 1, 5], [66, 24, 1.1, 6], [77, 14, 1.05, 7], [81, 24, 0.85, 8], [34, 18, 0.7, 9], [62, 17, 0.75, 10],
       [-9, 24, 1.2, 2], [-15, 12, 1.4, 5], [-24, 20, 1.3, 4], [-8, 5, 1.1, 7], [-20, 4, 1.1, 8]].forEach(function (q) { put('arbol', q[0], q[1], q[2], q[3]); });
     // Las dos bodegas, por fuera del camino
-    var t1 = at({ x: -3.5, y: 49.55 }); b.bodega(t1.x, level(t1.z), t1.z, Math.PI / 2);
-    var t2 = at({ x: 81.5, y: 49.55 }); b.bodega(t2.x, level(t2.z), t2.z, Math.PI / 2);
+    var t1 = at({ x: -3.5, y: 49.55 }); b.bodega(t1.x, level(t1.x, t1.z), t1.z, Math.PI / 2);
+    var t2 = at({ x: 81.5, y: 49.55 }); b.bodega(t2.x, level(t2.x, t2.z), t2.z, Math.PI / 2);
     // Caballitos de totora en el mar
     [[14, 109, 0.5], [64, 111, 0.2], [109, 82, 1.3]].forEach(function (q) { var p = at({ x: q[0], y: q[1] }); b.caballito(p.x, 0, p.z, 1, q[2]); });
     return b.geometry();
@@ -304,6 +378,7 @@
       if (o.material !== s.mat) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
     });
     s.board = BOARD.id;
+    ISLAND = theme.island || HOME;
     s.scene.fog.color.set(theme.fog);
     s.sky.color.set(theme.sky[0]); s.sky.groundColor.set(theme.sky[1]); s.sky.intensity = theme.sky[2];
     s.sun.color.set(theme.sun[0]); s.sun.intensity = theme.sun[1];
@@ -324,6 +399,19 @@
       var lima = city();
       mesh(lima.geometry(), s.mat, true, true);
       mesh(lima.glow, new THREE.MeshBasicMaterial({ vertexColors: true }), false, false);
+    } else if (BOARD.id === 'vuelta') {
+      mesh(tour(), s.mat, true, true);
+      var water = paint('#3f9bea');
+      mesh(ribbon([[70, 30], [76, 34], [83, 32], [92, 34], [103, 31], [116, 33]].map(function (q) { return at({ x: q[0], y: q[1] }); }), false, 1, 0.02), water, false, true);
+      var lake = at({ x: 71, y: 97 }), pool = new THREE.CircleGeometry(1.45, 28);
+      pool.rotateX(-Math.PI / 2); pool.scale(1.25, 1, 0.8); pool.translate(lake.x, level(lake.x, lake.z) + 0.18, lake.z);
+      mesh(pool, paint('#3f9bea'), false, true);
+      [['Lima', 28, 55.5, 1.35], ['Nazca', 31, 86.5, 0.35], ['Cusco', 81, 84.5, 3.35], ['Selva', 80, 15, 2.05], ['Huascarán', 50, 0.5, 4.1], ['Trujillo', 22, 41, 1.35]].forEach(function (q) {
+        var p = at({ x: q[1], y: q[2] }), sign = label(q[0], { bg: '#241a3d', color: '#ffd27a', size: 0.5, order: 3 });
+        sign.material.depthTest = true; // una ficha o un cerro delante lo tapan
+        sign.position.set(p.x, level(p.x, p.z) + q[3], p.z);
+        s.land.add(sign);
+      });
     } else mesh(scenery(), s.mat, true, true);
     s.top = mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ map: boardTex, emissive: '#ffffff', emissiveMap: boardTex, emissiveIntensity: BOARD.id === 'lima' ? 0.35 : 0 }), false, true);
     s.foam = mesh(foamRing(), new THREE.MeshBasicMaterial({ color: '#dff1ff', transparent: true, opacity: theme.foam, side: THREE.DoubleSide }), false, false);
@@ -352,7 +440,7 @@
      CÁMARA
      ========================================================================== */
   function world(node, lift) { // centro de una casilla en el mundo
-    var p = at(cell(node)), v = new THREE.Vector3(p.x, level(p.z) + TILE_TOP + (lift || 0), p.z);
+    var p = at(cell(node)), v = new THREE.Vector3(p.x, level(p.x, p.z) + TILE_TOP + (lift || 0), p.z);
     return v.applyAxisAngle(new THREE.Vector3(0, 1, 0), S.land.rotation.y);
   }
   function cell(node) {
