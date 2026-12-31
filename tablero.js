@@ -137,6 +137,54 @@
       log: 'Elige tu ficha y el anfitrión empieza la partida.'
     };
   }
+  // Quiénes están ahora en la sala (o en la lista, si es un solo celular)
+  function peopleNow() {
+    if (isOffline()) return T().state.players.slice();
+    var online = onlineNames();
+    return T().state.players.filter(function (n) { return online.indexOf(n) !== -1; });
+  }
+  // Alguien llegó a media partida: entra sin reiniciar. Sale de la salida con
+  // los soles promedio y los vasos del que menos tiene, para que pelee igual.
+  function admit() {
+    if (!game || game.phase === 'over') return false;
+    var fresh = peopleNow().filter(function (n) { return !teamOf(n); }), said = [];
+    if (!fresh.length || game.people.length + fresh.length > MAX_PEOPLE) return false;
+    var lobby = game.phase === 'lobby';
+    if (lobby && game.players.length + fresh.length > MAX_PLAYERS) { // ya son muchos: se rearman las parejas
+      var rounds = game.rounds;
+      newLobby(peopleNow());
+      game.rounds = rounds;
+      return changed();
+    }
+    fresh.forEach(function (n) {
+      if (game.players.length < MAX_PLAYERS && !game.pairs) {
+        var used = game.players.map(function (q) { return q.token; }), token = 0;
+        while (used.indexOf(token) !== -1) token++;
+        var p = { name: n, members: [n], token: token };
+        if (!lobby) {
+          var sum = game.players.reduce(function (s, q) { return s + q.soles; }, 0);
+          enter(p, Math.max(START_SOLES, Math.round(sum / game.players.length)), Math.min.apply(null, game.players.map(function (q) { return q.vasos; })));
+        }
+        game.players.push(p);
+        said.push(n + ' entra a la partida' + (lobby ? '.' : ' con ' + soles(p.soles) + '.'));
+      } else { // no quedan fichas: se suma a la que tiene menos gente
+        var t = game.players.slice().sort(function (a, b) { return (a.members || [a.name]).length - (b.members || [b.name]).length; })[0];
+        t.members = (t.members || [t.name]).concat(n);
+        game.pairs = true;
+        said.push(n + ' juega con ' + t.name + '.');
+      }
+    });
+    game.people = peopleNow();
+    if (T().toast) T().toast(said.join(' '));
+    return changed();
+  }
+  function enter(p, money, vasos) {
+    p.node = 'L0'; p.soles = money; p.vasos = vasos; p.sorbos = 0;
+    p.rojas = 0; p.azules = 0; p.double = false;
+    p.items = []; p.mission = null; p.missionsDone = 0; p.duelsWon = 0;
+    p.roundSorbos = 0; p.roundSoles = money;
+  }
+
   // Ficha (o pareja) a la que pertenece una persona
   function teamOf(person) {
     if (!game || !game.players) return person;
@@ -149,12 +197,7 @@
 
   function start() {
     useBoard(game.board);
-    game.players.forEach(function (p) {
-      p.node = 'L0'; p.soles = START_SOLES; p.vasos = 0; p.sorbos = 0;
-      p.rojas = 0; p.azules = 0; p.double = false;
-      p.items = []; p.mission = null; p.missionsDone = 0; p.duelsWon = 0;
-      p.roundSorbos = 0; p.roundSoles = START_SOLES;
-    });
+    game.players.forEach(function (p) { enter(p, START_SOLES, 0); });
     game.round = 1;
     game.turn = 0;
     game.vaso = BOARD.vasoStart;
@@ -1189,7 +1232,7 @@
       return false;
     }
 
-    if (action === 'restart' && host) { newLobby(game.players.map(function (p) { return p.name; })); return changed(); }
+    if (action === 'restart' && host) { newLobby(peopleNow().length > 1 ? peopleNow() : game.people); return changed(); }
     if (game.phase === 'over') return false;
     if (game.phase === 'mg' && game.mg) return mgHandle(name, action, value, host);
     var p = current();
@@ -2200,12 +2243,7 @@
   function open() {
     preload();
     T().showScreen('screen-tinki');
-    var names;
-    if (isOffline()) names = T().state.players.slice();
-    else {
-      var online = onlineNames();
-      names = T().state.players.filter(function (n) { return online.indexOf(n) !== -1; });
-    }
+    var names = peopleNow();
     if (names.length < 2) {
       clearTimers(); game = null;
       showNotice('Faltan jugadores', 'Tinki Party se juega con 2 a 8 jugadores. Agrega más en la pantalla de jugadores.', 'Ver jugadores');
@@ -2218,8 +2256,11 @@
     }
     var saved = !game && isOffline() ? savedGame(names) : null;
     if (saved) { showResume(saved, names); return; }
-    // Si ya hay una partida con las mismas personas, se retoma
-    if (!game || (game.people || []).join('|') !== names.join('|')) newLobby(names);
+    // Una partida a medias se retoma y los que llegaron se suman
+    var same = game && game.phase !== 'over' && names.some(function (n) { return teamOf(n); });
+    if (!same) newLobby(names);
+    else if (game.phase === 'lobby' && names.length < game.people.length) newLobby(names); // alguien se fue antes de empezar
+    else if (admit()) return;
     changed();
   }
 
@@ -2241,6 +2282,7 @@
     privateFor: privateFor,
     render: render,
     refresh: renderHost,
+    admit: admit,
     needs: needs,
     secret: secret,
     isActive: function () { return !!game; },

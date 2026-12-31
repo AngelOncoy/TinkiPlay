@@ -166,6 +166,17 @@
     return false;
   }
 
+  // Quien llega antes de revelar recibe su carta; en un desempate espera
+  function admit() {
+    if (!game || game.phase !== 'pick' || game.round !== 1) return false;
+    var fresh = participants().filter(function (p) { return game.players.indexOf(p) === -1; });
+    if (!fresh.length) return false;
+    game.players = game.players.concat(fresh);
+    fresh.forEach(function (p) { game.inRound.push(p); game.cards[p] = game.deck.pop(); game.swaps[p] = SWAPS; game.discards[p] = []; });
+    game.log = joinNames(fresh) + (fresh.length > 1 ? ' se sumaron.' : ' se sumó.');
+    return changed();
+  }
+
   function changed() {
     renderHost();
     if (mp()) mp().sync();
@@ -376,6 +387,7 @@
     privateFor: function () { return null; },
     render: render,
     refresh: renderHost,
+    admit: admit,
     needs: function (pub) {
       return pub.phase === 'pick' ? pub.players.filter(function (p) { return p.inRound && !p.ready; }).map(function (p) { return p.name; }) : [];
     },

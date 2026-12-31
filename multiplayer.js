@@ -273,14 +273,24 @@
 
   function saveRoom() { store('session', HOST_SESSION, { code: mp.code, name: mp.myName, tv: mp.tv, mates: mp.mates }); }
 
-  function renderQR(code) {
+  function renderQR(code, el) {
+    el = el || $('mp-qr');
     try {
       var qr = window.qrcode(0, 'H');
       qr.addData(roomUrl(code));
       qr.make();
-      $('mp-qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+      el.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
     } catch (e) {
-      $('mp-qr').textContent = roomUrl(code);
+      el.textContent = roomUrl(code);
+    }
+  }
+  function shareRoom(button) {
+    if (!mp.code) return;
+    var url = roomUrl(mp.code);
+    if (navigator.share) {
+      navigator.share({ title: 'TinkiPlay', text: 'Únete a mi sala de TinkiPlay', url: url }).catch(function () {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function () { button.textContent = '¡Link copiado!'; });
     }
   }
 
@@ -366,8 +376,9 @@
     var name = cleanName(raw);
     if (!name) return;
     if (name === mp.myName || mp.conns[name] || (mp.mates[name] !== undefined && R.state.players.indexOf(name) !== -1)) name = uniqueName(name);
-    lend(name, owner);
+    mp.mates[name] = owner;
     if (R.state.players.indexOf(name) === -1) R.addPlayer(name);
+    lend(name, owner); // ya en la lista: entra también a la partida en curso
   }
   // owner: dueño del celular, o null si vuelve a esperar el suyo
   function lend(name, owner) {
@@ -412,8 +423,10 @@
       mp.tokens[name] = token;
       if (mp.mates[name] !== undefined) { delete mp.mates[name]; saveRoom(); } // ya juega en el suyo
 
-      if (R.state.players.indexOf(name) === -1) R.addPlayer(name);
-      else R.renderPlayers();
+      if (R.state.players.indexOf(name) === -1) {
+        R.addPlayer(name);
+        if (R.toast && !/^screen-(players|menu)$/.test(activeScreen())) R.toast(name + ' entró a la sala.');
+      } else R.renderPlayers();
 
       conn.send({ t: 'welcome', name: name, code: mp.code });
       measureLink(conn).then(function (info) {
@@ -790,10 +803,8 @@
         mp.revealed = false;
         renderLive();
       }
-    } else {
-      mp.stmtKey = null;
-      show('mp-live', false);
-    }
+      else if ($('mp-live').classList.contains('hidden')) renderLive(); // volvió del menú: los votos siguen
+    } else show('mp-live', false);
 
     var snap = buildSnap();
     mp.lastJson = mp.lastJson && typeof mp.lastJson === 'object' ? mp.lastJson : {};
@@ -833,7 +844,21 @@
     myName: function () { return mp.myName; },
     connected: connected,
     phoneOf: phoneOf,
-    addMate: function (name) { addMate(name, mp.tv ? '' : mp.myName); },
+    addMate: function (name) {
+      if (mp.role === 'guest') toHost({ t: 'mate', add: cleanName(name) });
+      else addMate(name, mp.tv ? '' : mp.myName);
+    },
+    code: function () { return mp.code; },
+    drawQR: function (el) { var code = mp.code; loadQR().then(function () { renderQR(code, el); }, function () { el.textContent = roomUrl(code); }); },
+    share: shareRoom,
+    // Quiénes están, y por quién se nota si algo cambió
+    roster: function () {
+      var s = mp.role === 'guest' ? mp.snap || { players: [] } : null;
+      return (s ? s.players : R.state.players).map(function (n) {
+        return { name: n, state: s ? [s.host, (s.online || []).indexOf(n) !== -1, (s.mates || {})[n]] : [phoneOf(n), Object.keys(mp.conns).length] };
+      });
+    },
+    rosterTag: rosterTag,
     play: hostPlay,
     sync: function () { scheduleSync(); },
     create: function (name) { createRoom(name); },
@@ -879,10 +904,10 @@
   }
 
   function refreshOnline() {
+    if (mp.role !== 'host') return;
+    renderLive(); // la lista para votar también cambia
     var g = onlineGame(activeScreen());
-    if (mp.role === 'host' && g && g.isActive()) {
-      g.refresh();
-    }
+    if (g && g.isActive() && !(g.admit && g.admit())) g.refresh();
   }
 
   // Marca en la lista de jugadores quién está conectado
@@ -1049,6 +1074,7 @@
     } else if (msg.t === 'snap' && msg.s) {
       mp.snap = msg.s;
       renderGuest();
+      document.dispatchEvent(new CustomEvent('tinki:players'));
     } else if (msg.t === 'kick') {
       leaveRoom(msg.reason || 'Saliste de la sala');
     }
@@ -1392,8 +1418,25 @@
     x.type = 'button';
     x.innerHTML = icon('x');
     x.setAttribute('aria-label', 'Quitar a ' + name);
-    x.addEventListener('click', function () { if (mp.hostConn && mp.hostConn.open) mp.hostConn.send({ t: 'mate', del: name }); });
+    x.addEventListener('click', function () { toHost({ t: 'mate', del: name }); });
     tag.appendChild(x);
+    return tag;
+  }
+  function toHost(msg) { if (mp.hostConn && mp.hostConn.open) mp.hostConn.send(msg); }
+  // Lo que va junto a cada nombre en "Sumar gente"
+  function rosterTag(name) {
+    var s = mp.snap, owner;
+    if (mp.role === 'host') {
+      if (name !== mp.myName && !mp.conns[name]) return phonePicker(name);
+    } else {
+      owner = s.mates && s.mates[name];
+      if (owner) return mateTag(name, owner, mp.myName);
+    }
+    var tag = document.createElement('span');
+    tag.className = 'mp-lobby__on';
+    if (name === mp.myName) tag.textContent = 'tú';
+    else if (mp.role === 'host' || name === s.host || (s.online || []).indexOf(name) !== -1) tag.innerHTML = icon('phone');
+    else tag.textContent = 'sin conexión';
     return tag;
   }
   function mateForm() {
@@ -1407,7 +1450,7 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var name = cleanName(input.value);
-      if (name && mp.hostConn && mp.hostConn.open) mp.hostConn.send({ t: 'mate', add: name });
+      if (name) toHost({ t: 'mate', add: name });
       input.value = '';
     });
     return form;
@@ -1491,15 +1534,7 @@
     createRoom($('input-mp-host-name').value);
   });
   $('btn-mp-close').addEventListener('click', closeRoom);
-  $('btn-mp-share').addEventListener('click', function () {
-    if (!mp.code) return;
-    var url = roomUrl(mp.code);
-    if (navigator.share) {
-      navigator.share({ title: 'TinkiPlay', text: 'Únete a mi sala de TinkiPlay', url: url }).catch(function () {});
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(url).then(function () { $('btn-mp-share').textContent = '¡Link copiado!'; });
-    }
-  });
+  $('btn-mp-share').addEventListener('click', function () { shareRoom(this); });
 
   $('btn-mp-join-open').addEventListener('click', function () { openJoin(''); });
   $('input-join-code').addEventListener('input', function (e) { e.target.value = normCode(e.target.value); });

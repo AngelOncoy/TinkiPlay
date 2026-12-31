@@ -778,7 +778,7 @@
     <header class="app-header">
       <h1 id="g-title">Sala</h1>
       <span id="g-fire" class="g-fire hidden" role="img" aria-label="Modo picante activo" title="Modo picante activo"><svg class="i" aria-hidden="true"><use href="#i-fire"/></svg></span>
-      <span class="mp-chip"><span id="g-dot" class="mp-dot"></span><span id="g-code">—</span></span>
+      <button type="button" class="mp-chip" data-sala><span id="g-dot" class="mp-dot"></span><span class="visually-hidden">Sumar gente a la sala </span><span id="g-code">—</span><svg class="i" aria-hidden="true"><use href="#i-people"/></svg></button>
     </header>
 
     <div class="content guest-content">
@@ -823,6 +823,29 @@
 
 </div>
 
+<!-- Sumar gente sin salir del juego (sala.js) -->
+<dialog id="sala" class="frases sala" aria-labelledby="sala-title">
+  <header class="frases__head">
+    <h2 id="sala-title">Sumar gente</h2>
+    <button id="sala-close" class="btn btn-secondary" type="button">Listo</button>
+  </header>
+  <div class="sala__body">
+    <div id="sala-room" class="sala__room">
+      <div class="mp-qr-wrap"><div id="sala-qr" class="mp-qr"></div><img src="/icons/isotipo.svg" alt="" class="mp-qr__logo" /></div>
+      <p class="mp-code">Código <strong id="sala-code"></strong></p>
+      <button id="sala-share" class="btn btn-primary" type="button">Compartir enlace</button>
+    </div>
+    <div class="sala__people">
+      <p id="sala-note" class="sala__note"></p>
+      <form id="sala-form" class="add-player-form">
+        <input type="text" id="sala-input" aria-label="Nombre de quien se suma" maxlength="18" autocomplete="off" enterkeyhint="done" />
+        <button type="submit" class="btn btn-icon" aria-label="Agregar"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      </form>
+      <ul id="sala-list" class="mp-lobby"></ul>
+    </div>
+  </div>
+</dialog>
+
 <!-- Tus frases (frases.js) -->
 <dialog id="frases" class="frases" aria-labelledby="frases-title">
   <header class="frases__head">
@@ -855,6 +878,7 @@
 <script src="asientos.js"></script>
 <script src="multiplayer.js"></script>
 <script src="frases.js"></script>
+<script src="sala.js"></script>
 <script src="escaner.js"></script>
 <script src="wifi.js"></script>
 <script src="mesa.js"></script>

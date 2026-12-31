@@ -21,6 +21,7 @@ const APP_SHELL = [
   '/pwa.js',
   '/asientos.js',
   '/multiplayer.js',
+  '/sala.js',
   '/supabase-config.js',
   '/supabase-transport.js',
   '/frases.js',
