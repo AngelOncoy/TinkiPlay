@@ -317,6 +317,7 @@
     setTimeout(function () { try { peer && peer.destroy(); } catch (e) {} }, 300);
     resetMp();
     store('session', HOST_SESSION, null);
+    if (window.TinkiWifi) window.TinkiWifi.clear();
     show('mp-room', false);
     show('mp-box', true);
     show('mp-live', false);
@@ -836,6 +837,7 @@
   // API para juegos que necesitan sala (tinkuno.js, carta-party.js)
   R.mp = {
     openJoin: openJoin,
+    loadQR: loadQR,
     isGuest: function () { return mp.role === 'guest'; },
     sendPhrases: sendPhrases,
     isHost: function () { return mp.role === 'host'; },

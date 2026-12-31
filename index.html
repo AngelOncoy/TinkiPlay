@@ -22,6 +22,7 @@
 <!-- Íconos de la interfaz -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4M8 8h3v3H8zM14 13v3M13 8h3M8 14h2v2"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.5a14 14 0 0 1 19 0M6 13.2a9 9 0 0 1 12 0M9.4 16.8a4 4 0 0 1 5.2 0"/><path d="M12 20h.01"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></symbol>
@@ -130,12 +131,35 @@
       <div id="mp-room" class="mp-room hidden">
         <p class="mp-box__title mp-room__title">Únanse a la sala</p>
         <p class="mp-room__status"><span id="mp-host-dot" class="mp-dot"></span> <span id="mp-room-status">Creando sala…</span></p>
-        <div class="mp-qr-wrap">
-          <div id="mp-qr" class="mp-qr"></div>
-          <img src="/icons/isotipo.svg" alt="" class="mp-qr__logo" />
+        <!-- Con WiFi (wifi.js): en el celular se ve un QR a la vez; en compu y tele, los dos -->
+        <div id="mp-tabs" class="mp-tabs hidden" role="group" aria-label="Qué QR mostrar">
+          <button type="button" data-step="wifi" aria-pressed="true">1. WiFi</button>
+          <button type="button" data-step="room" aria-pressed="false">2. Sala</button>
         </div>
-        <p class="mp-code">Código <strong id="mp-room-code">·····</strong></p>
-        <p class="mp-box__text">Escanea el QR con la cámara y entra. No hace falta instalar nada: sirve con WiFi o con datos.</p>
+        <div id="mp-steps" class="mp-steps" data-step="room">
+          <div id="mp-wifi-step" class="mp-step mp-step--wifi hidden">
+            <p class="mp-step__title">1. Conéctate al WiFi</p>
+            <div class="mp-qr-wrap"><div id="mp-wifi-qr" class="mp-qr"></div></div>
+            <p class="mp-step__note">Apunta con la cámara de tu celular</p>
+            <p id="mp-wifi-net" class="mp-step__net hidden"><strong id="mp-wifi-name"></strong><span id="mp-wifi-pass"></span></p>
+          </div>
+          <div class="mp-step mp-step--room">
+            <p id="mp-room-step" class="mp-step__title hidden">2. Entra a la sala</p>
+            <div class="mp-qr-wrap">
+              <div id="mp-qr" class="mp-qr"></div>
+              <img src="/icons/isotipo.svg" alt="" class="mp-qr__logo" />
+            </div>
+            <p class="mp-code">Código <strong id="mp-room-code">·····</strong></p>
+          </div>
+        </div>
+        <p id="mp-room-help" class="mp-box__text">Escanea el QR con la cámara y entra. No hace falta instalar nada: sirve con WiFi o con datos.</p>
+
+        <div id="mp-wifi" class="mp-wifi">
+          <svg class="i mp-wifi__icon" aria-hidden="true"><use href="#i-wifi"/></svg>
+          <p class="mp-wifi__text"><strong id="mp-wifi-title"></strong><span id="mp-wifi-sub"></span></p>
+          <button id="btn-wifi-show" class="btn btn-icon hidden" type="button" aria-label="Mostrar nombre y clave" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></button>
+          <button id="btn-wifi-open" class="btn btn-secondary mp-wifi__open" type="button"></button>
+        </div>
         <div class="mp-box__actions">
           <button id="btn-mp-share" class="btn btn-secondary" type="button"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg>Compartir</button>
           <button id="btn-mp-close" class="btn btn-danger" type="button">Cerrar sala</button>
@@ -811,6 +835,37 @@
   </div>
 </dialog>
 
+<!-- WiFi de la sala (wifi.js) -->
+<dialog id="wifi" class="wifi" aria-labelledby="wifi-title">
+  <form id="mp-wifi-form" class="wifi__body">
+    <header class="wifi__head">
+      <h2 id="wifi-title">Comparte tu WiFi</h2>
+      <button id="btn-wifi-cancel" class="btn btn-icon" type="button" aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <p class="wifi__note">Tus amigos se conectan con un QR, sin que les dictes la clave.</p>
+
+    <button id="btn-wifi-image" class="wifi__way" type="button">
+      <strong>Usar una captura</strong><span>Si el QR de tu WiFi sale en este aparato</span>
+    </button>
+    <button id="btn-wifi-scan" class="wifi__way" type="button">
+      <strong>Escanear con la cámara</strong><span>Si el QR está en otro celular o en el router</span>
+    </button>
+    <input id="input-wifi-image" class="hidden" type="file" accept="image/*" />
+    <p id="wifi-where" class="wifi__note"></p>
+
+    <p class="wifi__or">o escribe los datos</p>
+    <input id="input-wifi-name" class="wifi__input" type="text" aria-label="Nombre de la red" placeholder="Nombre de la red" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" />
+    <div class="wifi__secret">
+      <input id="input-wifi-pass" class="wifi__input" type="password" aria-label="Clave del WiFi" placeholder="Clave (vacía si no tiene)" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" />
+      <button id="btn-wifi-peek" class="btn btn-icon" type="button" aria-label="Ver la clave" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></button>
+    </div>
+    <p id="mp-wifi-error" class="join-error hidden" role="alert"></p>
+    <button type="submit" class="btn btn-primary btn-large">Crear QR</button>
+    <button id="btn-wifi-remove" class="link-btn hidden" type="button">Quitar WiFi de la sala</button>
+    <p class="wifi__note">En pantalla solo sale el QR. La clave no pasa por la sala y se borra al cerrarla, pero el celular que lo escanea sí la guarda.</p>
+  </form>
+</dialog>
+
 <!-- Tus frases (frases.js) -->
 <dialog id="frases" class="frases" aria-labelledby="frases-title">
   <header class="frases__head">
@@ -845,6 +900,7 @@
 <script src="frases.js"></script>
 <script src="sala.js"></script>
 <script src="escaner.js"></script>
+<script src="wifi.js"></script>
 <script src="mesa.js"></script>
 <script src="tinkuno.js"></script>
 <script src="golpeado.js"></script>
