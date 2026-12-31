@@ -2410,3 +2410,8 @@ body:not(.is-tv) .tu .tu-seats{ margin-left:140px; }
   body:has(.screen.active :not(.hidden) > .tu) .sala[open]{ inset:0 auto auto 100vw; inset:0 auto auto 100dvw; width:100vh; width:100dvh; height:100vw; height:100dvw; margin:0; transform-origin:0 0; transform:rotate(90deg); }
 }
 .sala-toast{ position:fixed; z-index:70; top:calc(env(safe-area-inset-top) + 74px); left:50%; translate:-50% 0; width:max-content; max-width:min(92vw, 520px); padding:12px 18px; border-radius:16px; background:var(--gold); color:#241a3d; font-weight:700; text-align:center; pointer-events:none; }
+.tp-boards{ grid-template-columns:repeat(3, 1fr); }
+.tp-boards__opt{ flex-direction:column; justify-content:center; gap:4px; padding:6px; text-align:center; font-size:0.88rem; }
+@media (min-width:700px){ .tp-boards__opt{ flex-direction:row; gap:10px; font-size:1rem; } }
+.tp-center--gira{ top:43%; bottom:43%; } .tp-center--gira .tp-center__title{ font-size:1.25rem; }
+.tp-center--gira > *{ text-shadow:0 0 6px #241a3d, 0 0 6px #241a3d, 0 2px 10px #241a3d; }
