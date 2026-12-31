@@ -27,11 +27,11 @@
     var d = a.d;
     d.phase = 'ask';
     d.guess = {};
-    d.end = a.offline ? null : a.now() + ASK_MS;
+    d.end = a.offline ? null : a.now() + ASK_MS * a.hands;
     d.turn = a.offline ? a.players[0] : null;
     a.publish();
     var n = d.i;
-    if (!a.offline) a.after(ASK_MS + 700, function () { if (d.i === n && d.phase === 'ask') show(a); });
+    if (!a.offline) a.after(ASK_MS * a.hands + 700, function () { if (d.i === n && d.phase === 'ask') show(a); });
   }
   function show(a) {
     var d = a.d, price = d.items[d.i][1];

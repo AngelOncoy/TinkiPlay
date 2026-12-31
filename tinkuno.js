@@ -440,8 +440,9 @@
   function renderHost() {
     var root = document.getElementById('tu-root');
     if (!game) return;
-    var me = mp().myName();
-    render(root, publicState(), me, handOf(me), function (a, v) { handle(me, a, v); }, { isHost: true, tv: mp().isTv() });
+    mp().play('screen-tinkuno', root, function (me, pub, send) {
+      render(root, pub, me, handOf(me), send, { isHost: true, tv: mp().isTv() });
+    });
   }
 
   function open() {
@@ -460,6 +461,9 @@
     privateFor: handOf,
     render: render,
     refresh: renderHost,
+    // El de una carta sigue con el celular para decir "¡Uno!"
+    needs: function (pub) { return pub.phase === 'play' ? [pub.turn].concat(pub.last && pub.last !== pub.turn ? [pub.last] : []) : []; },
+    secret: function (pub) { return pub.phase === 'play'; },
     isActive: function () { return !!game; }
   };
   window.TinkiOnline = window.TinkiOnline || {};

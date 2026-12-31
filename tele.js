@@ -67,9 +67,10 @@
   function act(action, value) {
     if (action === 'tv-menu') { T.showScreen(MENU); return; }
     if (action === 'tv-open') {
-      if (T.mp.connected().length < 2) return;
       var card = cards().filter(function (c) { return idOf(c) === value; })[0];
-      if (card) card.click();
+      // Un minijuego es un control por celular: los prestados no cuentan
+      var on = T.mp.connected().filter(function (n) { return !card || !miniOf(card) || T.mp.phoneOf(n) === n; });
+      if (card && on.length > 1) card.click();
       return;
     }
     if (action === 'tv-mode' && (value === 'mode-regla' || value === 'mode-picante')) { $(value).click(); return; }
@@ -87,6 +88,7 @@
     root.classList.toggle('tv-remote--slim', slim);
     if (!slim) root.appendChild(el('p', 'tv-remote__title', r.title || (r.games ? 'Tú tienes el control: elige el juego' : 'Tú tienes el control')));
     if (r.games) {
+      var phones = s.online.length - Object.keys(s.mates).length;
       if (s.online.length < 2) root.appendChild(el('p', 'hint', 'Falta que entre alguien más. Que escanee el QR de la tele.'));
       var grid;
       r.games.forEach(function (g, i) {
@@ -96,7 +98,7 @@
         }
         var b = el('button', 'tv-game' + (g.off ? ' is-off-range' : ''));
         b.type = 'button';
-        b.disabled = s.online.length < 2;
+        b.disabled = (g.mini ? phones : s.online.length) < 2;
         b.appendChild(el('strong', '', g.title));
         b.appendChild(el('span', '', g.range + ' jugadores'));
         b.addEventListener('click', function () { send('tv-open', g.id); });
@@ -143,6 +145,7 @@
       var li = el('li', on.indexOf(n) === -1 ? 'is-off' : '');
       li.appendChild(el('span', 'tv-players__name', n));
       if (on.indexOf(n) === -1) li.appendChild(el('small', '', 'sin conexión'));
+      else if (T.mp.phoneOf(n) !== n) li.appendChild(el('small', '', 'con ' + T.mp.phoneOf(n)));
       else if (n === cap) li.appendChild(el('small', 'is-cap', 'tiene el control'));
       ul.appendChild(li);
     });

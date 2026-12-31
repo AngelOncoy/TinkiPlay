@@ -382,7 +382,10 @@
      ========================================================================== */
   function renderHost() {
     if (!game) return;
-    render(document.getElementById('bj-root'), publicState(), mp().myName(), null, function (a, v) { handle(mp().myName(), a, v); }, { isHost: true, tv: mp().isTv() });
+    var root = document.getElementById('bj-root');
+    mp().play('screen-blackjack', root, function (me, pub, send) {
+      render(root, pub, me, null, send, { isHost: true, tv: mp().isTv() });
+    });
   }
 
   function open() {
@@ -401,6 +404,11 @@
     privateFor: function () { return null; },
     render: render,
     refresh: renderHost,
+    needs: function (pub) {
+      if (pub.phase === 'play') return [pub.turn];
+      return pub.players.filter(function (p) { return pub.phase === 'bet' ? !p.bet : p.give > 0; }).map(function (p) { return p.name; });
+    },
+    linger: function (pub) { return pub.phase === 'over' ? 6000 : 0; }, // primero se ve jugar a la banca
     isActive: function () { return !!game; },
     // Reglas puras, para probarlas
     rules: { total: total, isNatural: isNatural }

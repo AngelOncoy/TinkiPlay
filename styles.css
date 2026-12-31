@@ -1023,7 +1023,7 @@ button{ font-family:inherit; }
 /* Sala online: los jugadores entran por QR, no se escriben a mano */
 .instructions--online{ display:none; }
 body.room-online .instructions--offline,
-body.room-online #form-add-player{ display:none; }
+body.is-tv #form-add-player{ display:none; }
 body.room-online .instructions--online{ display:block; }
 
 /* ==========================================================================
@@ -2310,3 +2310,21 @@ body.is-tv #btn-frases{ display:none; }
 .tp-boards__opt.is-on{ border-color:var(--gold); background:#3b2b5e; }
 .tp-legend__dot--metro{ background:#ff9f43; } .tp-legend__dot--cajero{ background:#1fb5a8; }
 .tp-center--lima{ top:29%; bottom:49%; }
+
+/* Un celular, varios jugadores (asientos.js) */
+.seat-bar{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; width:100%; }
+.seat-bar__name{ position:relative; min-height:44px; max-width:100%; padding:0 16px; border:2px solid var(--panel-line); border-radius:999px; background:var(--panel); color:var(--text-primary); font:inherit; font-weight:700; overflow-wrap:anywhere; cursor:pointer; }
+.seat-bar__name.is-on{ border-color:var(--gold); color:var(--gold); }
+.seat-bar__name.is-needed:not(.is-on)::after{ content:""; position:absolute; top:-3px; right:6px; width:12px; height:12px; border-radius:50%; background:var(--gold); }
+.tu-info .seat-bar{ justify-content:flex-start; margin-bottom:6px; }
+.seat-cover{ position:fixed; z-index:46; left:0; right:0; bottom:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; min-height:210px; padding:20px 20px calc(env(safe-area-inset-bottom) + 20px); border-radius:22px 22px 0 0; background:var(--panel); text-align:center; }
+.seat-cover__text{ font-family:var(--font-display); font-weight:800; font-size:1.4rem; line-height:1.15; text-wrap:balance; }
+.seat-cover .btn{ min-width:min(100%, 260px); }
+.tu > .seat-cover{ position:absolute; z-index:5; height:44%; min-height:0; flex-direction:row; flex-wrap:wrap; gap:10px 20px; padding:8px 16px; }
+.tu:has(> .seat-cover) > :is(.tu-hand, .tu-actions){ visibility:hidden; }
+.g-body:has(> .seat-bar) > #g-me{ display:none; }
+.player-row__phone{ display:block; max-width:100%; min-height:40px; margin-top:4px; padding:0 8px; border:1px solid var(--panel-line); border-radius:10px; background:var(--felt-deep); color:var(--text-primary); font:inherit; font-size:1rem; }
+.mp-lobby__mate{ display:inline-flex; align-items:center; gap:4px; color:var(--text-muted); font-size:0.88rem; font-weight:500; }
+.mp-lobby__mate button{ display:grid; place-items:center; width:44px; height:44px; margin:-10px -12px -10px 0; border:none; background:none; color:var(--ember); cursor:pointer; }
+.mp-lobby__mate .i{ width:18px; height:18px; }
+.g-extra .add-player-form{ margin-top:12px; }
