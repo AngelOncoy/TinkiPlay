@@ -47,17 +47,29 @@
 }
 
 *{ box-sizing:border-box; }
-html,body{ height:100%; }
+/* El color va en html: es lo que asoma al rebotar el scroll o esconderse la
+   barra del navegador. El degradado va aparte y fijo, porque en iPhone
+   background-attachment:fixed no funciona. */
+html{ height:100%; background:var(--felt-deep); color-scheme:dark; }
 body{
   margin:0;
+  min-height:100%;
   font-family:var(--font-body);
   color:var(--text-primary);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0 0 auto;
+  height:100vh;
+  height:100lvh;
+  z-index:-1;
+  pointer-events:none;
   background:
     radial-gradient(circle at 50% -10%, rgba(244,185,63,0.10), transparent 55%),
     linear-gradient(180deg, var(--felt-deep), var(--felt) 35%, var(--felt-deep));
-  background-attachment:fixed;
-  -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: contain;
 }
 h1,h2,h3,p{ margin:0; }
 button{ font-family:inherit; }
