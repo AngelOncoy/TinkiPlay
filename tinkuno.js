@@ -444,7 +444,8 @@
         if (pub.move.to) M.dealCards(v, pub.move, me);
       }
       if (isNew && res.drink) T().buzzDrink(res.who === me);
-      else if (isNew && v.myTurn && !hadTurn && navigator.vibrate) navigator.vibrate(60);
+      else if (isNew && v.myTurn && !hadTurn) { T().sound.turn(); if (navigator.vibrate) navigator.vibrate(60); }
+      if (isNew && pub.phase === 'over') T().sound.play('vaso', 0, 850);
       v.seq = pub.seq;
     }
   }

@@ -99,6 +99,7 @@
   toast.setAttribute('role', 'status');
   document.body.appendChild(toast);
   T.toast = function (text) {
+    T.sound.play('entra');
     clearTimeout(timer);
     toast.textContent = text;
     toast.classList.remove('hidden');

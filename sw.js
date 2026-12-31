@@ -16,6 +16,7 @@ const APP_SHELL = [
   '/script.js',
   '/navegacion.js',
   '/toma.js',
+  '/sonido.js',
   '/menu.js',
   '/tele.js',
   '/pwa.js',

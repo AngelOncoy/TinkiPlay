@@ -1837,6 +1837,7 @@
     opts = opts || {};
     lastRender = [root, pub, me, priv, send, opts];
     if (pub) useBoard(pub.board);
+    T().sound.tinki(pub, !!pub && !!mp() && mp().seats().some(function (n) { return teamFor(pub, n) === pub.current; }));
     // Minijuego 3D en curso: la pantalla ya está armada, solo se actualiza
     var is3d = pub && pub.phase === 'mg' && !!window.TinkiMg.games[pub.mg.id];
     var inPlay = is3d && ['ready', 'play', 'end'].indexOf(pub.mg.step) !== -1;

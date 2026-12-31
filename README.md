@@ -160,6 +160,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── navegacion.js          # Botón atrás del celular y pantalla encendida al jugar
 ├── multiplayer.js         # Salas, QR, sincronización y votos en vivo
 ├── asientos.js            # Un celular, varios jugadores: a quién le toca y "pásale el celular"
+├── sonido.js              # Sonidos generados en el momento y botón de silencio
 ├── sala.js                # Sumar gente sin salir del juego: QR, enlace y nombres
 ├── mesa.js                # Mesa de cartas compartida: gira sola, montón, mano y rivales
 ├── tinkuno.js             # TinkUNO: reglas, mano privada y mesa

@@ -568,7 +568,8 @@
       }
       var drinksNow = (pub.shots[me] || 0) > (v.shots || 0);
       if (isNew && drinksNow) T().buzzDrink(true);
-      else if (isNew && v.myTurn && !hadTurn && navigator.vibrate) navigator.vibrate(60);
+      else if (isNew && v.myTurn && !hadTurn) { T().sound.turn(); if (navigator.vibrate) navigator.vibrate(60); }
+      if (isNew && pub.phase === 'over') T().sound.play('vaso', 0, 850);
       v.shots = pub.shots[me] || 0;
       v.seq = pub.seq;
     }

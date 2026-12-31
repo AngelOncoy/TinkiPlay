@@ -42,6 +42,8 @@
   <symbol id="i-medal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M8.6 10.2L6 2h4l2 5 2-5h4l-2.6 8.2"/></symbol>
   <symbol id="i-draw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h8a2 2 0 0 0 2-2V8"/></symbol>
   <symbol id="i-room" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9zM17 9.500l5 5M22 9.500l-5 5"/></symbol>
   <symbol id="i-fire" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--fire-fill,none)" d="M12 2.5c.7 3.1 2.7 4.8 4.3 6.7A7.2 7.2 0 0 1 19 14a7 7 0 0 1-14 0c0-2.4 1.1-4.2 2.5-5.5.2 1.8.9 2.9 2.2 3.5C9.4 8.6 10.3 5.4 12 2.5z"/><path style="fill:var(--fire-core,none)" stroke-width="1.6" d="M12 21a2.7 2.7 0 0 1-2.7-2.7c0-1.5 1.2-2.5 2.7-4.1 1.5 1.6 2.7 2.6 2.7 4.1A2.7 2.7 0 0 1 12 21z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
 </svg>
@@ -70,6 +72,7 @@
   <p class="tv-side__code">Código <strong id="tv-code"></strong></p>
   <ul id="tv-players" class="tv-players"></ul>
   <p id="tv-wait" class="tv-side__wait" role="status"></p>
+  <button id="tv-sound" class="link-btn hidden" type="button">Toca para activar el sonido</button>
   <button id="btn-tv-full" class="link-btn" type="button">Pantalla completa</button>
 </aside>
 
@@ -200,6 +203,10 @@
         </button>
       </div>
 
+      <button id="mode-sonido" class="mode-row mode-row--wide" type="button" role="switch" aria-checked="true" data-sonido="modo">
+        <span class="mode-row__text"><span class="mode-row__title">Sonido</span></span>
+        <span class="switch" aria-hidden="true"><span></span></span>
+      </button>
       <button id="btn-frases" class="mode-row mode-row--wide" type="button" data-frases="">
         <span class="mode-row__text">
           <span class="mode-row__title">Tus frases</span>
@@ -892,6 +899,7 @@
 <script src="yo-nunca-nunca.js"></script>
 <script src="mas-probable.js"></script>
 <script src="toma.js"></script>
+<script src="sonido.js"></script>
 <script src="script.js"></script>
 <script src="navegacion.js"></script>
 <script src="supabase-config.js"></script>

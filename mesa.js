@@ -115,6 +115,7 @@
     v.rules.innerHTML = opts.rules;
     var foot = el('div', 'tu-rules__foot');
     foot.appendChild(btn('Entendido', 'btn btn-primary', function () { v.rules.classList.add('hidden'); }));
+    foot.appendChild(window.TinkiPlay.sound.button('btn btn-secondary', true));
     if (opts.isHost) foot.appendChild(twoTaps('Repartir de nuevo', function () { v.rules.classList.add('hidden'); v.send('restart'); }));
     v.rules.appendChild(foot);
     v.help = btn('?', 'tu-help', function () { v.rules.classList.remove('hidden'); });
@@ -211,6 +212,7 @@
 
   /* ---------------- Animaciones ---------------- */
   function throwCard(v, move, me) {
+    window.TinkiPlay.sound.play('carta');
     var top = v.pile.lastElementChild;
     var src = v.from && v.from.id === move.card ? v.from.rect
       : move.by === me ? v.hand.getBoundingClientRect()
@@ -225,6 +227,7 @@
     ], { duration: 380, easing: 'cubic-bezier(.25,.8,.35,1)' });
   }
   function dealCards(v, move, me) {
+    window.TinkiPlay.sound.play('robar');
     var goal = move.to === me ? v.hand : seatOf(v, move.to);
     if (!goal || CALM.matches || !v.deck.animate) return;
     var from = v.deck.firstElementChild.getBoundingClientRect();

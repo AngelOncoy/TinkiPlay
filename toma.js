@@ -38,6 +38,7 @@
 
   // Aviso físico (iPhone no permite vibrar desde la web)
   T.buzzDrink = function (strong) {
+    T.sound.play('toma');
     if (navigator.vibrate) navigator.vibrate(strong ? [220, 80, 220, 80, 320] : [120, 60, 120]);
   };
 

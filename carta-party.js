@@ -94,17 +94,20 @@
 
   function maybeStartCountdown() {
     if (game.phase !== 'pick' || !allReady()) return;
+    var beep = function () { T().sound.play('cuenta'); };
+    beep();
     game.phase = 'countdown';
     game.count = 3;
     game.log = '¡Todos listos!';
     changed();
-    later(function () { game.count = 2; changed(); }, COUNT_MS);
-    later(function () { game.count = 1; changed(); }, COUNT_MS * 2);
+    later(function () { game.count = 2; beep(); changed(); }, COUNT_MS);
+    later(function () { game.count = 1; beep(); changed(); }, COUNT_MS * 2);
     later(reveal, COUNT_MS * 3);
   }
 
   function reveal() {
     game.phase = 'reveal';
+    T().sound.play('ya');
     if (window.TinkiPlay.turnTick) window.TinkiPlay.turnTick();
     game.count = 0;
     var min = Math.min.apply(null, game.inRound.map(function (p) { return value(game.cards[p]); }));
@@ -112,6 +115,7 @@
     if (game.lowest.length === 1) {
       game.loser = game.lowest[0];
       game.phase = 'over';
+      T().sound.play('toma', 0, 350);
       game.log = game.loser + ' tiene la carta más baja (' + cardName(game.cards[game.loser]) + ') y toma.';
     } else {
       game.log = '¡Empate con ' + RANKS[min] + ' entre ' + joinNames(game.lowest) + '! Viene el desempate.';

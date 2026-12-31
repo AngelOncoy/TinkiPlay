@@ -377,7 +377,7 @@
     });
 
     if (isNew && pub.move && !hidden) M.dealCards(v, pub.move, me);
-    if (isNew && v.myTurn && !hadTurn && navigator.vibrate) navigator.vibrate(60);
+    if (isNew && v.myTurn && !hadTurn) { T().sound.turn(); if (navigator.vibrate) navigator.vibrate(60); }
     var toDrink = mine && !hidden ? mine.shots : 0;
     if (toDrink > v.drunk) {
       if (v.seq !== null) T().buzzDrink(true);
