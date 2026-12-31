@@ -104,7 +104,7 @@ Desde una compu o un televisor con navegador, **Usar esta pantalla como tele** (
 
 ### Tinki Party en 3D
 
-Hay tres tableros: Ruta Tinki, una isla con costa, sierra y selva; Lima de noche; y Vuelta al Perú, un viaje con curvas y alturas por Lima, Nazca, Cusco, la selva, el Huascarán y Trujillo. En la tele llena toda la pantalla y los celulares muestran solo los controles; sin tele, también se ve en 3D en el celular (un toque aleja o acerca la cámara). Si el equipo no puede con el 3D, vuelve solo el tablero 2D. Las reglas están en `tablero.js`; `tablero3d.js` solo dibuja.
+El tablero es una isla con costa, sierra y selva. En la tele llena toda la pantalla y los celulares muestran solo los controles; sin tele, también se ve en 3D en el celular (un toque aleja o acerca la cámara). Si el equipo no puede con el 3D, vuelve solo el tablero 2D. Las reglas están en `tablero.js`; `tablero3d.js` solo dibuja.
 
 ### Minijuegos 3D de Tinki Party
 
@@ -179,7 +179,7 @@ El anfitrión es la única fuente de verdad: envía una "foto" del juego a los i
 ├── mg-chela.js            # Sirve la chela
 ├── mg-cuesta.js           # ¿Cuánto cuesta?
 ├── precios.js             # Productos y precios referenciales de ¿Cuánto cuesta?
-├── tablero-data.js        # Tableros: casillas y atajos de Ruta Tinki y Lima de noche
+├── tablero-data.js        # Tableros: casillas, atajos y alturas de Ruta Tinki, Lima de noche y Gira por el Perú
 ├── tablero/               # Tablero SVG, vaso y las 8 fichas peruanas
 ├── party-decks.js         # Mazos de Papa Caliente, Reto/Verdad/Shot, Toman los que y reglas
 ├── party-games.js         # Papa Caliente, Reto/Verdad/Shot, Toman los que y modo Regla global

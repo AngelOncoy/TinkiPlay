@@ -282,7 +282,7 @@
       b.add(b.leaf(1.7 * s, 0.4 * s), '#e0b45a', x - 0.7 * s * Math.cos(t), y + 0.05, z + 0.7 * s * Math.sin(t), [0, t, 0.12]);
       b.cone('#cf9f43', 0.16 * s, 0.9 * s, x + 0.9 * s * Math.cos(t), y + 0.42 * s, z - 0.9 * s * Math.sin(t), [0, t, -0.6], 7);
     },
-    // --- Vuelta al Perú ---
+    // --- Gira por el Perú ---
     casona: function (b, x, y, z, c, h) {
       b.box(c, 1.05, h, 0.95, x, y + h / 2, z);
       b.box(PAPER, 1.16, 0.1, 1.06, x, y + h, z);
@@ -310,12 +310,11 @@
       b.cyl('#c98b57', 0.62, 0.62, 0.5, x, y + 0.25, z, null, 12); b.cone('#a8743c', 0.95, 0.95, x, y + 0.95, z, null, 10); b.cone('#c79452', 0.5, 0.5, x, y + 1.24, z, null, 10);
       b.box(INK, 0.28, 0.4, 0.1, x, y + 0.2, z + 0.6); b.box(INK, 0.1, 0.4, 0.28, x + 0.6, y + 0.2, z);
     },
-    huascaran: function (b, x, y, z) {
+    huascaran: function (b, x, y, z, s) {
       [[-0.4, -0.1, 1.75, 3.7, 0.3], [0.95, 0.15, 1.3, 2.7, 1]].forEach(function (q) {
-        b.cone('#6a5a9e', q[2], q[3], x + q[0], y + q[3] / 2 - 0.3, z + q[1], [0, q[4], 0], 7);
-        b.cone('#f6f4ff', q[2] * 0.56, q[3] * 0.56, x + q[0], y + q[3] * 0.72 - 0.28, z + q[1], [0, q[4], 0], 7);
+        b.cone('#6a5a9e', q[2] * s, q[3] * s, x + q[0] * s, y + (q[3] / 2 - 0.3) * s, z + q[1] * s, [0, q[4], 0], 7);
+        b.cone('#f6f4ff', q[2] * 0.56 * s, q[3] * 0.56 * s, x + q[0] * s, y + (q[3] * 0.72 - 0.28) * s, z + q[1] * s, [0, q[4], 0], 7);
       });
-      b.rock('#7a6aae', 0.7, x + 2, y + 0.1, z - 0.4); b.rock('#e9e6f8', 0.45, x - 1.9, y + 0.2, z - 0.5);
     },
     // andenes en forma de chakana, al centro de la isla
     chakana: function (b, x, y, z) {
