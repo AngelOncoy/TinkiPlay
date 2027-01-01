@@ -2423,3 +2423,30 @@ body:not(.is-tv) .tu .tu-seats{ margin-left:140px; }
 @media (min-width:700px){ .tp-boards__opt{ flex-direction:row; gap:10px; font-size:1rem; } }
 .tp-center--gira{ top:43%; bottom:43%; } .tp-center--gira .tp-center__title{ font-size:1.25rem; }
 .tp-center > *{ text-shadow:0 0 6px #241a3d, 0 0 6px #241a3d, 0 2px 10px #241a3d; }
+
+/* Celulares chicos, de pie: lo que hay que leer no queda bajo los botones */
+@media (orientation:portrait) and (max-width:599px) and (max-height:740px){
+  :is(.todito-content, .carta-mayor-content, .rvs-content) > .turn-ring{ display:none; } /* el turno ya se lee en el nombre */
+  .content{ padding-top:16px; }
+  .carta-mayor-content > .num-row{ margin:10px 0 6px; }
+  .carta-mayor-content .num-card{ zoom:0.86; }
+  .rvs-content > .statement-card{ min-height:0; }
+  .todito-content > .deck-card{ width:96px; }
+  .papa-content > .papa-stage{ width:min(42vw, 22dvh); }
+  /* Tinki Party: el tablero usa el alto que sobra y deja entero el aviso del turno */
+  .tp-root.is-playing{ gap:8px; --tp-rest:418px; }
+  .g-body:has(.tp-root.is-playing){ gap:6px; }
+  .g-body:has(.tp-root.is-playing) > #g-me{ display:none; } /* el marcador ya dice cuál eres */
+  #screen-guest .tp-root.is-playing{ --tp-rest:448px; }
+  .content:has(.seat-bar) .tp-root.is-playing{ --tp-rest:474px; }
+  #screen-guest .content:has(.seat-bar) .tp-root.is-playing{ --tp-rest:500px; }
+  .tp-root.is-playing > .tp-hud .tp-hud__token{ display:none; }
+  .tp-root.is-playing > .tp-board--3d{ width:100%; aspect-ratio:auto; height:max(150px, 100dvh - var(--tp-rest)); }
+  .tp-root.is-playing:has(> .tp-board:not(.tp-board--3d)) > :is(.tp-board, .tp-legend, .tp-dock){ order:1; } /* en 2D, el aviso va arriba */
+}
+@media (orientation:portrait) and (max-width:599px) and (max-height:620px){
+  .todito-content{ gap:8px; }
+  .todito-content > .deck-card{ width:84px; }
+  .rvs-content > .statement-card p{ font-size:1.3rem; }
+  .rvs-content > .statement-card{ padding-top:16px; padding-bottom:16px; }
+}
