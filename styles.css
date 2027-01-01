@@ -1983,14 +1983,18 @@ body.is-tv #screen-players .mp-qr-wrap{ width:min(42vh, 34vw); }
 body.is-tv .mp-room > .mp-box__text{ display:none; }
 body.is-tv #screen-players .content > :not(.mp-room){ grid-column:2; }
 body.is-tv .mp-room.has-wifi .mp-steps{ gap:2.5vw; }
-body.is-tv #screen-players .mp-room.has-wifi .mp-qr-wrap{ width:min(36vh, 19vw); }
+body.is-tv #screen-players .mp-room.has-wifi .mp-qr-wrap{ width:clamp(150px, 100dvh - 530px, min(36vh, 19vw)); }
 body.is-tv .mp-step__title{ font-size:clamp(1.1rem, 1.6vw, 2rem); }
 body.is-tv .mp-step__net{ font-size:clamp(1rem, 1.3vw, 1.7rem); max-width:19vw; }
 body.is-tv .mp-wifi{ max-width:min(44vw, 640px); }
 body.is-tv .mp-wifi__open{ flex:none; padding:0 18px; }
 /* La tarjeta del WiFi y Cerrar sala entran sin quedar bajo ¡A jugar! */
-body.is-tv #screen-players .mp-room:not(.has-wifi) .mp-qr-wrap{ width:min(36vh, 34vw); }
+body.is-tv #screen-players .mp-room:not(.has-wifi) .mp-qr-wrap{ width:clamp(150px, 100dvh - 460px, min(36vh, 34vw)); }
 body.is-tv #screen-players .mp-room{ padding:2vh 3vw; }
+@media (max-height:700px){ /* laptop con la barra del navegador */
+  body.is-tv #screen-players :is(.app-header, .app-footer){ padding-top:8px; padding-bottom:8px; }
+  body.is-tv #screen-players .content{ padding-top:10px; padding-bottom:10px; }
+}
 body.is-tv .mp-code{ font-size:clamp(1.2rem, 1.8vw, 2.4rem); }
 body.is-tv .mp-room__title{ font-size:clamp(1.3rem, 2vw, 2.6rem); }
 body.is-tv #screen-players :is(.mp-box__text, .hint){ font-size:clamp(1rem, 1.3vw, 1.7rem); max-width:26ch; margin:0 auto; }
