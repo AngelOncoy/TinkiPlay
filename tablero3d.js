@@ -176,13 +176,14 @@
     function P(px, py) { var p = at({ x: px, y: py }); p.y = level(p.x, p.z); return p; }
     function put(kind, px, py, a, c) { var p = P(px, py); b[kind](p.x, p.y, p.z, a, c); }
     bases(b);
-    // Lima: la catedral y casonas de balcón
+    // Lima: la catedral, casonas de balcón y el faro del malecón
     var m = P(27, 52);
     b.box('#f2dfb8', 1.5, 0.75, 0.9, m.x, m.y + 0.37, m.z);
     [-1, 1].forEach(function (s) { b.box('#f2dfb8', 0.42, 1.25, 0.42, m.x + s * 0.78, m.y + 0.62, m.z + 0.2); b.cone('#c98b57', 0.32, 0.4, m.x + s * 0.78, m.y + 1.45, m.z + 0.2, [0, Math.PI / 4, 0], 4); });
     b.box('#6b3f22', 0.28, 0.42, 0.04, m.x, m.y + 0.21, m.z + 0.46); b.box('#6b3f22', 0.04, 0.42, 0.28, m.x + 1, m.y + 0.21, m.z + 0.2);
-    [[22, 58, '#5f86d8'], [27, 62, '#d9704f'], [34, 50, '#e0b040']].forEach(function (q) { var p = P(q[0], q[1]); b.box(q[2], 0.95, 0.7, 0.75, p.x, p.y + 0.35, p.z); b.box('#f6f0e4', 1.05, 0.1, 0.85, p.x, p.y + 0.74, p.z); b.box('#6b3f22', 0.4, 0.26, 0.2, p.x, p.y + 0.45, p.z + 0.44); b.box('#6b3f22', 0.2, 0.26, 0.4, p.x + 0.54, p.y + 0.45, p.z); });
-    put('sombrilla', 1, 47, 0.8, 1); put('sombrilla', 0, 58, 0.8, 2); put('palmera', 3, 39, 0.9, 2);
+    [[22, 58, '#5f86d8'], [27, 62, '#d9704f'], [34, 50, '#e0b040']].forEach(function (q) { put('casona', q[0], q[1], q[2], 0.75); });
+    put('faro', -1, 63);
+    put('sombrilla', 1, 47, 0.8, 1); put('sombrilla', -1, 54, 0.8, 2); put('palmera', 2, 40, 0.8, 2);
     // Nazca: el colibrí dibujado en el desierto, dunas y la Huacachina
     var bird = [[0, 0], [-0.9, 0.25], [-1.25, 0.05], [-0.85, -0.1], [0, 0], [0.35, -0.95], [0.5, -0.95], [0.42, -0.1], [0.75, -1], [0.9, -0.95], [0.75, -0.02], [1.35, 0.02], [0.75, 0.18], [0.95, 0.95], [0.78, 0.98], [0.45, 0.22], [0.45, 0.98], [0.28, 0.98], [0.15, 0.2], [0, 0]];
     var n = at({ x: 32, y: 83.5 });
@@ -193,25 +194,24 @@
     }
     [[8, 80, 1.1], [6, 92, 1.4], [47, 97, 1]].forEach(function (q) { var p = P(q[0], q[1]); b.ball('#ecb878', q[2], p.x, p.y - q[2] * 0.15, p.z, [1.5, 0.45, 0.9]); });
     put('cactus', 41, 80, 0.75, 0); put('cactus', 9, 87, 0.8, 0); put('cactus', 55, 93, 0.8, 0);
-    // Cusco: andenes con casitas de piedra
-    var c = P(77, 84);
-    [['#5d8f4c', 3.1, 1.9, 0.28], ['#74a85c', 2.4, 1.45, 0.56], ['#8cc06c', 1.7, 1, 0.84]].forEach(function (q, j) { b.box('#b9ad98', q[1], q[3], q[2], c.x, c.y + q[3] / 2 - 0.04, c.z - j * 0.1); b.box(q[0], q[1] - 0.12, 0.06, q[2] - 0.12, c.x, c.y + q[3] - 0.02, c.z - j * 0.1); });
-    [[-0.45, -0.2], [0.35, -0.3], [-0.05, 0.12]].forEach(function (q) { b.box('#d8cdb8', 0.5, 0.36, 0.34, c.x + q[0], c.y + 1, c.z + q[1]); [-1, 1].forEach(function (s) { b.box('#c9a45c', 0.56, 0.05, 0.27, c.x + q[0], c.y + 1.26, c.z + q[1] + s * 0.1, [s * 0.75, 0, 0]); }); });
+    // Cusco: andenes con su picacho
+    put('andenes', 78, 84);
     put('casa', 59, 85, 0.75, 0.5); put('casa', 98, 78, 0.8, -0.6); put('casa', 85, 77, 0.6, 0.2);
     // Sierra central
     put('casa', 45, 51, 0.8, 0.5); put('casa', 53, 47.5, 0.7, -0.5); put('cactus', 39, 56, 0.8, 0); put('arbol', 37, 48, 0.75, 3); put('arbol', 61, 49, 0.8, 5); put('casa', 43, 69, 0.7, 0.2);
     // Selva: monte, maloca y bote en el río
     [[73, 39, 0.8, 1], [71, 45, 0.9, 2], [66, 50, 0.8, 5], [97, 57, 0.8, 6], [92, 60, 0.9, 7], [90, 8, 1.15, 9], [97, 14, 1.2, 1], [88, 1, 1.1, 3], [67, 28.5, 0.75, 6], [83, 60, 0.85, 2], [96, 2, 1, 5]].forEach(function (q) { put('arbol', q[0], q[1], q[2], q[3]); });
-    var h = P(91, 17); b.cyl('#a9743f', 0.5, 0.5, 0.45, h.x, h.y + 0.22, h.z, null, 8); b.cone('#d9b25c', 0.85, 0.75, h.x, h.y + 0.8, h.z, null, 8);
+    put('maloca', 91, 16);
     var w = P(80, 24); b.caballito(w.x, w.y + 0.02, w.z, 0.7, 1.4);
-    // Trujillo: la huaca de adobe y los caballitos de totora
+    // Trujillo: la huaca, los muros de Chan Chan y los caballitos de totora
     var t = P(23.5, 13);
     [['#b9854a', 2.5, 1.15], ['#cf9b5c', 1.9, 0.85], ['#e0b070', 1.3, 0.55]].forEach(function (q, j) { b.box(q[0], q[1], 0.3, q[2], t.x, t.y + 0.15 + j * 0.3, t.z); });
     b.box('#ff8f5a', 0.9, 0.08, 0.05, t.x, t.y + 0.75, t.z + 0.29);
-    [[-7, 10, 0.4], [-9, 20, 0.9], [-6, 33, 0.2], [109, 84, 1.3]].forEach(function (q) { var p = at({ x: q[0], y: q[1] }); b.caballito(p.x, 0, p.z, 1, q[2]); });
-    put('palmera', 10, 0, 0.9, 1); put('palmera', 2, 18, 0.9, 4);
+    [[-7, 10, 0.4], [-9, 20, 0.9], [-12, 33, 0.2], [109, 84, 1.3]].forEach(function (q) { var p = at({ x: q[0], y: q[1] }); b.caballito(p.x, 0, p.z, 1, q[2]); });
+    put('chanchan', 1, 30);
+    put('palmera', 10, 0, 0.9, 1); put('palmera', 1, 19, 0.9, 4);
     // Huascarán
-    put('nevado', 28, 31.5, 0.72, 0.5); put('nevado', 19.5, 32, 0.55, 1.6); put('casa', 52, 38, 0.65, 0.4);
+    put('huascaran', 24.5, 32, 0.78); put('casa', 52, 38, 0.65, 0.4);
     // Una bodega junto a cada casilla de tienda
     [[39.5, 74.5], [82, 39], [27.5, -1]].forEach(function (q) { put('bodega', q[0], q[1], Math.PI / 2); });
     return b.geometry();
@@ -219,7 +219,7 @@
   function river() {
     return ribbon([[108, 20], [97, 23], [88, 21.5], [80, 24], [73, 26.5]].map(function (q) { return at({ x: q[0], y: q[1] }); }), false, 1.5, 0.05);
   }
-  var SIGNS = { gira: [['Lima', 27, 52, 1.9], ['Nazca', 32, 77, 0.9], ['Cusco', 77, 82, 1.9], ['Selva', 74, 44, 1.6], ['Trujillo', 24, 12, 1.5], ['Huascarán', 26, 32, 2.3]] };
+  var SIGNS = { gira: [['Lima', 27, 52, 1.9], ['Nazca', 32, 77, 0.9], ['Cusco', 78, 84, 3.1], ['Selva', 74, 44, 1.6], ['Trujillo', 24, 12, 1.5], ['Huascarán', 24.5, 32, 2.2]] };
   // Lima de noche: casonas y parque al medio; edificios altos por fuera, donde no tapan casillas
   function city() {
     var b = KIT.decor(THREE), g = KIT.decor(THREE), i, y; // g: lo que brilla (ventanas, faroles)
